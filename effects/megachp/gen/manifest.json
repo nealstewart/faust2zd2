@@ -6,7 +6,7 @@
   "display": "MEGA CHIP",
   "badge": "YM",
   "description": "16-bit FM-era MEGA CHIP 9-bit ladder DAC, Z80 PCM rate/jitter, and analog output stage emulator.",
-  "dspload": 17.95,
+  "dspload": 20,
   "kernel": "megachp.c",
   "kernel_section": "text",
   "allow_stack": true,
