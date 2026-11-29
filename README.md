@@ -177,7 +177,7 @@ pip install "git+https://github.com/nealstewart/zoom-faust-fx.git"
 Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `26` effects in `zoom-faust-fx`. See the full per-effect log in [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md).
 
 - **Verified working on hardware (`25`):** `anlgdrv`, `cdskip`, `deskdrv`, `firecho`, `luxhall`, `octring`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `ringvrb`, `slewdrv`, `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `tapesat_hi`, `tzflng`, `vocalfe`, `wtdelay`, `playchr` (`VBLNK` removed), `playdly`, `playvrb`, `playchp`, `megachp`
-- **Known issues (`1`):** `superchp` (silent when enabled on hardware)
+- **Known issues (`1`):** `superchp` (passes audio unchanged on hardware)
 
 ---
 
