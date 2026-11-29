@@ -1,8 +1,7 @@
 // effects/megachp/megachp.dsp
 //
 // Sega Genesis / Mega Drive MEGA CHIP & Z80 PCM Hardware Artifact Emulator ("MEGA CHIP")
-// implemented in FAUST and compiled to a Zoom MS-70CDR+ (.ZD2 + .ZIC) package via:
-//   python tools/faust2zd2.py effects/megachp/megachp.dsp --build
+// implemented in FAUST
 //
 // DSP Architecture (Stereo-In -> Stereo-Out, Zero SDRAM, Pure C674x L1D):
 //   1. 4 Authentic Sega Genesis / Mega Drive Hardware Revision Models:
