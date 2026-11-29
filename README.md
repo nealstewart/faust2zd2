@@ -176,9 +176,9 @@ pip install "git+https://github.com/nealstewart/zoom-faust-fx.git"
 
 Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) is in progress. See the full per-effect log in [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md).
 
-- **Verified working on hardware (`10`):** `anlgdrv`, `cdskip`, `firecho`, `luxhall`, `octring`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `ringvrb`
-- **Known issues (`2`):** `superchp` (silent when enabled on hardware), `deskdrv` (build error: `svf_peak` undefined)
-- **Pending (`14`):** `slewdrv` (currently on pedal), `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `tapesat_hi`, `tzflng`, `vocalfe`, `wtdelay`, `playchr`, `playdly`, `playvrb`, `playchp`, `megachp`
+- **Verified working on hardware (`20`):** `anlgdrv`, `cdskip`, `deskdrv`, `firecho`, `luxhall`, `octring`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `ringvrb`, `slewdrv`, `popwg`, `stutrtch`, `svfflt`, `tapesat_hi`, `tzflng`, `playdly`, `playchp`, `megachp`
+- **Known issues (`1`):** `superchp` (silent when enabled on hardware)
+- **Pending (`5`):** `swedsaw` (currently on pedal), `vocalfe`, `wtdelay`, `playchr`, `playvrb`
 
 ---
 
