@@ -84,7 +84,7 @@ dma_jit_sig = 0.45 * pd_osc(59.92) + 0.30 * pd_osc(217.3) + 0.25 * pd_ema(0.18, 
 step_jit    = aa.clip(0.045, 1.0, eff_rate * (1.0 + jit_depth * dma_jit_sig));
 
 // ---- 4. MEGA CHIP ZOH Sample-and-Hold + 9-Bit Quantizer + Ladder Effect ----
-ym_sh_step(ph, hold, x_in) = next_ph, next_hold, next_hold
+ym_sh_step(x_in, ph, hold) = next_ph, next_hold, next_hold
     with {
         ph_sum    = ph + step_jit;
         tk        = ba.if(ph_sum >= 1.0, 1.0, 0.0);
