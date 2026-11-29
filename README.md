@@ -172,6 +172,16 @@ pip install "git+https://github.com/nealstewart/zoom-faust-fx.git"
 
 ---
 
+## Tested Effects
+
+Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) is in progress. See the full per-effect log in [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md).
+
+- **Verified working on hardware (`10`):** `anlgdrv`, `cdskip`, `firecho`, `luxhall`, `octring`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `ringvrb`
+- **Known issues (`2`):** `superchp` (silent when enabled on hardware), `deskdrv` (build error: `svf_peak` undefined)
+- **Pending (`14`):** `slewdrv` (currently on pedal), `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `tapesat_hi`, `tzflng`, `vocalfe`, `wtdelay`, `playchr`, `playdly`, `playvrb`, `playchp`, `megachp`
+
+---
+
 ## Trademarks & Affiliation
 
 All product, hardware, and chip designations mentioned in documentation are the property of their respective owners. This project is an independent, clean-room DSP implementation with no affiliation with, sponsorship by, or endorsement from Zoom Corporation, GRAME, or any audio/hardware manufacturer.
