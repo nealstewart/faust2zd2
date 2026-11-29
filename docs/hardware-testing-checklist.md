@@ -36,13 +36,13 @@ In-progress hardware verification log on a Zoom MS-70CDR+ (firmware `1.20`), fol
 | 14 | `popwg` | Pop WG | `XXPOPWG` | `070011c0` | `POP WG` | Yes | [x] | [x] | [x] PASS | [x] |
 | 15 | `stutrtch` | Stut Rtch | `XXSTUTRT` | `070011d0` | `STUT RTCH` | Yes | [x] | [x] | [x] PASS | [x] |
 | 16 | `svfflt` | SVF Filter | `XXSVFFLT` | `07001160` | `SVF FLT` | Yes | [x] | [x] | [x] PASS | [x] |
-| 17 | `swedsaw` | Swed Saw | `XXSWDSAW` | `07001140` | `SWED SAW` | Yes (`-5.7 dB`) | [x] | [x] | [ ] | [ ] |
+| 17 | `swedsaw` | Swed Saw | `XXSWDSAW` | `07001140` | `SWED SAW` | Yes | [x] | [x] | [x] PASS | [x] |
 | 18 | `tapesat_hi` | TapeSatHi | `XXTAPEHI` | `07001280` | `TAPE HI` | Yes | [x] | [x] | [x] PASS | [x] |
 | 19 | `tzflng` | TZ Flanger | `XXTZFLNG` | `07001190` | `TZ FLNG` | Yes | [x] | [x] | [x] PASS | [x] |
-| 20 | `vocalfe` | Vocal FE | `XXVOCLFE` | `07001180` | `VOCAL FE` | Yes | [x] | [ ] | [ ] | [ ] |
-| 21 | `wtdelay` | WT Delay | `XXWTDLY` | `07001270` | `WT DELAY` | Yes | [x] | [ ] | [ ] | [ ] |
-| 22 | `playchr` | Play Chr | `XXPLYCHR` | `07001200` | `PLAY CHR` | Yes | [x] | [ ] | [ ] | [ ] |
+| 20 | `vocalfe` | Vocal FE | `XXVOCLFE` | `07001180` | `VOCAL FE` | Yes | [x] | [x] | [x] PASS | [x] |
+| 21 | `wtdelay` | WT Delay | `XXWTDLY` | `07001270` | `WT DELAY` | Yes | [x] | [x] | [x] PASS | [x] |
+| 22 | `playchr` | Play Chr | `XXPLYCHR` | `07001200` | `PLAY CHR` | Yes | [x] | [x] | [x] PASS (VBLNK removed) | [x] |
 | 23 | `playdly` | Play Delay | `XXPLYDLY` | `070011f0` | `PLAY DELAY` | Yes | [x] | [x] | [x] PASS | [x] |
-| 24 | `playvrb` | Play Verb | `XXPLYVRB` | `070011b0` | `PLAY VERB` | Yes | [x] | [ ] | [ ] | [ ] |
+| 24 | `playvrb` | Play Verb | `XXPLYVRB` | `070011b0` | `PLAY VERB` | Yes | [x] | [x] | [x] PASS | [x] |
 | 25 | `playchp` | PLAY CHIP | `XXPLYCHP` | `070011a0` | `PLAY CHIP` | Yes | [x] | [x] | [x] PASS | [x] |
 | 26 | `megachp` | MEGA CHIP | `XXMGACHP` | `07001210` | `MEGA CHIP` | Yes | [x] | [x] | [x] PASS | [x] |
