@@ -10,6 +10,7 @@ ALLOWED_IMPORTS: frozenset[str] = frozenset(
     {
         "stdfaust.lib",
         "pedal.lib",
+        "helpers.lib",
     }
 )
 

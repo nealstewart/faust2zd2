@@ -22,7 +22,13 @@ def source_inputs(dsp_path: Path) -> list[Path]:
     """Files whose content determines the generated kernel for `dsp_path`."""
     dsp_path = Path(dsp_path).resolve()
     inputs = [dsp_path]
-    for lib in (dsp_path.parent / "pedal.lib", dsp_path.parent.parent / "pedal.lib", SHADOW_PEDAL_LIB):
+    for lib in (
+        dsp_path.parent / "helpers.h",
+        dsp_path.parent / "helpers.lib",
+        dsp_path.parent / "pedal.lib",
+        dsp_path.parent.parent / "pedal.lib",
+        SHADOW_PEDAL_LIB,
+    ):
         if lib.is_file() and lib not in inputs:
             inputs.append(lib)
     return inputs
