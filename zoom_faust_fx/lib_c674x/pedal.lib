@@ -7,7 +7,7 @@
 // natively in Faust without text-level `.dsp` regex rewriting.
 
 // ---- 1. Fast 1-Pole Filters & Smoothers (`fi.*` / `si.*`) ----
-pd_ema(a, x) = si.smooth(1.0 - a, x);
+pd_ema(a, x) = (x * a) : + ~ *(1.0 - a);
 pd_allpass1(g, x) = fi.tf1(g, 1.0, g, x);
 
 pd_bbd_attack_st(amt, xL, xR) = yL, yR
