@@ -1,48 +1,62 @@
 # Custom `zoom-faust-fx` Hardware Testing Checklist
 
-In-progress hardware verification log on a Zoom MS-70CDR+ (firmware `1.20`), following the safety rules in [`vendor/stomphacks/SAFETY.md`](../vendor/stomphacks/SAFETY.md) and [`vendor/stomphacks/tools-pedal/README.md`](../vendor/stomphacks/tools-pedal/README.md).
+Hardware verification log on a Zoom MS-70CDR+ (firmware `1.20`), following the safety rules in [`vendor/stomphacks/SAFETY.md`](../vendor/stomphacks/SAFETY.md) and [`vendor/stomphacks/tools-pedal/README.md`](../vendor/stomphacks/tools-pedal/README.md).
 
-## Session Baseline
+## Session Baseline (2026-12-05 — Automated SysEx + LiveTrak L6 QA)
 - [x] **MIDI Port Check:** `ZOOM MS Plus Series` ports free (no WebMIDI or competing app).
-- [x] **Session Opener (`safe_connect.py`):** Firmware `1.20`, Autosave **OFF** confirmed by pedal ACK, current patch (`USER-018`) verified stock-only.
-- [x] **Leftover Cleanup:** Prior DIY effects uninstalled; `FLST_SEQ.ZT2` verified valid with `150` stock effects and `0` non-stock effects.
+- [x] **Session Opener (`safe_connect.py`):** Firmware `1.20`, Autosave **OFF** confirmed by pedal ACK (`64 20 01 64 0F 00`), current patch (`EMPTY`) verified stock-only.
+- [x] **Starting Flash State:** All 100 patch slots wiped to `EMPTY`; `FLST_SEQ.ZT2` had `44` entries (`43` kept stock effects + built-in `BPM_MDL.ZD2`) and `~4.31 MB` free flash.
+- [x] **Ending Flash State:** All `37/37` custom effects installed and byte-verified (`0` `replace_flst()` retries); `FLST_SEQ.ZT2` valid with `81` entries (`44` stock + `37` custom) and `~3.61 MB` free flash; current scratch patch restored to `EMPTY`.
 
-## Per-Effect Testing Protocol
-1. **Build (if needed):** `zoom-faust-fx build effects/<slug>`
-2. **Offline Safety Check:** `zoom-faust-fx check effects/<slug>/build/<FILE>.ZD2` (CRC32, round-trip, container envelope, stock catalog non-collision, companion `.ZIC`, `REPORT.md`)
-3. **Install & Readback:** `pedal_diy.py install <FILE.ZD2>` followed by `readback.py <FILE.ZD2> <out>` byte-for-byte comparison against the exact uploaded build.
-4. **Hardware Audition (Unsaved Scratch Patch Only):** Browser live-preview check, icon render, audio & knob sweeps in an unsaved scratch patch (**never press Save**).
-5. **Uninstall & Verify Absent:** `pedal_diy.py uninstall <FILE.ZD2>` and confirm `readback.py` reports `ABSENT`.
+## Automated Per-Effect Testing Protocol
+1. **Build & Offline Safety Check:** `zoom-faust-fx build` + `zoom-faust-fx check` (37/37 PASS), `tests.test_all_effects_audio` (37/37 PASS), `tools/check_gen_fresh.py`, `pedal_diy.classify` + `require_clean_envelope` + `require_clean_zic`.
+2. **Batch Install & Byte-Verified Readback:** `file_session.install_effect()` uploads each `.ZIC` + `.ZD2`, reads back byte-for-byte, and commits one `flst_check`-validated `replace_flst()` per batch.
+3. **Volatile Scratch-Patch SysEx QA (Never Saved):**
+   - Insert slot `0` (`64 20 00 64 07 00`), load effect ID (`64 20 00 00 01 <5×7-bit id>`), confirm present via `64 13`.
+   - Sweep every discrete mode selector (`0..N-1`) and every continuous knob (`min`, `max`, `default`) over `64 20 00 00 <02..N>`, verifying pedal responsiveness (`64 13`).
+   - Run full-duplex audio loopback through LiveTrak L6 (Aux 1 → MS-70CDR+ → Ch 3 L/R) with both a multi-harmonic sine/chord stimulus (at default and high/extreme settings) and a transient-heavy drum pattern (kick/snare/hat bursts), plus bypass (`param 00 = 0`) to prove active, finite, non-latched stereo output (zero `NaN`/`Inf` silence latch, low DC offset).
+   - Delete slot `0` (`64 20 00 64 08 00`) and verify `64 13` returns to `EMPTY`.
 
 ---
 
-## Effects Status (26 Total)
+## Effects Status (37 Total — 37/37 PASS)
 
-| # | Slug | Name | ZD2 File | ID | Display | Built? | Checked? | Installed & Readback? | Auditioned? | Uninstalled? |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `anlgdrv` | Anlg Drive | `XXANLGDR` | `07001170` | `ANLG DRV` | Yes | [x] | [x] | [x] PASS | [x] |
-| 2 | `superchp` | SUPER CHIP | `XXSPRCHP` | `07001260` | `SUPER CHIP` | Yes | [x] | [x] | [x] PASS | [x] |
-| 3 | `cdskip` | CD Skip | `XXCDSKIP` | `070011e0` | `CD SKIP` | Yes | [x] | [x] | [x] PASS | [x] |
-| 4 | `deskdrv` | Desk Drive | `XXDESKDR` | `07001130` | `DESK DRV` | Yes | [x] | [x] | [x] PASS | [x] |
-| 5 | `firecho` | FIR Echo | `XXFIRECH` | `07001250` | `FIR ECHO` | Yes | [x] | [x] | [x] PASS | [x] |
-| 6 | `luxhall` | Lux Hall | `XXLUXRVB` | `070012a0` | `LUX HALL` | Yes | [x] | [x] | [x] PASS | [x] |
-| 7 | `octring` | Oct Ring | `XXOCTRG` | `07001150` | `OCT RING` | Yes | [x] | [x] | [x] PASS | [x] |
-| 8 | `rackptch` | Rack Pitch | `XXRCKPTC` | `07001110` | `RACK PTC` | Yes | [x] | [x] | [x] PASS | [x] |
-| 9 | `pcm8csh` | PCM8 Crush | `XXP8CRSH` | `07001290` | `PCM8 CRUSH` | Yes | [x] | [x] | [x] PASS | [x] |
-| 10 | `pcm8dly` | PCM8 Delay | `XXP8DLY` | `07001230` | `PCM8 DELAY` | Yes | [x] | [x] | [x] PASS | [x] |
-| 11 | `pcm8chp` | PCM8 CHIP | `XXP8CHIP` | `07001240` | `PCM8 CHIP` | Yes | [x] | [x] | [x] PASS | [x] |
-| 12 | `ringvrb` | Ring Verb | `XXRNGVRB` | `07001220` | `RING VERB` | Yes | [x] | [x] | [x] PASS | [x] |
-| 13 | `slewdrv` | Slew Drive | `XXSLEWDR` | `07001120` | `SLEW DRV` | Yes | [x] | [x] | [x] PASS | [x] |
-| 14 | `popwg` | Pop WG | `XXPOPWG` | `070011c0` | `POP WG` | Yes | [x] | [x] | [x] PASS | [x] |
-| 15 | `stutrtch` | Stut Rtch | `XXSTUTRT` | `070011d0` | `STUT RTCH` | Yes | [x] | [x] | [x] PASS | [x] |
-| 16 | `svfflt` | SVF Filter | `XXSVFFLT` | `07001160` | `SVF FLT` | Yes | [x] | [x] | [x] PASS | [x] |
-| 17 | `swedsaw` | Swed Saw | `XXSWDSAW` | `07001140` | `SWED SAW` | Yes | [x] | [x] | [x] PASS | [x] |
-| 18 | `tapesat_hi` | TapeSatHi | `XXTAPEHI` | `07001280` | `TAPE HI` | Yes | [x] | [x] | [x] PASS | [x] |
-| 19 | `tzflng` | TZ Flanger | `XXTZFLNG` | `07001190` | `TZ FLNG` | Yes | [x] | [x] | [x] PASS | [x] |
-| 20 | `vocalfe` | Vocal FE | `XXVOCLFE` | `07001180` | `VOCAL FE` | Yes | [x] | [x] | [x] PASS | [x] |
-| 21 | `wtdelay` | WT Delay | `XXWTDLY` | `07001270` | `WT DELAY` | Yes | [x] | [x] | [x] PASS | [x] |
-| 22 | `playchr` | Play Chr | `XXPLYCHR` | `07001200` | `PLAY CHR` | Yes | [x] | [x] | [x] PASS (VBLNK removed) | [x] |
-| 23 | `playdly` | Play Delay | `XXPLYDLY` | `070011f0` | `PLAY DELAY` | Yes | [x] | [x] | [x] PASS | [x] |
-| 24 | `playvrb` | Play Verb | `XXPLYVRB` | `070011b0` | `PLAY VERB` | Yes | [x] | [x] | [x] PASS | [x] |
-| 25 | `playchp` | PLAY CHIP | `XXPLYCHP` | `070011a0` | `PLAY CHIP` | Yes | [x] | [x] | [x] PASS | [x] |
-| 26 | `megachp` | MEGA CHIP | `XXMGACHP` | `07001210` | `MEGA CHIP` | Yes | [x] | [x] | [x] PASS | [x] |
+| # | Slug | Name | ZD2 File | ID | Display | Batch | Built? | Checked? | Installed & Readback? | Automated QA (Sine + Drums + Knobs)? | On Pedal? |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `superchp` | SUPER CHIP | `XXSPRCHP` | `07001260` | `SUPER CHIP` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 2 | `burrowdly` | BurrowDly | `XXBRWDLY` | `080012f0` | `BURROW DL` | Batch 1 | Yes | [x] | [x] | [x] PASS | Kept |
+| 3 | `busglue` | Bus Glue | `XXBUSGLU` | `01001350` | `BUS GLUE` | Batch 1 | Yes | [x] | [x] | [x] PASS | Kept |
+| 4 | `bussat` | Bus Sat | `XXBUSSAT` | `01001360` | `BUS SAT` | Batch 1 | Yes | [x] | [x] | [x] PASS | Kept |
+| 5 | `cdskip` | CD Skip | `XXCDSKIP` | `070011e0` | `CD SKIP` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 6 | `datdesk` | DAT Desk | `XXDATDSK` | `070012c0` | `DAT DESK` | Batch 1 | Yes | [x] | [x] | [x] PASS | Kept |
+| 7 | `deskdrv` | Desk Drive | `XXDESKDR` | `07001130` | `DESK DRV` | Batch 3 | Yes | [x] | [x] | [x] PASS | Kept |
+| 8 | `disruptor` | Disruptor | `XXDISRPT` | `07001370` | `DISRUPTOR` | Batch 1 | Yes | [x] | [x] | [x] PASS | Kept |
+| 9 | `firecho` | FIR Echo | `XXFIRECH` | `08001250` | `FIR ECHO` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 10 | `gnaw` | Gnaw | `XXGNAW` | `07001120` | `GNAW` | Merged | Yes | [x] | [x] | [x] PASS | Kept |
+| 11 | `graindly` | GrainDelay | `XXGRNDLY` | `080012b0` | `GRAINDLY` | Batch 1 | Yes | [x] | [x] | [x] PASS | Kept |
+| 12 | `uknow` | U Know | `XXUKNCHR` | `06001310` | `U KNOW CHR` | Batch 1 | Yes | [x] | [x] | [x] PASS | Kept |
+| 13 | `luxadly` | LUXADLY | `XXLUXADL` | `08001300` | `LUPLAY DELAY` | Batch 2 | Yes | [x] | [x] | [x] PASS | Kept |
+| 14 | `luxhall` | Lux Hall | `XXLUXRVB` | `090012a0` | `LUX HALL` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 15 | `luxtape` | Lux Tape | `XXLUXTAP` | `070012d0` | `LUX TAPE` | Batch 2 | Yes | [x] | [x] | [x] PASS | Kept |
+| 16 | `dreamvb` | DreamVerb | `XXDRMVRB` | `09001330` | `DREAM VERB` | Batch 2 | Yes | [x] | [x] | [x] PASS | Kept |
+| 17 | `octring` | Oct Ring | `XXOCTRG` | `07001150` | `OCT RING` | Batch 3 | Yes | [x] | [x] | [x] PASS | Kept |
+| 18 | `rackptch` | Rack Pitch | `XXRCKPTC` | `06001110` | `RACK PTC` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 19 | `pcm8csh` | PCM8 Crush | `XXP8CRSH` | `07001290` | `PCM8 CRUSH` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 20 | `pcm8dly` | PCM8 Delay | `XXP8DLY` | `08001230` | `PCM8 DELAY` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 21 | `pcm8chp` | PCM8 CHIP | `XXP8CHIP` | `07001240` | `PCM8 CHIP` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 22 | `ringvrb` | Ring Verb | `XXRNGVRB` | `09001220` | `RING VERB` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 23 | `sunnyens` | Sunny Ens | `XXSNYENS` | `06001340` | `SOLINA` | Batch 2 | Yes | [x] | [x] | [x] PASS | Kept |
+| 24 | `popwg` | Pop WG | `XXPOPWG` | `070011c0` | `POP WG` | Batch 3 | Yes | [x] | [x] | [x] PASS | Kept |
+| 25 | `stutrtch` | Stut Rtch | `XXSTUTRT` | `070011d0` | `STUT RTCH` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 26 | `svfflt` | SVF Filter | `XXSVFFLT` | `02001160` | `SVF FLT` | Batch 3 | Yes | [x] | [x] | [x] PASS | Kept |
+| 27 | `swedsaw` | Swed Saw | `XXSWDSAW` | `07001140` | `SWED SAW` | Batch 3 | Yes | [x] | [x] | [x] PASS | Kept |
+| 28 | `orchchr` | Orch Chr | `XXORCCHR` | `06001320` | `ORCH CHR` | Batch 2 | Yes | [x] | [x] | [x] PASS | Kept |
+| 29 | `tzflng` | TZ Flanger | `XXTZFLNG` | `06001190` | `TZ FLNG` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 30 | `vocalfe` | Vocal FE | `XXVOCLFE` | `01001180` | `VOCAL FE` | Batch 3 | Yes | [x] | [x] | [x] PASS | Kept |
+| 31 | `wavefold` | Wave Folde | `XXWVFLD` | `070012e0` | `WAVEFLD` | Batch 2 | Yes | [x] | [x] | [x] PASS | Kept |
+| 32 | `wtdelay` | WT Delay | `XXWTDLY` | `08001270` | `WT DELAY` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 33 | `playchr` | Play Chr | `XXPLYCHR` | `06001200` | `PLAY CHR` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 34 | `playdly` | Play Delay | `XXPLYDLY` | `080011f0` | `PLAY DELAY` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 35 | `playvrb` | Play Verb | `XXPLYVRB` | `090011b0` | `PLAY VERB` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 36 | `playchp` | PLAY CHIP | `XXPLYCHP` | `070011a0` | `PLAY CHIP` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
+| 37 | `megachp` | MEGA CHIP | `XXMGACHP` | `07001210` | `MEGA CHIP` | Batch 5 | Yes | [x] | [x] | [x] PASS | Kept |
