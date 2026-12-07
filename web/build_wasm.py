@@ -511,7 +511,7 @@ def compile_effect(zig_exe: Path, effect_dir: Path, tmp_dir: Path) -> Optional[d
         category = "Utility / Routing"
     elif slug in ("playvrb", "playchp", "playdly", "ringvrb", "pcm8chp", "pcm8dly", "superchp", "firecho", "popwg"):
         category = "Reverb / Space"
-    elif slug in ("gnaw", "swedsaw", "deskdrv", "datdesk", "megachp", "luxtape", "pcm8csh"):
+    elif slug in ("gnaw", "swedsaw", "deskdrv", "datdesk", "megachp", "luxtape", "pcm8csh", "baddesk", "rotsaw", "rotgnaw"):
         category = "Drive / Dirt"
     elif slug in ("cdskip", "stutrtch", "rackptch"):
         category = "Glitch / Pitch"

@@ -188,6 +188,7 @@ pip install "git+https://github.com/nealstewart/zoom-faust-fx.git"
 Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `37` effects in `zoom-faust-fx` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic/sine sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
 
 - **Verified working on hardware (`37/37`):** `superchp`, `burrowdly`, `busglue`, `bussat`, `cdskip`, `datdesk`, `deskdrv`, `disruptor`, `firecho`, `gnaw`, `graindly`, `uknow`, `luxadly`, `luxhall`, `luxtape`, `dreamvb`, `octring`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `ringvrb`, `sunnyens`, `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `orchchr`, `tzflng`, `vocalfe`, `wavefold`, `wtdelay`, `playchr`, `playdly`, `playvrb`, `playchp`, `megachp`
+- **Not yet tested on device:** `baddesk`, `rotsaw`, `rotgnaw` *(compiled & verified in C674x/WASM/native harnesses; pending physical MS-70CDR+ hardware QA)*
 
 ---
 
