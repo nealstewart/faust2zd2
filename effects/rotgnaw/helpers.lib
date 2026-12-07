@@ -1,0 +1,4 @@
+// effects/rotgnaw/helpers.lib
+// Co-located Faust bindings for effects/rotgnaw/helpers.h
+
+rat_slew_step = ffunction(float rat_slew_step(float, float, float), "helpers.h", "");
