@@ -6,7 +6,7 @@
   "display": "DREAM VERB",
   "badge": "MV",
   "description": "Alesis MidiVerb II 15 kHz 16-bit Keith Barr reverb & multi-FX (HALL, BLOOM #45/#49, GATE, CHOR). Thanks to Keith Barr (MidiVerb II DSP architecture & algorithms).",
-  "dspload": 41,
+  "dspload": 34.42,
   "kernel": "dreamvb.c",
   "kernel_section": "text",
   "allow_stack": true,
