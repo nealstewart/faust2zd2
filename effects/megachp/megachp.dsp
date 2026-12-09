@@ -32,6 +32,7 @@ declare description "16-bit FM-era MEGA CHIP 9-bit ladder DAC, Z80 PCM rate/jitt
 declare credits "Nemesis & Alexey Khokholov (Nuke.YKT) (Sega Genesis MEGA CHIP ladder DAC & silicon reverse-engineering)";
 declare zd2_dspload "20";
 declare zd2_footswitch "true";
+declare zd2_intentional_aliasing "true";
 
 import("stdfaust.lib");
 import("pedal.lib");

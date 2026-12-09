@@ -174,6 +174,13 @@ class TestCLISmoke(unittest.TestCase):
         self.assertEqual(_normalize_effect_slug("effects/rotgnaw"), "rotgnaw")
         self.assertEqual(_normalize_effect_slug("effects/rotgnaw/rotgnaw.dsp"), "rotgnaw")
 
+    def test_intentional_aliasing_declaration_detection(self) -> None:
+        from tools.check_aliasing import has_intentional_aliasing_decl
+
+        self.assertTrue(has_intentional_aliasing_decl(ROOT / "effects" / "datdesk" / "datdesk.dsp"))
+        self.assertTrue(has_intentional_aliasing_decl(ROOT / "effects" / "cdskip" / "cdskip.dsp"))
+        self.assertFalse(has_intentional_aliasing_decl(ROOT / "effects" / "rotgnaw" / "rotgnaw.dsp"))
+
 
 if __name__ == "__main__":
     unittest.main()
