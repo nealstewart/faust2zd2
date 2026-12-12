@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZOOM FAUST FX — Frontend Unit &amp; Architecture Test Suite</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #111317;
+      color: #e2e6ee;
+      font-size: 13px;
+    }
+    .summary {
+      padding: 14px 18px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      font-weight: 700;
+      font-size: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #1a1d24;
+    }
+    .summary.pass { border-color: #3da66e; color: #7ce3ab; }
+    .summary.fail { border-color: #d44848; color: #ff8a8a; }
+    .suite {
+      margin-bottom: 16px;
+      background: #17191f;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .suite-title {
+      padding: 8px 14px;
+      background: #1f222a;
+      font-weight: 700;
+      color: #b8c0d0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .case {
+      padding: 7px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .case:last-child { border-bottom: none; }
+    .ok { color: #7ce3ab; }
+    .err { color: #ff7a7a; }
+    .ms { color: #7e8796; white-space: nowrap; }
+    pre.err-trace {
+      margin: 6px 14px 10px;
+      padding: 10px;
+      background: rgba(212, 72, 72, 0.12);
+      border-left: 3px solid #d44848;
+      color: #ffb4b4;
+      font-size: 12px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-summary" class="summary">RUNNING UNIT TESTS…</div>
+  <div id="test-results"></div>
+
+  <script type="module">
+    import { runAllTests } from './tests/test-harness.js';
+    import './tests/signals-and-auditioner.test.js';
+    import './tests/auditioner-effects.test.js';
+    import './tests/studio-and-reference.test.js';
+    import './tests/views-and-architecture.test.js';
+
+    const summaryEl = document.getElementById('test-summary');
+    const resultsEl = document.getElementById('test-results');
+
+    const report = await runAllTests();
+    window.__TEST_REPORT__ = report;
+
+    summaryEl.className = `summary ${report.failed === 0 ? 'pass' : 'fail'}`;
+    summaryEl.dataset.status = report.failed === 0 ? 'PASS' : 'FAIL';
+    summaryEl.dataset.passed = String(report.passed);
+    summaryEl.dataset.failed = String(report.failed);
+    summaryEl.dataset.total = String(report.total);
+    summaryEl.textContent = report.failed === 0
+      ? `✓ ALL ${report.total} TESTS PASSED (${report.durationMs.toFixed(1)} ms)`
+      : `✕ ${report.failed} FAILED / ${report.total} TOTAL (${report.durationMs.toFixed(1)} ms)`;
+
+    const bySuite = new Map();
+    for (const r of report.results) {
+      if (!bySuite.has(r.suite)) bySuite.set(r.suite, []);
+      bySuite.get(r.suite).push(r);
+    }
+
+    for (const [suiteName, items] of bySuite) {
+      const box = document.createElement('section');
+      box.className = 'suite';
+      const head = document.createElement('div');
+      head.className = 'suite-title';
+      head.textContent = `${suiteName} (${items.filter((i) => i.ok).length}/${items.length})`;
+      box.appendChild(head);
+
+      for (const item of items) {
+        const row = document.createElement('div');
+        row.className = 'case';
+        const label = document.createElement('span');
+        label.className = item.ok ? 'ok' : 'err';
+        label.textContent = `${item.ok ? '✓' : '✕'} ${item.name}`;
+        const time = document.createElement('span');
+        time.className = 'ms';
+        time.textContent = `${item.ms.toFixed(1)} ms`;
+        row.append(label, time);
+        box.appendChild(row);
+
+        if (!item.ok && item.error) {
+          const pre = document.createElement('pre');
+          pre.className = 'err-trace';
+          pre.textContent = item.error;
+          box.appendChild(pre);
+        }
+      }
+      resultsEl.appendChild(box);
+    }
+  </script>
+</body>
+</html>

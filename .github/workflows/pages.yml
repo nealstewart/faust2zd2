@@ -46,6 +46,8 @@ jobs:
         run: |
           mkdir -p _site
           cp web/index.html web/app.js web/styles.css web/worklet-processor.js _site/
+          cp -r web/js _site/js
+          cp -r web/vendor _site/vendor
           cp -r web/dist _site/dist
           touch _site/.nojekyll
 

@@ -75,9 +75,16 @@ class TestBuildManagerAndProfiles(unittest.TestCase):
 
     def test_github_pages_profile_omits_ide_and_pedal_ui(self) -> None:
         index_html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("app-root", index_html)
         self.assertNotIn("dspEditor", index_html)
         self.assertNotIn("webmidi.js", index_html)
         self.assertNotIn("safeConnectBtn", index_html)
+
+        for js_path in (ROOT / "web" / "js").rglob("*.js"):
+            src = js_path.read_text(encoding="utf-8")
+            self.assertNotIn("dspEditor", src, f"{js_path} leaked dspEditor")
+            self.assertNotIn("webmidi.js", src, f"{js_path} leaked webmidi.js")
+            self.assertNotIn("safeConnectBtn", src, f"{js_path} leaked safeConnectBtn")
 
         dist_dir = ROOT / "web" / "dist"
         if dist_dir.is_dir():

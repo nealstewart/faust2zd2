@@ -1,0 +1,499 @@
+/**
+ * Shared Fine-Grained Signals + `lit-html` Multi-Source Audition Views
+ * (`sourceTabsView`, `quickAudioStatusPillsView`, `sourcePanelsView`, `sourceBarView`),
+ * reused across both WebAssembly Auditioner and Studio IDE.
+ *
+ * Each panel (`sample`, `synth`, `drums`, `mic`, `signals`) and 30 fps playhead scrubber
+ * is wrapped in its own `watch()` boundary so synth knob drags, drum pad flashes, or
+ * sample playhead ticks update only their isolated DOM nodes.
+ */
+
+import { html } from '../../vendor/lit-html/lit-html.js';
+import {
+  DRUM_KIT_OPTIONS,
+  DRUM_PAD_VOICES,
+  DRUM_PATTERN_OPTIONS,
+  KEYBOARD_NOTES,
+  SOURCE_TABS,
+  SYNTH_PATTERN_OPTIONS,
+  SYNTH_VOICE_OPTIONS,
+} from '../core/constants.js';
+import { miniKnobView } from './knob-view.js';
+import { watch } from './signal-directives.js';
+
+export const sourceTabsView = ({ tabs = SOURCE_TABS, sources }) => watch(() => {
+  const activeTab = sources.activeTab.value;
+  return html`
+    <div class="source-tabs" role="tablist">
+      ${tabs.map((tab) => html`
+        <button
+          type="button"
+          class="tab-btn${activeTab === tab.id ? ' active' : ''}"
+          data-source=${tab.id}
+          @click=${() => sources.setActiveTab(tab.id)}
+        >${tab.label}</button>
+      `)}
+    </div>
+  `;
+});
+
+export const quickAudioStatusPillsView = ({ telemetry, sources, actions }) => html`
+  <div class="audio-status">
+    ${watch(() => {
+      const tr = sources.synth.transportLabels.value;
+      return html`
+        <button
+          id="quickSynthToggle"
+          type="button"
+          class="status-pill status-pill-btn layer-pill${tr.running ? ' running' : ''}"
+          title="Toggle Test Synth (can run together with 808/909 Beat)"
+          @click=${() => actions.toggleSynth()}
+        >${tr.pillText}</button>
+      `;
+    })}
+    ${watch(() => {
+      const tr = sources.drums.transportLabels.value;
+      return html`
+        <button
+          id="quickDrumToggle"
+          type="button"
+          class="status-pill status-pill-btn layer-pill${tr.running ? ' running' : ''}"
+          title="Toggle 808/909 Beat (phase-locked to Test Synth)"
+          @click=${() => actions.toggleDrums()}
+        >${tr.pillText}</button>
+      `;
+    })}
+    ${watch(() => {
+      const pill = telemetry.audioPill.value;
+      return html`
+        <button
+          id="audioCtxState"
+          type="button"
+          class="status-pill status-pill-btn${pill.cls ? ` ${pill.cls}` : ''}"
+          title="Tap to start or resume audio"
+          @click=${() => actions.ensureAudio()}
+        >${pill.text}</button>
+      `;
+    })}
+  </div>
+`;
+
+export const sourcePanelsView = ({
+  sources,
+  samplesSignal,
+  actions,
+  includeTestSignals = false,
+}) => {
+  const { synth, drums, sample, mic } = sources;
+
+  return html`
+    <!-- Sample / File Player (30 fps scrub/time isolated to leaf watch() slots) -->
+    ${watch(() => {
+      const isActive = sources.activeTab.value === 'sample';
+      const samples = samplesSignal.value || [];
+      const selectedUrl = sample.selectedUrl.value;
+      const customName = sample.customFileName.value;
+      const isPlaying = sample.playing.value;
+      const isLoop = sample.loop.value;
+
+      return html`
+        <div id="panel-sample" class="source-panel${isActive ? ' active' : ''}">
+          <select
+            id="sampleSelect"
+            class="select-input"
+            .value=${selectedUrl}
+            @change=${(e) => actions.selectSample(e.target.value)}
+          >
+            ${samples.length === 0 && !customName
+              ? html`<option value="__custom__">No bundled samples — click + Load Audio</option>`
+              : samples.map((smp) => html`
+                  <option value=${smp.url} .selected=${selectedUrl === smp.url}>${smp.label}</option>
+                `)}
+            ${customName
+              ? html`<option value="__custom__" .selected=${selectedUrl === '__custom__'}>📁 ${customName}</option>`
+              : null}
+          </select>
+
+          <button
+            id="playSampleBtn"
+            type="button"
+            class="btn btn-primary"
+            @click=${() => actions.toggleSample()}
+          >${isPlaying ? '⏸ Pause' : '▶ Play'}</button>
+
+          <button
+            id="loopSampleBtn"
+            type="button"
+            class="btn btn-toggle${isLoop ? ' active' : ''}"
+            title="Loop playback"
+            @click=${() => sample.toggleLoop()}
+          >↻ Loop</button>
+
+          <div class="scrub-wrap">
+            <input
+              id="scrubSlider"
+              type="range"
+              min="0"
+              max="1000"
+              .value=${watch(() => String(sample.scrubModel.value.scrubVal))}
+              @input=${(e) => actions.scrubSample(Number(e.target.value) / 1000)}
+            />
+            <span id="timeDisplay" class="mono time-label">${watch(() => sample.scrubModel.value.timeText)}</span>
+          </div>
+
+          <label class="btn btn-ghost file-upload-btn" title="Load a local WAV/MP3/OGG/FLAC file">
+            + Load Audio
+            <input
+              id="fileInput"
+              type="file"
+              accept="audio/*"
+              hidden
+              @change=${(e) => {
+                const file = e.target.files?.[0];
+                if (file) actions.loadLocalAudio(file);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+      `;
+    })}
+
+    <!-- Test Synth (TB-303 Acid Sequencer & Keyboard) -->
+    ${watch(() => {
+      const isActive = sources.activeTab.value === 'sample' ? false : sources.activeTab.value === 'synth';
+      const isPlaying = synth.playing.value;
+      const extrasOpen = synth.extrasOpen.value;
+      const curVoice = synth.voice.value;
+      const curPattern = synth.pattern.value;
+      const tr = synth.transportLabels.value;
+      const showEnv = synth.showAcidEnv.value;
+      const pressedMap = synth.pressedKeys.value;
+
+      return html`
+        <div id="panel-synth" class="source-panel${isActive ? ' active' : ''}">
+          <div class="synth-primary">
+            <button
+              id="autoRiffBtn"
+              type="button"
+              class="btn ${isPlaying ? 'btn-toggle active' : 'btn-primary'}"
+              @click=${() => actions.toggleSynth()}
+            >${tr.mainText}</button>
+            <button
+              id="acidRandBtn"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="Generate a new random 16-step acid bassline"
+              @click=${() => actions.randomizeSynth()}
+            >🎲</button>
+            <button
+              id="toggleSynthExtrasBtn"
+              type="button"
+              class="btn btn-sm mobile-only ${extrasOpen ? 'btn-toggle active' : 'btn-ghost'}"
+              aria-expanded=${String(extrasOpen)}
+              title="Show/hide synth voice, filter &amp; keyboard"
+              @click=${() => synth.toggleExtras()}
+            >${extrasOpen ? 'Tone ▴' : 'Tone ▾'}</button>
+          </div>
+
+          <div id="synthExtras" class="synth-extras${extrasOpen ? ' open' : ''}">
+            <div class="synth-selects">
+              <select
+                id="synthVoiceSelect"
+                class="select-input"
+                title="Synth voice"
+                .value=${curVoice}
+                @change=${(e) => synth.setParam({ voice: e.target.value })}
+              >
+                ${SYNTH_VOICE_OPTIONS.map((opt) => html`
+                  <option value=${opt.id} .selected=${curVoice === opt.id}>${opt.label}</option>
+                `)}
+              </select>
+
+              <select
+                id="acidPatternSelect"
+                class="select-input"
+                title="Synth sequence pattern (synced to toolbar BPM)"
+                .value=${curPattern}
+                @change=${(e) => actions.changeSynthPattern(e.target.value)}
+              >
+                ${SYNTH_PATTERN_OPTIONS.map((opt) => html`
+                  <option value=${opt.id} .selected=${curPattern === opt.id}>${opt.label}</option>
+                `)}
+              </select>
+            </div>
+
+            <div class="synth-knobs-group">
+              ${watch(() => miniKnobView({
+                id: 'acidCutoffSlider',
+                label: 'CUT',
+                title: '303 Filter Cutoff',
+                value: synth.cutoff.value,
+                defaultValue: 38,
+                onChange: (v) => synth.setParam({ cutoff: v }),
+              }))}
+              ${watch(() => miniKnobView({
+                id: 'acidResSlider',
+                label: 'RES',
+                title: '303 Filter Resonance (Squelch)',
+                value: synth.resonance.value,
+                defaultValue: 72,
+                onChange: (v) => synth.setParam({ resonance: v }),
+              }))}
+              <span id="acidEnvGroup" class="acid-env-group" ?hidden=${!showEnv}>
+                ${watch(() => miniKnobView({
+                  id: 'acidFltEnvSlider',
+                  label: 'F.ENV',
+                  title: '303 Filter Envelope (Depth & Decay)',
+                  value: synth.fltEnv.value,
+                  defaultValue: 55,
+                  onChange: (v) => synth.setParam({ fltEnv: v }),
+                }))}
+                ${watch(() => miniKnobView({
+                  id: 'acidAmpEnvSlider',
+                  label: 'A.ENV',
+                  title: '303 Amp Envelope (Gate & Release)',
+                  value: synth.ampEnv.value,
+                  defaultValue: 55,
+                  onChange: (v) => synth.setParam({ ampEnv: v }),
+                }))}
+              </span>
+            </div>
+
+            <div id="miniKeyboard" class="mini-keyboard" title="Click keys or use Renoise keys (Z-M = C3-B3, Q-I = C4-C5)">
+              ${KEYBOARD_NOTES.map((n) => {
+                const pressed = Boolean(pressedMap[n.key]);
+                return html`
+                  <button
+                    type="button"
+                    class="key-btn${n.black ? ' black' : ''}${pressed ? ' pressed' : ''}"
+                    data-key=${n.key}
+                    title="${n.note} (${n.key.toUpperCase()})"
+                    @pointerdown=${(e) => {
+                      e.preventDefault();
+                      synth.setKeyPressed(n.key, true);
+                      actions.triggerSynthNote(n.freq);
+                    }}
+                    @pointerup=${() => synth.setKeyPressed(n.key, false)}
+                    @pointercancel=${() => synth.setKeyPressed(n.key, false)}
+                    @pointerleave=${() => {
+                      if (pressed) synth.setKeyPressed(n.key, false);
+                    }}
+                  >${n.key.toUpperCase()}</button>
+                `;
+              })}
+            </div>
+          </div>
+        </div>
+      `;
+    })}
+
+    <!-- 808 / 909 Techno & Electro Drum Machine -->
+    ${watch(() => {
+      const isActive = sources.activeTab.value === 'drums';
+      const isPlaying = drums.playing.value;
+      const curKit = drums.kit.value;
+      const curPattern = drums.pattern.value;
+      const tr = drums.transportLabels.value;
+
+      return html`
+        <div id="panel-drums" class="source-panel${isActive ? ' active' : ''}">
+          <div class="synth-primary">
+            <button
+              id="drumPlayBtn"
+              type="button"
+              class="btn ${isPlaying ? 'btn-toggle active' : 'btn-primary'}"
+              @click=${() => actions.toggleDrums()}
+            >${tr.mainText}</button>
+            <button
+              id="drumRandBtn"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="Generate a new random 16-step techno/electro beat"
+              @click=${() => actions.randomizeDrums()}
+            >🎲</button>
+          </div>
+
+          <div class="synth-extras open">
+            <div class="synth-selects">
+              <select
+                id="drumKitSelect"
+                class="select-input"
+                title="Drum machine kit"
+                .value=${curKit}
+                @change=${(e) => drums.selectKit(e.target.value)}
+              >
+                ${DRUM_KIT_OPTIONS.map((opt) => html`
+                  <option value=${opt.id} .selected=${curKit === opt.id}>${opt.label}</option>
+                `)}
+              </select>
+
+              <select
+                id="drumPatternSelect"
+                class="select-input"
+                title="16-step drum pattern (synced to toolbar BPM)"
+                .value=${curPattern}
+                @change=${(e) => actions.changeDrumPattern(e.target.value)}
+              >
+                ${DRUM_PATTERN_OPTIONS.map((opt) => html`
+                  <option value=${opt.id} .selected=${curPattern === opt.id}>${opt.label}</option>
+                `)}
+              </select>
+            </div>
+
+            <div class="synth-knobs-group">
+              ${watch(() => miniKnobView({
+                id: 'drumSwingSlider',
+                label: 'SWING',
+                title: '16th-note groove swing',
+                value: drums.swing.value,
+                defaultValue: 14,
+                onChange: (v) => drums.setParam({ swing: v }),
+              }))}
+              ${watch(() => miniKnobView({
+                id: 'drumDecaySlider',
+                label: 'DECAY',
+                title: 'Kick tail & open hi-hat decay',
+                value: drums.decay.value,
+                defaultValue: 50,
+                onChange: (v) => drums.setParam({ decay: v }),
+              }))}
+              ${watch(() => miniKnobView({
+                id: 'drumToneSlider',
+                label: 'TONE',
+                title: 'Snare snap & cymbal brightness',
+                value: drums.tone.value,
+                defaultValue: 60,
+                onChange: (v) => drums.setParam({ tone: v }),
+              }))}
+              ${watch(() => miniKnobView({
+                id: 'drumLevelSlider',
+                label: 'LVL',
+                title: 'Drum mix level (balance against Test Synth)',
+                value: drums.level.value,
+                defaultValue: 80,
+                onChange: (v) => drums.setParam({ level: v }),
+              }))}
+            </div>
+
+            ${watch(() => {
+              const hitMap = drums.hitVoices.value;
+              return html`
+                <div id="drumPads" class="drum-pads" title="Click pads to audition single drum hits">
+                  ${DRUM_PAD_VOICES.map((voice) => html`
+                    <button
+                      type="button"
+                      class="drum-pad-btn${hitMap[voice] ? ' hit' : ''}"
+                      data-voice=${voice}
+                      @pointerdown=${(e) => {
+                        e.preventDefault();
+                        actions.triggerDrumPad(voice);
+                      }}
+                    >${voice.toUpperCase()}</button>
+                  `)}
+                </div>
+              `;
+            })}
+          </div>
+        </div>
+      `;
+    })}
+
+    <!-- Live Mic / Interface -->
+    ${watch(() => {
+      const isActive = sources.activeTab.value === 'mic';
+      const micActive = mic.active.value;
+      const devices = mic.devices.value;
+      const selDev = mic.selectedDeviceId.value;
+      const statusText = mic.statusText.value;
+
+      return html`
+        <div id="panel-mic" class="source-panel${isActive ? ' active' : ''}">
+          <button
+            id="micEnableBtn"
+            type="button"
+            class="btn btn-primary"
+            @click=${() => actions.toggleMic()}
+          >${micActive ? '■ Stop Live Input' : '🎙 Enable Live Input'}</button>
+
+          <select
+            id="micDeviceSelect"
+            class="select-input"
+            ?disabled=${devices.length === 0}
+            .value=${selDev}
+            @change=${(e) => mic.selectDevice(e.target.value)}
+          >
+            ${devices.length === 0
+              ? html`<option value="">Default Audio Input</option>`
+              : devices.map((d) => html`
+                  <option value=${d.deviceId} .selected=${selDev === d.deviceId}>${d.label}</option>
+                `)}
+          </select>
+
+          <span id="micStatus" class="status-pill${micActive ? ' running' : ''}">${statusText}</span>
+        </div>
+      `;
+    })}
+
+    ${includeTestSignals
+      ? watch(() => html`
+          <!-- Diagnostic Test Signals (Studio Bench) -->
+          <div id="panel-signals" class="source-panel${sources.activeTab.value === 'signals' ? ' active' : ''}">
+            <button
+              id="sigImpulseBtn"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="Fire single 1-sample Dirac impulse"
+              @click=${() => actions.triggerTestSignal('impulse')}
+            >⚡ Impulse</button>
+            <button
+              id="sigSweepBtn"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="2-second 20Hz–20kHz log sine sweep"
+              @click=${() => actions.triggerTestSignal('sweep')}
+            >〰 Sine Sweep</button>
+            <button
+              id="sigChordBtn"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="Toggle continuous guitar-calibrated chord"
+              @click=${() => actions.triggerTestSignal('chord')}
+            >🎵 Chord Tone</button>
+            <button
+              id="sigNoiseBtn"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="Toggle white noise burst"
+              @click=${() => actions.triggerTestSignal('noise')}
+            >░ White Noise</button>
+            <button
+              id="sigStopBtn"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              @click=${() => actions.triggerTestSignal('stop')}
+            >■ Stop Signal</button>
+          </div>
+        `)
+      : null}
+  `;
+};
+
+export const sourceBarView = ({ stores, actions }) => html`
+  <section class="source-bar">
+    <div class="source-bar-top">
+      ${sourceTabsView({ tabs: SOURCE_TABS, sources: stores.sources })}
+      ${quickAudioStatusPillsView({
+        telemetry: stores.telemetry,
+        sources: stores.sources,
+        actions,
+      })}
+    </div>
+    ${sourcePanelsView({
+      sources: stores.sources,
+      samplesSignal: stores.catalog.samples,
+      actions,
+      includeTestSignals: false,
+    })}
+  </section>
+`;

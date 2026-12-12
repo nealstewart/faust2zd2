@@ -1,0 +1,720 @@
+/**
+ * Studio Root Store Graph, Reactive Audio/Storage Effects & Action Controller
+ * (`createStudioStores`, `bindStudioEffects`, `createStudioActions`).
+ *
+ * Composes shared Bench stores (`telemetry`, `master`, `tempo`, `sources`) with
+ * Studio-specific stores (`nav`, `project`, `preview`, `tests`, `icon`, `build`, `pedal`).
+ */
+
+import { paramToCoeff } from '../../js/core/dsp-params.js';
+import { batch, computed, effect, effectScope } from '../../js/core/signals.js';
+import {
+  bindBenchAudioEffects,
+  createBenchActions,
+  createBenchStores,
+} from '../../js/stores/bench-stores.js';
+import { WebMidiRelayClient } from '../../webmidi.js';
+import { ICON_SIZE } from '../core/icon-bitmap.js';
+import { STUDIO_STEPS, createStudioNavStore } from './nav-store.js';
+import { DEFAULT_DSP, DRAFT_STORAGE_KEY, createProjectStore } from './project-store.js';
+import { createPreviewStore } from './preview-store.js';
+import { createTestsStore } from './tests-store.js';
+import { ICON_TOOLS, createIconStore } from './icon-store.js';
+import { createBuildStore } from './build-store.js';
+import { createPedalStore } from './pedal-store.js';
+
+export { DEFAULT_DSP, DRAFT_STORAGE_KEY, ICON_TOOLS, STUDIO_STEPS };
+
+function base64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export function saveStudioDraftToStorage(storage, draftPayload, iconBitmap) {
+  if (!storage) return;
+  try {
+    storage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        ...draftPayload,
+        iconBitmap,
+      })
+    );
+  } catch {}
+}
+
+export function createStudioStores(initial = {}) {
+  const scope = effectScope();
+  const bench = createBenchStores({
+    ...initial,
+    sources: {
+      synth: { voice: 'acid_saw', pattern: 'acid1', extrasOpen: true },
+      ...(initial.sources || {}),
+    },
+  });
+
+  const nav = createStudioNavStore(initial.nav);
+  const project = createProjectStore(initial.project);
+  const preview = createPreviewStore(initial.preview);
+  const tests = createTestsStore(initial.tests);
+  const icon = createIconStore(initial.icon);
+  const build = createBuildStore(initial.build);
+  const pedal = createPedalStore(build, initial.pedal);
+
+  const copyBtnModel = computed(() => {
+    const tab = nav.activeEditorTab.value;
+    const hasC = tab === 'c' && Boolean(preview.kernelC.value);
+    const hasAsm = tab === 'asm' && Boolean(preview.asmText.value);
+    return {
+      visible: hasC || hasAsm,
+      label: nav.copyToast.value ? 'Copied ✓' : hasAsm ? 'Copy Asm' : 'Copy C',
+    };
+  });
+
+  return {
+    ...bench,
+    nav,
+    project,
+    preview,
+    tests,
+    icon,
+    build,
+    pedal,
+    copyBtnModel,
+    scope,
+    dispose: () => scope.dispose(),
+
+    // ---- Cross-Store Coordinated Action Methods ----
+    hydrateDraft(raw) {
+      if (!raw) return;
+      batch(() => {
+        project.hydrateDraft(raw);
+        if (Array.isArray(raw.iconBitmap)) {
+          icon.hydrateBitmap(raw.iconBitmap);
+        }
+      });
+    },
+
+    applyLoadedEffect(data) {
+      batch(() => {
+        project.applyLoadedEffect(data);
+        preview.clearParamValues();
+        if (Array.isArray(data?.icon_bitmap)) {
+          icon.loadEffectBitmap(data.icon_bitmap);
+        }
+      });
+    },
+
+    applyTemplate(templateId) {
+      let applied = false;
+      batch(() => {
+        applied = project.applyTemplate(templateId);
+        if (applied) {
+          preview.clearParamValues();
+        }
+      });
+      return applied;
+    },
+
+    hydrateSamples(samplesList) {
+      batch(() => {
+        project.setCatalogSamples(samplesList);
+        bench.sources.sample.hydrateDefaultUrl(samplesList);
+      });
+    },
+
+    updateBuildJob(job, done = false) {
+      batch(() => {
+        build.updateJob(job, done);
+        preview.applyBuildJobArtifacts(job);
+      });
+    },
+  };
+}
+
+/**
+ * Registers reactive `effect()`s for Studio:
+ *  - Shared bench master/mix-bus/loop sync (`bindBenchAudioEffects`)
+ *  - Draft project + 32x32 OLED icon bitmap `localStorage` persistence
+ *  - Live `'studio-draft'` preview knob & BPM `AudioWorklet` delta sync
+ */
+export function bindStudioEffects(stores, audio, storage = null) {
+  const targetStorage = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+
+  return stores.scope.run(() => {
+    bindBenchAudioEffects(stores, audio);
+
+    let firstStorage = true;
+    effect(() => {
+      const payload = stores.project.draftPersistPayload.value;
+      const bmp = stores.icon.bitmap.value;
+      if (firstStorage) {
+        firstStorage = false;
+        return;
+      }
+      saveStudioDraftToStorage(targetStorage, payload, bmp);
+    });
+
+    let prevParamVals = stores.preview.paramValues.peek();
+    let prevBpm = stores.tempo.bpm.peek();
+    let firstPreview = true;
+
+    effect(() => {
+      const isActive = stores.preview.active.value;
+      const paramVals = stores.preview.paramValues.value;
+      const bpm = stores.tempo.bpm.value;
+
+      if (firstPreview) {
+        firstPreview = false;
+        prevParamVals = paramVals;
+        prevBpm = bpm;
+        return;
+      }
+
+      const oldVals = prevParamVals;
+      const oldBpm = prevBpm;
+      prevParamVals = paramVals;
+      prevBpm = bpm;
+
+      if (!isActive || !audio.isReady()) return;
+
+      if (paramVals !== oldVals) {
+        for (const p of stores.preview.params.peek()) {
+          const cur = paramVals[p.name];
+          const old = oldVals[p.name];
+          if (cur !== undefined && cur !== old) {
+            audio.postSlotParam('studio-draft', p.slot, paramToCoeff(p, cur));
+          }
+        }
+      }
+      if (bpm !== oldBpm) {
+        audio.postSlotBpm('studio-draft', bpm);
+      }
+    });
+  });
+}
+
+export function createStudioActions({ stores, audio, root = null }, deps = {}) {
+  const { nav, project, preview, tests, icon, build, pedal, tempo } = stores;
+  const {
+    fetchFn = (...args) => fetch(...args),
+    storage = typeof window !== 'undefined' ? window.localStorage : null,
+    promptFn = (msg, def) => window.prompt(msg, def),
+    createEventSource = (url) => new EventSource(url),
+    rng = Math.random,
+    relay = new WebMidiRelayClient({
+      onLog: (m) => pedal.appendLog(m.message, m.level || 'info'),
+      onStatus: (st) => {
+        pedal.patchState(st);
+        if (st.rescue_locked) {
+          pedal.setRescueLock(true, st.rescue_reason);
+        } else {
+          pedal.setRescueLock(false);
+        }
+      },
+      onRescueLock: (reason) => pedal.setRescueLock(true, reason),
+    }),
+  } = deps;
+
+  const benchActions = createBenchActions({ bench: stores, audio }, deps);
+
+  async function refreshEffectsList() {
+    try {
+      const resp = await fetchFn('/api/effects');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      project.setCatalogEffects(data.effects || []);
+    } catch {}
+  }
+
+  async function refreshTemplatesList() {
+    try {
+      const resp = await fetchFn('/api/templates');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      project.setCatalogTemplates(data.templates || []);
+    } catch {}
+  }
+
+  async function refreshSamplesList() {
+    try {
+      const resp = await fetchFn('/api/samples');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      stores.hydrateSamples(data.samples || []);
+    } catch {}
+  }
+
+  async function allocateNextFreeId({ fromDevice = true } = {}) {
+    try {
+      const resp = await fetchFn(
+        `/api/pedal/next-id?group=7&from_device=${fromDevice ? 'true' : 'false'}`
+      );
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.id) {
+        project.assignNextId(data.id);
+        pedal.appendLog(`Assigned next free DIY ID ${data.id} (checked ${data.source}).`);
+      }
+    } catch {}
+  }
+
+  async function compilePreview() {
+    batch(() => {
+      project.clearDiagnostic();
+      preview.startCompile();
+    });
+    try {
+      await audio.ensureStarted();
+      const resp = await fetchFn('/api/preview/wasm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dsp_code: project.dspCode.peek(),
+          name: project.name.peek().trim() || 'MyGain',
+          manifest: project.manifestOverride.peek(),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        const diag =
+          data.ok === false
+            ? data
+            : { stage: 'preview', message: data.detail || 'Preview compile failed' };
+        batch(() => {
+          project.setDiagnostic(diag);
+          preview.finishCompileFail(
+            `Compile failed at [${data.stage || 'error'}]. See diagnostic banner above.`
+          );
+        });
+        return;
+      }
+
+      preview.finishCompileSuccess(data);
+      const wasmBytes = base64ToUint8Array(data.wasm_base64);
+      const curVals = preview.paramValues.peek();
+      const paramsPayload = (data.params || []).map((p) => {
+        const click = curVals[p.name] ?? p.default;
+        return { slot: p.slot, coeff: paramToCoeff(p, click) };
+      });
+      audio.loadRawWasmSlot(wasmBytes.buffer, {
+        slotId: 'studio-draft',
+        slug: project.slug.peek() || 'draft',
+        params: paramsPayload,
+        bpm: tempo.bpm.peek(),
+      });
+    } catch (err) {
+      batch(() => {
+        project.setDiagnostic({ stage: 'network', message: String(err?.message || err) });
+        preview.finishCompileFail(`Preview error: ${err?.message || err}`);
+      });
+    }
+  }
+
+  async function requestPedalConfirmation({ action, title, detailsText }) {
+    try {
+      const tokenResp = await fetchFn('/api/pedal/confirm-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, target: detailsText }),
+      });
+      const tokenData = await tokenResp.json();
+      pedal.openConfirmModal({
+        action,
+        title,
+        detailsText,
+        token: tokenData.confirmation_token,
+      });
+    } catch (err) {
+      pedal.appendLog(err?.message || String(err), 'error');
+    }
+  }
+
+  return {
+    ...benchActions,
+
+    boot() {
+      try {
+        const raw = storage?.getItem(DRAFT_STORAGE_KEY);
+        if (raw) {
+          stores.hydrateDraft(JSON.parse(raw));
+        }
+      } catch {}
+
+      return (async () => {
+        try {
+          const [capResp] = await Promise.all([
+            fetchFn('/api/capabilities'),
+            refreshEffectsList(),
+            refreshTemplatesList(),
+            refreshSamplesList(),
+          ]);
+          const caps = await capResp.json();
+          pedal.setCapabilities(caps);
+          await allocateNextFreeId({ fromDevice: false });
+        } catch {
+          pedal.setServerOffline();
+        }
+      })();
+    },
+
+    async loadEffect(slug) {
+      try {
+        const resp = await fetchFn(`/api/effects/${encodeURIComponent(slug)}`);
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Failed to load effect');
+        const wasActive = preview.active.peek();
+        stores.applyLoadedEffect(data);
+        if (wasActive) await compilePreview();
+      } catch (err) {
+        project.setDiagnostic({ stage: 'load', message: String(err?.message || err) });
+      }
+    },
+
+    async selectTemplate(templateId) {
+      const wasActive = preview.active.peek();
+      const ok = stores.applyTemplate(templateId);
+      if (ok && wasActive) {
+        await compilePreview();
+      }
+    },
+
+    async saveProject(forcePromptSlug = false) {
+      let curSlug = project.slug.peek();
+      if (!curSlug || forcePromptSlug) {
+        const suggested = (project.name.peek().trim() || 'custom_fx')
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, '');
+        const entered = promptFn('Save effect under folder slug (effects/<slug>/):', suggested);
+        if (!entered) return;
+        curSlug = String(entered).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '');
+        if (!curSlug) return;
+      }
+      try {
+        const resp = await fetchFn(`/api/effects/${encodeURIComponent(curSlug)}/save`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            dsp_code: project.dspCode.peek(),
+            manifest: project.manifestOverride.peek(),
+            icon_bitmap: icon.bitmap.peek(),
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Save failed');
+        project.markSaved(data.slug);
+        await refreshEffectsList();
+      } catch (err) {
+        project.setDiagnostic({ stage: 'save', message: String(err?.message || err) });
+      }
+    },
+
+    compilePreview,
+
+    stopPreview() {
+      audio.clearSlots();
+      preview.stop();
+    },
+
+    randomizePreviewParams() {
+      preview.randomizeParams(rng);
+    },
+
+    async copyEditorTab() {
+      const code =
+        nav.activeEditorTab.peek() === 'asm' ? preview.asmText.peek() : preview.kernelC.peek();
+      if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        nav.setCopyToast(true);
+        setTimeout(() => nav.setCopyToast(false), 1200);
+      } catch {}
+    },
+
+    jumpToLine(lineNum) {
+      const num = Number(lineNum);
+      nav.setEditorTab('dsp');
+      if (!num || num < 1 || !root) return;
+      const ta = root.querySelector('#dspEditor');
+      if (!ta) return;
+      const lines = ta.value.split('\n');
+      const idx = Math.min(lines.length - 1, num - 1);
+      let start = 0;
+      for (let i = 0; i < idx; i++) start += lines[i].length + 1;
+      ta.focus();
+      ta.setSelectionRange(start, start + lines[idx].length);
+      ta.scrollTop = Math.max(0, idx * 18.125 - 80);
+      const gutter = root.querySelector('#editorGutter');
+      const hl = root.querySelector('#dspHighlight');
+      if (gutter) gutter.scrollTop = ta.scrollTop;
+      if (hl) hl.scrollTop = ta.scrollTop;
+    },
+
+    async runNativeTests() {
+      batch(() => {
+        project.clearDiagnostic();
+        tests.startSuite();
+      });
+      try {
+        const resp = await fetchFn('/api/debug/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            dsp_code: project.dspCode.peek(),
+            name: project.name.peek().trim() || 'MyGain',
+            manifest: project.manifestOverride.peek(),
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          const diag =
+            data.ok === false
+              ? data
+              : { stage: 'test', message: data.detail || 'Test run failed' };
+          batch(() => {
+            project.setDiagnostic(diag);
+            tests.finishSuiteFail(data.message || data.detail || 'Error');
+          });
+          return;
+        }
+        tests.finishSuiteSuccess(data);
+      } catch (err) {
+        tests.finishSuiteFail(String(err?.message || err));
+      }
+    },
+
+    importIconPng(file) {
+      if (!file || typeof Image === 'undefined') return;
+      const img = new Image();
+      img.onload = () => {
+        const tmp = document.createElement('canvas');
+        tmp.width = ICON_SIZE;
+        tmp.height = ICON_SIZE;
+        const tctx = tmp.getContext('2d');
+        tctx.fillStyle = '#000';
+        tctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+        tctx.drawImage(img, 0, 0, ICON_SIZE, ICON_SIZE);
+        const data = tctx.getImageData(0, 0, ICON_SIZE, ICON_SIZE).data;
+        const bmp = Array.from({ length: ICON_SIZE }, () => Array(ICON_SIZE).fill(0));
+        for (let y = 0; y < ICON_SIZE; y++) {
+          for (let x = 0; x < ICON_SIZE; x++) {
+            const idx = (y * ICON_SIZE + x) * 4;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            const alpha = data[idx + 3] / 255;
+            bmp[y][x] = lum * alpha >= 110 ? 1 : 0;
+          }
+        }
+        icon.importBitmap(bmp);
+        URL.revokeObjectURL(img.src);
+      };
+      img.src = URL.createObjectURL(file);
+    },
+
+    async startBuild() {
+      const rawId = project.id.peek().trim();
+      const fxIdVal = (rawId || '07001000').replace(/^0x/i, '');
+      if (!/^[0-9a-fA-F]{8}$/.test(fxIdVal)) {
+        build.failInvalidId(
+          `DIY Effect ID '${rawId}' must be 8 hex digits (e.g. 07001000). Click "Next Free".`
+        );
+        return;
+      }
+
+      build.startBuild();
+      try {
+        const resp = await fetchFn('/api/build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            dsp_code: project.dspCode.peek(),
+            name: project.name.peek().trim() || 'MyGain',
+            manifest: project.manifestOverride.peek(),
+            icon_bitmap: icon.bitmap.peek(),
+            run_benchmark: true,
+            async_mode: true,
+          }),
+        });
+        const job = await resp.json();
+        if (!resp.ok) throw new Error(job.detail || 'Build start failed');
+        stores.updateBuildJob(job, false);
+
+        const es = createEventSource(`/api/build/${job.build_id}/events`);
+        es.onmessage = (evt) => {
+          const payload = JSON.parse(evt.data);
+          if (payload.type === 'done' && payload.job) {
+            stores.updateBuildJob(payload.job, true);
+            es.close();
+          } else if (payload.stage) {
+            build.appendStage(payload);
+          }
+        };
+        es.onerror = () => {
+          es.close();
+          stores.updateBuildJob(build.job.peek() || job, true);
+        };
+      } catch (err) {
+        build.failBuild(err?.message || String(err));
+      }
+    },
+
+    // ---- Zoom MS Plus Pedal Actions ----
+    allocateNextId() {
+      return allocateNextFreeId({ fromDevice: pedal.connected.peek() });
+    },
+
+    async setMidiTransport(mode) {
+      try {
+        const resp = await fetchFn('/api/pedal/transport', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.pedal) {
+          pedal.patchState(data.pedal);
+          pedal.appendLog(`MIDI transport mode set to: ${mode}`);
+        }
+      } catch (err) {
+        pedal.appendLog(err?.message || String(err), 'error');
+      }
+    },
+
+    async openWebMidi() {
+      try {
+        const ports = await relay.openMidiPorts();
+        await relay.connectWebSocket();
+        pedal.appendLog(`Web MIDI ready: ${ports.inputName}`);
+      } catch (err) {
+        pedal.appendLog(err?.message || String(err), 'error');
+      }
+    },
+
+    async connectPedal() {
+      try {
+        if (
+          !relay.ws ||
+          (typeof WebSocket !== 'undefined' && relay.ws.readyState !== WebSocket.OPEN)
+        ) {
+          await relay.connectWebSocket().catch(() => {});
+        }
+        const resp = await fetchFn('/api/pedal/connect', { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Connect failed');
+        pedal.patchState({
+          connected: data.connected,
+          autosave_off_confirmed: data.autosave_off_confirmed,
+        });
+        pedal.appendLog(
+          `Connected: ${data.identity_printable || 'Zoom MS+'} (Autosave OFF verified)`
+        );
+        await allocateNextFreeId({ fromDevice: true });
+      } catch (err) {
+        pedal.appendLog(err?.message || String(err), 'error');
+      }
+    },
+
+    async backupPedal() {
+      relay.attachUnloadGuard();
+      relay.setTransferActive(true);
+      try {
+        const resp = await fetchFn('/api/pedal/backup', { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Backup failed');
+        pedal.patchState({ backup_completed: true });
+        pedal.appendLog(`Backup complete (${data.files_count} files).`);
+      } catch (err) {
+        pedal.appendLog(err?.message || String(err), 'error');
+      } finally {
+        relay.setTransferActive(false);
+        relay.detachUnloadGuard();
+      }
+    },
+
+    requestPedalInstall() {
+      const job = build.job.peek();
+      if (!job || !job.installable) return Promise.resolve();
+      return requestPedalConfirmation({
+        action: 'install',
+        title: 'Confirm Safe .ZD2 Install',
+        detailsText:
+          `Build ID: ${job.build_id}\n` +
+          `Effect File: ${job.zd2_filename}\n` +
+          `Icon File: ${job.zic_filename}\n` +
+          `Required Free Margin: >= 100 KB (never < 32 KB)`,
+      });
+    },
+
+    requestPedalUninstall() {
+      const job = build.job.peek();
+      if (!job) return Promise.resolve();
+      return requestPedalConfirmation({
+        action: 'uninstall',
+        title: 'Confirm Safe .ZD2 Uninstall',
+        detailsText: `Build ID: ${job.build_id}\nEffect File: ${job.zd2_filename}`,
+      });
+    },
+
+    async executePedalMutation() {
+      const modal = pedal.confirmModal.peek();
+      const job = build.job.peek();
+      pedal.closeConfirmModal();
+      if (!job || !modal.action) return;
+
+      const endpoint =
+        modal.action === 'install' ? '/api/pedal/install' : '/api/pedal/uninstall';
+      relay.attachUnloadGuard();
+      relay.setTransferActive(true);
+      try {
+        const resp = await fetchFn(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            build_id: job.build_id,
+            confirmation_token: modal.token,
+            checklist: modal.checklist,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          if (resp.status === 423) {
+            pedal.setRescueLock(true, data.detail?.message || data.detail);
+          }
+          throw new Error(data.detail?.message || data.detail || `${modal.action} failed`);
+        }
+        if (modal.action === 'install') {
+          pedal.appendLog(`Installed ${data.filename} (${data.effect_id}) & verified!`);
+        } else {
+          pedal.appendLog(`Uninstalled ${data.filename} & verified!`);
+        }
+      } catch (err) {
+        pedal.appendLog(err?.message || String(err), 'error');
+      } finally {
+        relay.setTransferActive(false);
+        relay.detachUnloadGuard();
+      }
+    },
+
+    async rescuePedal() {
+      relay.attachUnloadGuard();
+      relay.setTransferActive(true);
+      try {
+        const resp = await fetchFn('/api/pedal/rescue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ write_back: false }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail?.message || data.detail || 'Rescue failed');
+        pedal.setRescueLock(false);
+        pedal.appendLog('Rescue succeeded: FLST_SEQ.ZT2 verified intact.');
+      } catch (err) {
+        pedal.appendLog(err?.message || String(err), 'error');
+      } finally {
+        relay.setTransferActive(false);
+        relay.detachUnloadGuard();
+      }
+    },
+  };
+}
