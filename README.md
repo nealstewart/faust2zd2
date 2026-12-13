@@ -55,31 +55,7 @@ process(x) = x
     : *(level);
 ```
 
-### Optional Custom Pedal Icon (Image or `icon.py`)
-
-Zoom MS Plus `.ZIC` icon files contain **two 1-bit monochrome frames** (black ink on white LCD):
-
-| Frame | Size | Where it is shown |
-|---|---|---|
-| Browser tile | **`72 × 97` px** | Pedal effect browser, `.ZD2` container `ICON` section, and WebAssembly auditioner |
-| Edit view | **`102 × 128` px** | Pedal parameter edit screen |
-
-You can provide a custom icon beside your `.dsp` file in any of three ways (checked in priority order):
-
-1. **Size-specific images** — `icon_72x97.png` and/or `icon_102x128.png` (also `.bmp`, `.gif`, `.webp`, `.jpg`) for pixel-exact art at each resolution.
-2. **Single image** — `icon.png` (recommended `102 × 128` px or `72 × 97` px; transparent pixels composite onto white, and any other size is automatically resized and thresholded to 1-bit monochrome).
-3. **Programmatic `icon.py`** — define `draw_art(d, box, sc)` to draw inside the stompbox window (with enclosure, footswitch, and label drawn automatically), or `render_icon(manifest, size)` for full canvas control:
-
-```python
-from pixel_icons import INK, draw_knob, scale
-
-def draw_art(d, box, sc):
-    x0, y0, x1, y1 = box
-    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-    draw_knob(d, cx, cy, min(x1 - x0, y1 - y0) // 3, angle_deg=-45)
-```
-
-If none of these are present, a default stompbox icon is generated automatically.
+See [docs/writing-effects.md](docs/writing-effects.md) for the complete authoring guide, hardware limits, custom 1-bit pedal icon instructions, and repository examples.
 
 ---
 
