@@ -1,5 +1,5 @@
 /**
- * Top-level Fine-Grained Signals + `lit-html` view composing the Zoom Faust FX Studio shell.
+ * Top-level Fine-Grained Signals + `lit-html` view composing the faust2zd2 Studio shell.
  */
 
 import { html } from '../../vendor/lit-html/lit-html.js';
@@ -19,7 +19,7 @@ export const studioAppView = (ctx) => html`
       <div class="studio-mobile-gate-badge">FX STUDIO · DESKTOP ONLY</div>
       <h1>Designed for Desktop Screens</h1>
       <p>
-        Zoom Faust FX Studio combines a Faust DSP code editor, C674x hardware analyzer,
+        faust2zd2 Studio combines a Faust DSP code editor, C674x hardware analyzer,
         1-bit LCD icon studio, and USB-MIDI pedal flasher, and is not supported on mobile screens.
       </p>
       <p class="studio-mobile-gate-sub">

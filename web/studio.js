@@ -1,5 +1,5 @@
 /**
- * Main entry point (Imperative Shell Mount) for Zoom Faust FX Studio IDE.
+ * Main entry point (Imperative Shell Mount) for faust2zd2 Studio IDE.
  *
  * Fine-Grained Local Signals + `lit-html` Architecture:
  *   - Shared bench stores (`telemetry`, `master`, `tempo`, `sources`) + Studio stores

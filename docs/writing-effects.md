@@ -1,6 +1,6 @@
 # Write Faust Effects for Zoom MS Plus
 
-This guide gives the rules and procedures to write custom Faust DSP effects for Zoom MS Plus pedals. For more details about how `zoom-faust-fx` adapts Faust-compiled C99 to C674x, look in [docs/static-analysis.md](static-analysis.md), [docs/c674x-adaptation.md](c674x-adaptation.md), and [docs/optimizations.md](optimizations.md).
+This guide gives the rules and procedures to write custom Faust DSP effects for Zoom MS Plus pedals. For more details about how `faust2zd2` adapts Faust-compiled C99 to C674x, look in [docs/static-analysis.md](static-analysis.md), [docs/c674x-adaptation.md](c674x-adaptation.md), and [docs/optimizations.md](optimizations.md).
 
 ---
 
@@ -32,7 +32,7 @@ Put metadata headers at the top of `<slug>.dsp`. The compiler reads these header
 | `zd2_display` | Recommended | `"WARM FLT"` | Label shown on the pedal display. |
 | `zd2_badge` | Recommended | `"WF"` | 2-character icon badge. |
 | `description` | Recommended | `"Warm saturator and LPF."` | Short description for `manifest.json` and the Auditioner. |
-| `zd2_dspload` | Optional | `"8"` | Estimated DSP load out of 270. `zoom-faust-fx build` updates this value. |
+| `zd2_dspload` | Optional | `"8"` | Estimated DSP load out of 270. `faust2zd2 build` updates this value. |
 | `zd2_intentional_aliasing` | Optional | `"true"` | Marks lo-fi, bitcrusher, or vintage-DAC effects that alias by design. |
 
 ---
@@ -81,9 +81,9 @@ import("pedal.lib");
 ```
 
 **Why use `pedal.lib` instead of writing everything from `stdfaust.lib`?**
-- **Portable + hardware-native**: [effects/pedal.lib](../effects/pedal.lib) is pure standard Faust, so your `.dsp` still compiles in desktop Faust and browser Studio. During C674x builds, [faust_bridge.py](../zoom_faust_fx/faust_bridge.py) shadows it with [lib_c674x/pedal.lib](../zoom_faust_fx/lib_c674x/pedal.lib) to hook into Zoom MS Plus hardware features (Q31 LFO Loop 1, live Tap Tempo BPM, and footswitch/bypass state) that standard Faust cannot express.
+- **Portable + hardware-native**: [effects/pedal.lib](../effects/pedal.lib) is pure standard Faust, so your `.dsp` still compiles in desktop Faust and browser Studio. During C674x builds, [faust_bridge.py](../faust2zd2/faust_bridge.py) shadows it with [lib_c674x/pedal.lib](../faust2zd2/lib_c674x/pedal.lib) to hook into Zoom MS Plus hardware features (Q31 LFO Loop 1, live Tap Tempo BPM, and footswitch/bypass state) that standard Faust cannot express.
 - **Built for C674x limits**: Helpers are division-free, branchless, calibrated for the `0.25 RMS` pedal bus, and sized to fit the `188 B` fast-state and `529 KB` SDRAM budgets.
-- **Automatic aliasing & `SR_DRIFT` checks**: Using the `pedal.lib` time, delay, and runtime helpers (`pd_ms2samp`, `pd_time_sync*`, `pd_delay`/`pd_fdelay*`, `pd_freeverb`, `pd_bbd_attack_st`, `pd_fsw_active`) lets `zoom-faust-fx check aliasing` automatically scale sample rates, widen buffers, and stomp momentary loopers at `2x` and `8x` sample rates (see [docs/pedal-lib.md](pedal-lib.md)).
+- **Automatic aliasing & `SR_DRIFT` checks**: Using the `pedal.lib` time, delay, and runtime helpers (`pd_ms2samp`, `pd_time_sync*`, `pd_delay`/`pd_fdelay*`, `pd_freeverb`, `pd_bbd_attack_st`, `pd_fsw_active`) lets `faust2zd2 check aliasing` automatically scale sample rates, widen buffers, and stomp momentary loopers at `2x` and `8x` sample rates (see [docs/pedal-lib.md](pedal-lib.md)).
 
 | Category | Helpers | Why Use Them |
 |---|---|---|
@@ -97,7 +97,7 @@ import("pedal.lib");
 
 ## 6. Write Inline C Helpers (`helpers.h` and `helpers.lib`, Optional)
 
-Use `helpers.h` and `helpers.lib` in the effect folder when part of your DSP needs hand-tuned C674x math, tight oversampling, or custom stateful cores. `zoom-faust-fx build` inlines `helpers.h` directly into `gen/<slug>.c` and tracks both files in `source_sha256`.
+Use `helpers.h` and `helpers.lib` in the effect folder when part of your DSP needs hand-tuned C674x math, tight oversampling, or custom stateful cores. `faust2zd2 build` inlines `helpers.h` directly into `gen/<slug>.c` and tracks both files in `source_sha256`.
 
 1. **Write `effects/<slug>/helpers.h`**:
    - Mark every function `static inline` and add `#pragma FUNC_ALWAYS_INLINE(<fn>)` under `#ifdef __TI_COMPILER_VERSION__` so TI `cl6x` emits zero `CALLP` instructions.
@@ -110,7 +110,7 @@ Examples in the repository:
 - **Stateful C helper (`sh_extra_state_t`)**: [effects/svfflt/helpers.h](../effects/svfflt/helpers.h) · [helpers.lib](../effects/svfflt/helpers.lib)
 
 > [!NOTE]
-> Effects that use `helpers.h` compile with `zoom-faust-fx build` (native C674x and WebAssembly Auditioner), but not in browser-only serverless Studio because `helpers.h` requires the C compiler.
+> Effects that use `helpers.h` compile with `faust2zd2 build` (native C674x and WebAssembly Auditioner), but not in browser-only serverless Studio because `helpers.h` requires the C compiler.
 
 ---
 
@@ -141,7 +141,7 @@ def draw_art(d, box, sc):
     draw_knob(d, cx, cy, min(x1 - x0, y1 - y0) // 3, angle_deg=-45)
 ```
 
-If you provide no custom icon, the builder generates a default stompbox icon automatically. You can also draw and export `72 × 97` and `102 × 128` PNG icons in **Zoom Faust FX Studio** (Step 3).
+If you provide no custom icon, the builder generates a default stompbox icon automatically. You can also draw and export `72 × 97` and `102 × 128` PNG icons in **faust2zd2 Studio** (Step 3).
 
 ---
 
@@ -165,8 +165,8 @@ Start from the simplest verified effects in `effects/`:
 
 After you build `gen/<slug>.c`, run the native host checks before loading the effect onto a pedal (see [docs/cli.md](cli.md) for all flags and status definitions):
 
-- **Signal calibration (`zoom-faust-fx check calibrate --guitar --808 <slug>`)**: Runs guitar and 808/909/303 sweeps (add `--matrix` for knob-interaction grids) to check unity gain at `0.25 RMS`, headroom, DC offset, and voicing.
-- **Aliasing and sample-rate invariance (`zoom-faust-fx check aliasing --heavy <slug>`)**: Checks 1x-vs-8x chirp aliasing and 1x-vs-2x `SR_DRIFT`.
+- **Signal calibration (`faust2zd2 check calibrate --guitar --808 <slug>`)**: Runs guitar and 808/909/303 sweeps (add `--matrix` for knob-interaction grids) to check unity gain at `0.25 RMS`, headroom, DC offset, and voicing.
+- **Aliasing and sample-rate invariance (`faust2zd2 check aliasing --heavy <slug>`)**: Checks 1x-vs-8x chirp aliasing and 1x-vs-2x `SR_DRIFT`.
   - If a clean effect reports `WARN` or `ALIAS`, add oversampling or ADAA (`pd_soft_clip_adaa` or `helpers.h`), or set `declare zd2_intentional_aliasing "true";` if aliasing is by design.
   - If it reports `SR_DRIFT`, replace hardcoded `44100` constants with `ma.SR`-derived expressions.
 
@@ -179,29 +179,29 @@ After you build `gen/<slug>.c`, run the native host checks before loading the ef
 
 1. Build the effect into `gen/`, `.ZD2`, `.ZIC`, and `REPORT.md`:
    ```bash
-   zoom-faust-fx build <slug>
+   faust2zd2 build <slug>
    ```
 2. Verify `.ZD2` integrity and safety offline:
    ```bash
-   zoom-faust-fx check <slug>
+   faust2zd2 check <slug>
    ```
 3. Measure C674x cycles, gain staging, voicing, and aliasing:
    ```bash
-   zoom-faust-fx check benchmark <slug>
-   zoom-faust-fx check calibrate --guitar --808 <slug>
-   zoom-faust-fx check aliasing --heavy <slug>
+   faust2zd2 check benchmark <slug>
+   faust2zd2 check calibrate --guitar --808 <slug>
+   faust2zd2 check aliasing --heavy <slug>
    ```
 4. Audition the effect in the browser:
    ```bash
-   zoom-faust-fx build wasm
-   zoom-faust-fx web serve --open
+   faust2zd2 build wasm
+   faust2zd2 web serve --open
    ```
 5. Verify that committed `gen/` kernels match the `.dsp` source:
    ```bash
-   zoom-faust-fx check fresh
+   faust2zd2 check fresh
    ```
 6. Commit both `effects/<slug>/<slug>.dsp` and `effects/<slug>/gen/`.
 7. Test installation onto a backed-up pedal with `--dry-run` before you write to hardware:
    ```bash
-   zoom-faust-fx pedal install <slug> --dry-run
+   faust2zd2 pedal install <slug> --dry-run
    ```

@@ -1,4 +1,4 @@
-"""Isolated per-job build manager wrapping zoom_faust_fx.builder and safety."""
+"""Isolated per-job build manager wrapping faust2zd2.builder and safety."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def _write_icon_asset(input_dir: Path, icon_png_base64: str | None, icon_bitmap:
 
 
 class BuildManager:
-    """Manages isolated per-job build directories and executes zoom_faust_fx builds."""
+    """Manages isolated per-job build directories and executes faust2zd2 builds."""
 
     def __init__(
         self,

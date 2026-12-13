@@ -1,9 +1,9 @@
-# Zoom Faust FX — Complete Faust DSP Authoring Specification (for AI Agents & Humans)
+# faust2zd2 — Complete Faust DSP Authoring Specification (for AI Agents & Humans)
 
 Use this specification to write valid Faust (`.dsp`) audio effects that can be pasted directly
-into the **Zoom Faust FX Studio** editor box (`studio.html`) for instant browser WebAssembly
+into the **faust2zd2 Studio** editor box (`studio.html`) for instant browser WebAssembly
 auditioning and compiled into bare-metal TI TMS320C674x `.ZD2` modules for Zoom MS Plus pedals
-(such as the MS-70CDR+) via `zoom-faust-fx build <slug>`.
+(such as the MS-70CDR+) via `faust2zd2 build <slug>`.
 
 ## 1. Output Contract
 - Produce a **single self-contained `.dsp` file** using only `import("stdfaust.lib");` and optionally `import("pedal.lib");`.
@@ -21,7 +21,7 @@ auditioning and compiled into bare-metal TI TMS320C674x `.ZD2` modules for Zoom 
 - `declare zd2_display "WARM FLT";` (recommended) — Pedal LCD display label.
 - `declare zd2_badge "WF";` (recommended) — 2-character pedal icon badge.
 - `declare description "Warm tanh saturator and resonant LPF.";` (recommended) — Short human-readable description.
-- `declare zd2_dspload "8";` (optional) — Estimated DSP load out of 270 (auto-populated by `zoom-faust-fx build`).
+- `declare zd2_dspload "8";` (optional) — Estimated DSP load out of 270 (auto-populated by `faust2zd2 build`).
 - `declare zd2_intentional_aliasing "true";` (optional) — Set for lo-fi/bitcrusher/vintage-DAC effects that intentionally alias.
 
 ## 3. Pedal Knob Bracket Syntax
@@ -65,7 +65,7 @@ auditioning and compiled into bare-metal TI TMS320C674x `.ZD2` modules for Zoom 
 - `re.stereo_freeverb, re.mono_freeverb, re.zita_rev1_stereo, re.jpverb, re.satrev, re.kb_rom_rev1` [Hard Limit]: Exceeds `188 B` `instance[2]` / `529,200 B` SDRAM caps or uses static globals. Use `re.dattorro_rev`, `re.jcrev`, or `pd_freeverb`.
 - `hbargraph(...), vbargraph(...)` [Blocked]: Zoom MS Plus hardware has no output meter/bargraph channel.
 - `co.RMS_FBFFcompressor_N_chan / meter-taking co.*` [Unsupported]: Requires `hbargraph` meter output or invalid signature.
-- `ffunction, fvariable, fconstant` [Blocked]: Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `zoom-faust-fx build`.
+- `ffunction, fvariable, fconstant` [Blocked]: Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `faust2zd2 build`.
 - `import("...") other than stdfaust.lib / pedal.lib / local helpers.lib` [Blocked]: Arbitrary external libraries are disallowed.
 - `pm.* (physmodels.lib)` [Blocked]: Physical-modeling instrument waveguides/tables fail cl6x and are not stereo pedal effects.
 - `ho.* (hoa.lib)` [Blocked]: High-order Ambisonics surround buses; Zoom MS Plus is strictly stereo I/O.

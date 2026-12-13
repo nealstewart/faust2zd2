@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "zoom-faust-fx"
+name = "faust2zd2"
 version = "0.1.0"
 description = "Standalone Python CLI and shared library to compile Faust DSP or C effects into Zoom MS Plus .ZD2/.ZIC modules"
 readme = "README.md"
@@ -32,8 +32,8 @@ dev = [
 ]
 
 [project.scripts]
-zoom-faust-fx = "zoom_faust_fx.cli:main"
-zoom-faust-fx-server = "zoom_faust_fx.server.app:main"
+faust2zd2 = "faust2zd2.cli:main"
+faust2zd2-server = "faust2zd2.server.app:main"
 
 [tool.setuptools.packages.find]
-include = ["zoom_faust_fx*"]
+include = ["faust2zd2*"]

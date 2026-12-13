@@ -1,10 +1,10 @@
-"""Unified 4-pillar CLI entrypoint for zoom-faust-fx.
+"""Unified 4-pillar CLI entrypoint for faust2zd2.
 
 Command tree:
-  zoom-faust-fx build {zd2, wasm}
-  zoom-faust-fx check {zd2, fresh, benchmark, calibrate, aliasing}
-  zoom-faust-fx web   {serve, studio}
-  zoom-faust-fx pedal {ports, connect, backup, selftest, install}
+  faust2zd2 build {zd2, wasm}
+  faust2zd2 check {zd2, fresh, benchmark, calibrate, aliasing}
+  faust2zd2 web   {serve, studio}
+  faust2zd2 pedal {ports, connect, backup, selftest, install}
 
 Shorthands & backwards-compatible root aliases:
   build <target>  -> build zd2 <target>
@@ -229,16 +229,16 @@ def _configure_pedal_install_parser(p: argparse.ArgumentParser) -> None:
 def _build_parser() -> argparse.ArgumentParser:
     epilog = (
         "Shorthands & root aliases:\n"
-        "  zoom-faust-fx build <target>     -> zoom-faust-fx build zd2 <target>\n"
-        "  zoom-faust-fx check <target>     -> zoom-faust-fx check zd2 <target>\n"
-        "  zoom-faust-fx benchmark ...      -> zoom-faust-fx check benchmark ...\n"
-        "  zoom-faust-fx calibrate ...      -> zoom-faust-fx check calibrate ...\n"
-        "  zoom-faust-fx aliasing ...       -> zoom-faust-fx check aliasing ...\n"
-        "  zoom-faust-fx install ...        -> zoom-faust-fx pedal install ...\n"
-        "  zoom-faust-fx studio ...         -> zoom-faust-fx web studio ...\n"
+        "  faust2zd2 build <target>     -> faust2zd2 build zd2 <target>\n"
+        "  faust2zd2 check <target>     -> faust2zd2 check zd2 <target>\n"
+        "  faust2zd2 benchmark ...      -> faust2zd2 check benchmark ...\n"
+        "  faust2zd2 calibrate ...      -> faust2zd2 check calibrate ...\n"
+        "  faust2zd2 aliasing ...       -> faust2zd2 check aliasing ...\n"
+        "  faust2zd2 install ...        -> faust2zd2 pedal install ...\n"
+        "  faust2zd2 studio ...         -> faust2zd2 web studio ...\n"
     )
     ap = argparse.ArgumentParser(
-        prog="zoom-faust-fx",
+        prog="faust2zd2",
         description="Compile, verify, audit, audition, and install Faust DSP effects for Zoom MS Plus pedals.",
         epilog=epilog,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -295,7 +295,7 @@ def _build_parser() -> argparse.ArgumentParser:
         web_sub.add_parser("serve", aliases=["audition"], help="Serve the WebAssembly Pedalboard Auditioner")
     )
     _configure_web_studio_parser(
-        web_sub.add_parser("studio", help="Launch the interactive Zoom Faust FX Studio web IDE & server")
+        web_sub.add_parser("studio", help="Launch the interactive faust2zd2 Studio web IDE & server")
     )
 
     # ---- 4. pedal subtree (wraps stomphacks/tools-pedal/) ----
@@ -549,8 +549,8 @@ def _handle_check_fresh(args: argparse.Namespace) -> int:
         for p in problems:
             print(f"  - {p}")
         print(
-            "\nRegenerate with `zoom-faust-fx build <slug>` and commit effects/<slug>/gen/. "
-            "For comment-only .dsp edits you may instead run `zoom-faust-fx check fresh --stamp <slug>`."
+            "\nRegenerate with `faust2zd2 build <slug>` and commit effects/<slug>/gen/. "
+            "For comment-only .dsp edits you may instead run `faust2zd2 check fresh --stamp <slug>`."
         )
     else:
         print(f"OK: all {len(selected)} Faust effects have up-to-date generated kernels.")
@@ -679,7 +679,7 @@ def _handle_web_studio(args: argparse.Namespace) -> int:
     import uvicorn
 
     url = f"http://{args.host}:{args.port}/studio.html"
-    print(f"\nZoom Faust FX Studio running at {url}")
+    print(f"\nfaust2zd2 Studio running at {url}")
     print("Press Ctrl+C to stop.\n")
     if args.open:
         def _open_browser() -> None:
@@ -687,7 +687,7 @@ def _handle_web_studio(args: argparse.Namespace) -> int:
             webbrowser.open(url)
 
         threading.Thread(target=_open_browser, daemon=True).start()
-    uvicorn.run("zoom_faust_fx.server.app:app", host=args.host, port=args.port, reload=False)
+    uvicorn.run("faust2zd2.server.app:app", host=args.host, port=args.port, reload=False)
     return 0
 
 

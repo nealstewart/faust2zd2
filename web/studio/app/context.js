@@ -1,5 +1,5 @@
 /**
- * Imperative Shell Context for Zoom Faust FX Studio IDE (Signals Architecture):
+ * Imperative Shell Context for faust2zd2 Studio IDE (Signals Architecture):
  * Reuses the unified `createAudioDriver`, `createStandardAudioCallbacks`, and `bindBenchKeyboard`
  * from `../../js/` — zero duplicate WebAudio or keyboard driver code.
  */

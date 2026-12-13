@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from zoom_faust_fx import find_stomphacks_dir
-from zoom_faust_fx.postprocess import (
+from faust2zd2 import find_stomphacks_dir
+from faust2zd2.postprocess import (
     FaustAllowlistError,
     validate_expanded_faust,
     validate_faust_allowlist,
 )
-from zoom_faust_fx.server.build_manager import BuildManager
-from zoom_faust_fx.server.midi_relay import (
+from faust2zd2.server.build_manager import BuildManager
+from faust2zd2.server.midi_relay import (
     ChecklistAck,
     PedalBusyError,
     PedalSessionManager,
@@ -325,7 +325,7 @@ class TestFastAPIAppOptional(unittest.TestCase):
         if importlib.util.find_spec("fastapi") is None or importlib.util.find_spec("httpx") is None:
             self.skipTest("fastapi/httpx not installed in this Python environment")
         from fastapi.testclient import TestClient
-        from zoom_faust_fx.server.app import create_app
+        from faust2zd2.server.app import create_app
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_p = Path(tmp)

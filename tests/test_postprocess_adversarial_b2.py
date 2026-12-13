@@ -25,14 +25,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import c_harness
 from c_harness import KernelHarness
-from zoom_faust_fx.faust_bridge import compile_dsp_to_kernel
-from zoom_faust_fx.postprocess import (
+from faust2zd2.faust_bridge import compile_dsp_to_kernel
+from faust2zd2.postprocess import (
     FaustMemoryLimitError,
     FaustMeta,
     convert_faust_c_to_zd2_kernel,
 )
-from zoom_faust_fx.postprocess.emitter import _emit_c674x_kernel_from_parts, build_manifest_dict
-from zoom_faust_fx.postprocess.models import FaustParam
+from faust2zd2.postprocess.emitter import _emit_c674x_kernel_from_parts, build_manifest_dict
+from faust2zd2.postprocess.models import FaustParam
 
 
 def _has_faust_cli() -> bool:
@@ -161,7 +161,7 @@ process(xL, xR) = xL * os.osc(f), xR * os.osc(f * 1.01);
 
     def test_24_sdram_delay_line_and_byte_limits_fail_closed(self) -> None:
         """Exceeding MAX_DELAY_LINES or MAX_SAFE_SDRAM_BYTES must raise FaustMemoryLimitError."""
-        from zoom_faust_fx.postprocess.models import MAX_DELAY_LINES
+        from faust2zd2.postprocess.models import MAX_DELAY_LINES
 
         meta = FaustMeta(name="LimTest", filename="XXLIM", effect_id="07001b24")
         # Too many parallel SDRAM delay lines (> MAX_DELAY_LINES)

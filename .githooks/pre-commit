@@ -50,7 +50,7 @@ if [ -n "$staged_dsp" ]; then
             effects/*/*.dsp)
                 slug=$(echo "$file" | cut -d/ -f2)
                 if [ -f "effects/$slug/gen/manifest.json" ]; then
-                    if "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from zoom_faust_fx.source_hash import compute_source_hash; m=json.loads(pathlib.Path('effects/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
+                    if "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from faust2zd2.source_hash import compute_source_hash; m=json.loads(pathlib.Path('effects/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
                         was_fresh=1
                     fi
                 fi
@@ -61,7 +61,7 @@ if [ -n "$staged_dsp" ]; then
         git add -- "$file"
 
         if [ "$was_fresh" -eq 1 ] && [ -n "$slug" ]; then
-            if ! "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from zoom_faust_fx.source_hash import compute_source_hash; m=json.loads(pathlib.Path('effects/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
+            if ! "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from faust2zd2.source_hash import compute_source_hash; m=json.loads(pathlib.Path('effects/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
                 "$PYTHON" tools/check_gen_fresh.py --stamp "$slug"
                 git add -- "effects/$slug/gen/manifest.json"
             fi

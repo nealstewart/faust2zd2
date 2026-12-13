@@ -1,5 +1,5 @@
 """
-zoom_faust_fx/postprocess/c_ast.py — tree-sitter-c AST/CST utilities, span-based
+faust2zd2/postprocess/c_ast.py — tree-sitter-c AST/CST utilities, span-based
 multi-edit applicator, lightweight C type tracker, and def-use liveness analyzer.
 """
 

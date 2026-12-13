@@ -14,7 +14,7 @@ export const referenceAppView = (store) => html`
         <div class="brand-logo">FX</div>
         <div>
           <div class="brand-title-row">
-            <h1>Zoom Faust FX</h1>
+            <h1>faust2zd2</h1>
             <nav class="app-nav" aria-label="Workspace Switcher">
               <a class="nav-ref-link" href="./index.html" title="WebAssembly Pedalboard Auditioner">Auditioner</a>
               <a class="nav-ref-link" href="./studio.html" title="Browser Faust DSP Studio">Studio</a>
@@ -32,7 +32,7 @@ export const referenceAppView = (store) => html`
           <h2>Authoring Guide &amp; Specification</h2>
           <div class="card-actions" style="display:flex;gap:6px;flex-wrap:wrap;">
             <a
-              href="https://github.com/nealstewart/zoom-faust-fx/blob/main/docs/writing-effects.md"
+              href="https://github.com/nealstewart/faust2zd2/blob/main/docs/writing-effects.md"
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary btn-sm"
@@ -73,7 +73,7 @@ export const referenceAppView = (store) => html`
           Portable standard Faust in <code>effects/pedal.lib</code>, shadowed on C674x builds by
           <code>lib_c674x/pedal.lib</code> to hoist Q31 LFOs into Loop 1 and bind live pedal BPM/footswitch hooks.
           Time, delay, and runtime helpers are also automatically scaled and widened at 2x/8x sample rates by
-          <code>zoom-faust-fx check aliasing</code>.
+          <code>faust2zd2 check aliasing</code>.
         </p>
         <table class="ref-table">
           <thead>

@@ -2,7 +2,7 @@
  * Unified Zero-Shadow-State WebAudio, WASM AudioWorklet, Sample Player, Mic,
  * Phase-Locked Sequencer, and Diagnostic Test Signal Driver (`createAudioDriver`).
  *
- * Shared directly by both WebAssembly Pedalboard Auditioner and Zoom Faust FX Studio IDE:
+ * Shared directly by both WebAssembly Pedalboard Auditioner and faust2zd2 Studio IDE:
  *  - Reads live signal values via `.peek()` / `stores.peekAudioSnapshot()` (zero shadow state)
  *  - Hydrates AudioWorklet directly from `stores` on boot
  *  - Supports both multi-slot pedalboard chains (`addSlot`/`removeSlot`/`reorderSlots`)

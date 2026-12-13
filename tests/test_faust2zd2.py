@@ -1,4 +1,4 @@
-"""Unit and integration tests for the zoom_faust_fx package and CLI."""
+"""Unit and integration tests for the faust2zd2 package and CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from zoom_faust_fx import benchmark, builder, faust_bridge, find_stomphacks_dir, input_loader, safety
+from faust2zd2 import benchmark, builder, faust_bridge, find_stomphacks_dir, input_loader, safety
 
 
 def _has_stomphacks() -> bool:
@@ -196,13 +196,13 @@ void SH_AUDIO_FN(void **instance, void **ctx) {
 class TestCLISmoke(unittest.TestCase):
     def test_cli_help(self) -> None:
         proc = subprocess.run(
-            [sys.executable, "-m", "zoom_faust_fx.cli", "--help"],
+            [sys.executable, "-m", "faust2zd2.cli", "--help"],
             cwd=str(ROOT),
             capture_output=True,
             text=True,
             check=True,
         )
-        for token in ("zoom-faust-fx", "build", "check", "web", "pedal", "benchmark", "calibrate", "aliasing", "install", "studio"):
+        for token in ("faust2zd2", "build", "check", "web", "pedal", "benchmark", "calibrate", "aliasing", "install", "studio"):
             self.assertIn(token, proc.stdout)
 
     def test_cli_subtree_help(self) -> None:
@@ -218,17 +218,17 @@ class TestCLISmoke(unittest.TestCase):
         )
         for args, expected in cases:
             proc = subprocess.run(
-                [sys.executable, "-m", "zoom_faust_fx.cli", *args],
+                [sys.executable, "-m", "faust2zd2.cli", *args],
                 cwd=str(ROOT),
                 capture_output=True,
                 text=True,
                 check=True,
             )
             for tok in expected:
-                self.assertIn(tok, proc.stdout, msg=f"Missing {tok!r} in `zoom-faust-fx {' '.join(args)}`")
+                self.assertIn(tok, proc.stdout, msg=f"Missing {tok!r} in `faust2zd2 {' '.join(args)}`")
 
     def test_normalize_argv_shorthands(self) -> None:
-        from zoom_faust_fx.cli import _normalize_argv
+        from faust2zd2.cli import _normalize_argv
 
         self.assertEqual(_normalize_argv(["build", "rotgnaw"]), ["build", "zd2", "rotgnaw"])
         self.assertEqual(_normalize_argv(["build", "--all"]), ["build", "zd2", "--all"])
@@ -248,7 +248,7 @@ class TestCLISmoke(unittest.TestCase):
 
     def test_check_fresh_json_single_effect(self) -> None:
         proc = subprocess.run(
-            [sys.executable, "-m", "zoom_faust_fx.cli", "check", "fresh", "svfflt", "--json"],
+            [sys.executable, "-m", "faust2zd2.cli", "check", "fresh", "svfflt", "--json"],
             cwd=str(ROOT),
             capture_output=True,
             text=True,
@@ -260,7 +260,7 @@ class TestCLISmoke(unittest.TestCase):
         self.assertIn("problems", payload)
 
     def test_normalize_effect_slug(self) -> None:
-        from zoom_faust_fx.cli import _normalize_effect_slug
+        from faust2zd2.cli import _normalize_effect_slug
 
         self.assertEqual(_normalize_effect_slug("rotgnaw"), "rotgnaw")
         self.assertEqual(_normalize_effect_slug("effects/rotgnaw"), "rotgnaw")
@@ -268,7 +268,7 @@ class TestCLISmoke(unittest.TestCase):
         self.assertEqual(_normalize_effect_slug("effects/rotgnaw/build/XXRTGNAW.ZD2"), "rotgnaw")
 
     def test_target_resolver_slugs_and_paths(self) -> None:
-        from zoom_faust_fx.target_resolver import (
+        from faust2zd2.target_resolver import (
             resolve_benchmark_targets,
             resolve_build_targets,
             resolve_zd2_targets,

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from zoom_faust_fx.server.project_store import TEMPLATES  # noqa: E402
+from faust2zd2.server.project_store import TEMPLATES  # noqa: E402
 
 WEB_DIR = Path(__file__).resolve().parent
 STUDIO_DIST_DIR = WEB_DIR / "dist" / "studio"
@@ -30,7 +30,7 @@ EFFECTS_DIR = ROOT / "effects"
 PEDAL_LIB_PATH = (
     EFFECTS_DIR / "pedal.lib"
     if (EFFECTS_DIR / "pedal.lib").is_file()
-    else ROOT / "zoom_faust_fx" / "lib_c674x" / "pedal.lib"
+    else ROOT / "faust2zd2" / "lib_c674x" / "pedal.lib"
 )
 
 ALLOWED_ROWS: list[dict[str, str]] = [
@@ -60,7 +60,7 @@ BLOCKED_ROWS: list[dict[str, str]] = [
     {"fn": "re.stereo_freeverb, re.mono_freeverb, re.zita_rev1_stereo, re.jpverb, re.satrev, re.kb_rom_rev1", "status": "Hard Limit", "notes": "Exceeds `188 B` `instance[2]` / `529,200 B` SDRAM caps or uses static globals. Use `re.dattorro_rev`, `re.jcrev`, or `pd_freeverb`."},
     {"fn": "hbargraph(...), vbargraph(...)", "status": "Blocked", "notes": "Zoom MS Plus hardware has no output meter/bargraph channel."},
     {"fn": "co.RMS_FBFFcompressor_N_chan / meter-taking co.*", "status": "Unsupported", "notes": "Requires `hbargraph` meter output or invalid signature."},
-    {"fn": "ffunction, fvariable, fconstant", "status": "Blocked", "notes": "Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `zoom-faust-fx build`."},
+    {"fn": "ffunction, fvariable, fconstant", "status": "Blocked", "notes": "Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `faust2zd2 build`."},
     {"fn": 'import("...") other than stdfaust.lib / pedal.lib / local helpers.lib', "status": "Blocked", "notes": "Arbitrary external libraries are disallowed."},
     {"fn": "pm.* (physmodels.lib)", "status": "Blocked", "notes": "Physical-modeling instrument waveguides/tables fail cl6x and are not stereo pedal effects."},
     {"fn": "ho.* (hoa.lib)", "status": "Blocked", "notes": "High-order Ambisonics surround buses; Zoom MS Plus is strictly stereo I/O."},
@@ -98,7 +98,7 @@ DECLARE_HEADERS: list[dict[str, str]] = [
     {"key": "zd2_display", "required": "recommended", "example": '"WARM FLT"', "notes": "Pedal LCD display label."},
     {"key": "zd2_badge", "required": "recommended", "example": '"WF"', "notes": "2-character pedal icon badge."},
     {"key": "description", "required": "recommended", "example": '"Warm tanh saturator and resonant LPF."', "notes": "Short human-readable description."},
-    {"key": "zd2_dspload", "required": "optional", "example": '"8"', "notes": "Estimated DSP load out of 270 (auto-populated by `zoom-faust-fx build`)."},
+    {"key": "zd2_dspload", "required": "optional", "example": '"8"', "notes": "Estimated DSP load out of 270 (auto-populated by `faust2zd2 build`)."},
     {"key": "zd2_intentional_aliasing", "required": "optional", "example": '"true"', "notes": "Set for lo-fi/bitcrusher/vintage-DAC effects that intentionally alias."},
 ]
 
@@ -156,13 +156,13 @@ def _collect_static_effects() -> list[dict[str, Any]]:
 
 
 def _build_llms_txt() -> str:
-    return """# Zoom Faust FX
+    return """# faust2zd2
 
-> Write custom audio effects for Zoom MS-70CDR+ (and compatible MS Plus pedals) in Faust DSP, audition them live in the browser via WebAssembly, and compile bare-metal TI C674x `.ZD2` modules with the `zoom-faust-fx` CLI.
+> Write custom audio effects for Zoom MS-70CDR+ (and compatible MS Plus pedals) in Faust DSP, audition them live in the browser via WebAssembly, and compile bare-metal TI C674x `.ZD2` modules with the `faust2zd2` CLI.
 
 ## Web Surfaces
 - [WebAssembly Pedalboard Auditioner](./index.html): Multi-effect pedalboard auditioner (up to 6 chained effects, phase-locked synth & 808/909 drums, samples, live mic).
-- [Zoom Faust FX Studio](./studio.html): Browser Faust DSP editor & live auditioner (paste `.dsp` code directly into the editor box, run browser DSP checks, draw 1-bit OLED icons, and export for hardware build).
+- [faust2zd2 Studio](./studio.html): Browser Faust DSP editor & live auditioner (paste `.dsp` code directly into the editor box, run browser DSP checks, draw 1-bit OLED icons, and export for hardware build).
 - [Faust Reference & Allowlist](./reference.html): Searchable guide to supported/blocked Faust modules, `pedal.lib` helpers, and C674x hardware constraints.
 
 ## Agent Authoring Documentation (Start Here to Write `.dsp` Effects)
@@ -175,12 +175,12 @@ def _build_llms_txt() -> str:
 
 def _build_llms_full_txt(spec: dict[str, Any], pedal_lib_text: str) -> str:
     lines: list[str] = [
-        "# Zoom Faust FX — Complete Faust DSP Authoring Specification (for AI Agents & Humans)",
+        "# faust2zd2 — Complete Faust DSP Authoring Specification (for AI Agents & Humans)",
         "",
         "Use this specification to write valid Faust (`.dsp`) audio effects that can be pasted directly",
-        "into the **Zoom Faust FX Studio** editor box (`studio.html`) for instant browser WebAssembly",
+        "into the **faust2zd2 Studio** editor box (`studio.html`) for instant browser WebAssembly",
         "auditioning and compiled into bare-metal TI TMS320C674x `.ZD2` modules for Zoom MS Plus pedals",
-        "(such as the MS-70CDR+) via `zoom-faust-fx build <slug>`.",
+        "(such as the MS-70CDR+) via `faust2zd2 build <slug>`.",
         "",
         "## 1. Output Contract",
         "- Produce a **single self-contained `.dsp` file** using only `import(\"stdfaust.lib\");` and optionally `import(\"pedal.lib\");`.",

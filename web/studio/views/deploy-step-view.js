@@ -54,9 +54,9 @@ export const deployStepView = ({ stores, actions }) => {
               <pre class="mono cli-snippet" style="margin-bottom:10px;">podman compose up</pre>
               <div class="icon-rail-label">Option B — Build &amp; Install via CLI</div>
               <pre class="mono cli-snippet">mkdir -p effects/${rawSlug} &amp;&amp; mv ${rawSlug}.dsp icon_*.png effects/${rawSlug}/
-zoom-faust-fx build ${rawSlug}
-zoom-faust-fx check ${rawSlug}
-zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
+faust2zd2 build ${rawSlug}
+faust2zd2 check ${rawSlug}
+faust2zd2 pedal install ${rawSlug} --dry-run</pre>
               <div class="step-footer">
                 <button
                   type="button"

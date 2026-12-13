@@ -1,5 +1,5 @@
 """
-zoom_faust_fx/postprocess/c_backend.py — Mode 1: Parse external `faust -lang c` output
+faust2zd2/postprocess/c_backend.py — Mode 1: Parse external `faust -lang c` output
 into a bare-metal C674x Zoom MS Plus kernel using `tree-sitter-c` AST/CST queries.
 """
 

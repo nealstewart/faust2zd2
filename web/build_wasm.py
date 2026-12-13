@@ -492,7 +492,7 @@ def compile_effect(zig_exe: Path, effect_dir: Path, tmp_dir: Path) -> Optional[d
     # Render programmatic 1-bit pixel-art icon for every effect (matches Zoom ZIC)
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    from zoom_faust_fx import pixel_icons
+    from faust2zd2 import pixel_icons
     icon_dst = ICONS_DIR / f"{slug}.png"
     pixel_icons.render_pixel_icon(manifest, (72, 97), effect_dir=effect_dir).save(icon_dst)
     icon_rel = f"dist/icons/{slug}.png"

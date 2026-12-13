@@ -1,5 +1,5 @@
 /**
- * Unit tests for Zoom Faust FX Studio Signal Stores (`studio/stores/*`),
+ * Unit tests for faust2zd2 Studio Signal Stores (`studio/stores/*`),
  * Cross-App Shared Bench Store Parity (`createAuditionerStores` vs `createStudioStores`),
  * Studio Reactive Audio/Storage Effects & Actions, `createReferenceStore`, Highlighters,
  * Report Parser, and WebMIDI Helpers.

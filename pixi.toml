@@ -1,5 +1,5 @@
 [workspace]
-name = "zoom-faust-fx"
+name = "faust2zd2"
 channels = ["conda-forge"]
 platforms = ["win-64"]
 
@@ -24,17 +24,17 @@ ZOOM_TI_CGT = "C:\\Users\\neala\\.gemini\\antigravity\\scratch\\stomphacks\\.too
 
 [tasks]
 test = "python -m unittest discover -s tests -v"
-midi-ports = "python -m zoom_faust_fx.cli pedal ports"
-selftest = "python -m zoom_faust_fx.cli pedal selftest"
-safe-connect = "python -m zoom_faust_fx.cli pedal connect --out session/"
-backup = "python -m zoom_faust_fx.cli pedal backup --out backup/"
-build-rackptch = "python -m zoom_faust_fx.cli build rackptch"
-build-svfflt = "python -m zoom_faust_fx.cli build svfflt"
-build-anlgdrv = "python -m zoom_faust_fx.cli build anlgdrv"
-build-playchp = "python -m zoom_faust_fx.cli build playchp"
-build-playvrb = "python -m zoom_faust_fx.cli build playvrb"
-build-megachp = "python -m zoom_faust_fx.cli build megachp"
-web-build = "python -m zoom_faust_fx.cli build wasm"
-web = "python -m zoom_faust_fx.cli web serve"
-studio = "python -m zoom_faust_fx.cli web studio"
-check-gen = "python -m zoom_faust_fx.cli check fresh"
+midi-ports = "python -m faust2zd2.cli pedal ports"
+selftest = "python -m faust2zd2.cli pedal selftest"
+safe-connect = "python -m faust2zd2.cli pedal connect --out session/"
+backup = "python -m faust2zd2.cli pedal backup --out backup/"
+build-rackptch = "python -m faust2zd2.cli build rackptch"
+build-svfflt = "python -m faust2zd2.cli build svfflt"
+build-anlgdrv = "python -m faust2zd2.cli build anlgdrv"
+build-playchp = "python -m faust2zd2.cli build playchp"
+build-playvrb = "python -m faust2zd2.cli build playvrb"
+build-megachp = "python -m faust2zd2.cli build megachp"
+web-build = "python -m faust2zd2.cli build wasm"
+web = "python -m faust2zd2.cli web serve"
+studio = "python -m faust2zd2.cli web studio"
+check-gen = "python -m faust2zd2.cli check fresh"

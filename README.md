@@ -115,44 +115,44 @@ export ZOOM_TI_CGT=/path/to/ti-cgt-c6000_8.5.0.LTS
 #### 5. Verify Your Setup
 
 ```bash
-zoom-faust-fx --version
+faust2zd2 --version
 faust --version
-zoom-faust-fx check fresh
+faust2zd2 check fresh
 ```
 
 ### Compiling, Checking & Installing Effects
 
-`zoom-faust-fx` is organized into four command pillars — `build`, `check`, `web`, and `pedal` — with universal target resolution (bare slugs like `svfflt`, effect dirs, `.dsp` files, `.ZD2` files, or `--all`). See [docs/cli.md](docs/cli.md) for the full CLI reference.
+`faust2zd2` is organized into four command pillars — `build`, `check`, `web`, and `pedal` — with universal target resolution (bare slugs like `svfflt`, effect dirs, `.dsp` files, `.ZD2` files, or `--all`). See [docs/cli.md](docs/cli.md) for the full CLI reference.
 
 ```bash
 # Build a .dsp or effect into .ZD2 + .ZIC
-zoom-faust-fx build svfflt
-zoom-faust-fx build effects/svfflt/svfflt.dsp --no-benchmark
+faust2zd2 build svfflt
+faust2zd2 build effects/svfflt/svfflt.dsp --no-benchmark
 
 # Verify .ZD2 CRC32, round-trip, envelope, stock catalog, ZIC, and REPORT.md offline
-zoom-faust-fx check svfflt
+faust2zd2 check svfflt
 
 # C674x VLIW cycle, memory-hierarchy & gain-staging benchmark (supports --json, --strict)
-zoom-faust-fx check benchmark svfflt
-zoom-faust-fx check benchmark --all --json
+faust2zd2 check benchmark svfflt
+faust2zd2 check benchmark --all --json
 
 # Native C-kernel signal calibration (Guitar / 808+909+303 profiles & --matrix knob grids)
-zoom-faust-fx check calibrate --guitar --808 rotgnaw luxtape
+faust2zd2 check calibrate --guitar --808 rotgnaw luxtape
 
 # 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks
-zoom-faust-fx check aliasing --heavy rotgnaw
+faust2zd2 check aliasing --heavy rotgnaw
 
 # Physical pedal operations (wrapping stomphacks/tools-pedal/)
-zoom-faust-fx pedal ports
-zoom-faust-fx pedal backup --out backup/
-zoom-faust-fx pedal install svfflt --dry-run
+faust2zd2 pedal ports
+faust2zd2 pedal backup --out backup/
+faust2zd2 pedal install svfflt --dry-run
 ```
 
 #### Python Library API
 
 ```python
 from pathlib import Path
-from zoom_faust_fx import builder, input_loader
+from faust2zd2 import builder, input_loader
 
 spec = input_loader.load(Path("effects/svfflt/svfflt.dsp"), stomphacks_dir=Path("/path/to/stomphacks"))
 for event in builder.build_steps(spec, run_benchmark=True):
@@ -170,8 +170,8 @@ assert result.report_passed, result.report_summary
 pixi run test
 
 # Verify committed gen/*.c kernels match .dsp + pedal.lib (same check CI runs)
-zoom-faust-fx check fresh
-zoom-faust-fx check fresh --stamp <slug>   # comment-only .dsp edit: re-stamp without rebuilding
+faust2zd2 check fresh
+faust2zd2 check fresh --stamp <slug>   # comment-only .dsp edit: re-stamp without rebuilding
 ```
 
 The WebAssembly auditioner and CI compile the **committed** `effects/<slug>/gen/<slug>.c`, not the `.dsp`. After editing a `.dsp` (or `pedal.lib`), rebuild the effect and commit `gen/` too. Generated kernels are normalized with `clang-format` (pinned in the `dev` extras; override with `CLANG_FORMAT`).
@@ -216,10 +216,10 @@ If you already installed the CLI toolchain from Section 1 (with the `[server]` e
 
 ```bash
 pip install -e ".[server]"
-zoom-faust-fx web studio --open
+faust2zd2 web studio --open
 ```
 
-*(You can also rebuild and serve the standalone 52-effect WebAssembly Auditioner with `zoom-faust-fx build wasm` followed by `zoom-faust-fx web serve --open`.)*
+*(You can also rebuild and serve the standalone 52-effect WebAssembly Auditioner with `faust2zd2 build wasm` followed by `faust2zd2 web serve --open`.)*
 
 ### Opening Studio
 

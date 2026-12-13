@@ -4,8 +4,8 @@
 Every `effects/<slug>/<slug>.dsp` must have a generated manifest
 (`effects/<slug>/gen/manifest.json`, or `effects/<slug>/manifest.json`) whose
 `source_sha256` matches the current fingerprint of the `.dsp` + `pedal.lib`
-inputs (see `zoom_faust_fx/source_hash.py`). The fingerprint is written by
-`zoom-faust-fx build`, so a mismatch means the `.dsp` was edited without
+inputs (see `faust2zd2/source_hash.py`). The fingerprint is written by
+`faust2zd2 build`, so a mismatch means the `.dsp` was edited without
 regenerating and committing `gen/*.c` + `gen/manifest.json` -- which is exactly
 what silently shipped a broken SUPER CHIP kernel to the live auditioner.
 
@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from zoom_faust_fx.source_hash import compute_source_hash  # noqa: E402
+from faust2zd2.source_hash import compute_source_hash  # noqa: E402
 
 EFFECTS_DIR = ROOT / "effects"
 
@@ -97,7 +97,7 @@ def check() -> int:
         for p in problems:
             print(f"  - {p}")
         print(
-            "\nRegenerate with `python -m zoom_faust_fx.cli build effects/<slug>` and commit "
+            "\nRegenerate with `python -m faust2zd2.cli build effects/<slug>` and commit "
             "effects/<slug>/gen/. For comment-only .dsp edits you may instead run "
             "`python tools/check_gen_fresh.py --stamp <slug>`."
         )

@@ -1,4 +1,4 @@
-"""Content-addressed Tier-1 DSP Kernel & Verification Cache for Zoom Faust FX Studio.
+"""Content-addressed Tier-1 DSP Kernel & Verification Cache for faust2zd2 Studio.
 
 Hashes Faust `.dsp` code while ignoring cosmetic `declare` metadata (`name`, `zd2_filename`,
 `zd2_id`, `version`, `zd2_display`, `zd2_badge`, `description`, `zd2_dspload`, `author`)
@@ -33,7 +33,7 @@ _CACHE_MAX = 24
 
 
 def _pedal_lib_digest() -> str:
-    for cand in (EFFECTS_DIR / "pedal.lib", ROOT / "zoom_faust_fx" / "lib_c674x" / "pedal.lib"):
+    for cand in (EFFECTS_DIR / "pedal.lib", ROOT / "faust2zd2" / "lib_c674x" / "pedal.lib"):
         if cand.is_file():
             return hashlib.sha256(cand.read_bytes()).hexdigest()[:16]
     return "no-pedal-lib"

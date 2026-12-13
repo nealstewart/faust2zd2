@@ -1,8 +1,8 @@
 """Multi-rate (1x/2x/8x) sample-rate drift and Nyquist chirp aliasing verifier.
 
 Single source of truth shared by:
-  - CLI: `zoom-faust-fx check aliasing` (`tools/check_aliasing.py`)
-  - Studio Stage 2: `POST /api/verify` (`zoom_faust_fx/server/`)
+  - CLI: `faust2zd2 check aliasing` (`tools/check_aliasing.py`)
+  - Studio Stage 2: `POST /api/verify` (`faust2zd2/server/`)
 """
 
 from __future__ import annotations

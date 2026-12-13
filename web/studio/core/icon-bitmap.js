@@ -446,7 +446,7 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
 
 /**
  * Draw a true-to-hardware Zoom MS-70CDR+ 72x97 1-bit LCD stompbox tile preview,
- * matching `zoom_faust_fx/pixel_icons.py` (`draw_chassis`):
+ * matching `faust2zd2/pixel_icons.py` (`draw_chassis`):
  *   - Top (y=2..35): OS-rendered 4 knobs + LED zone (shown ghosted so safe area is clear)
  *   - Middle (y=36..50): Effect display title below the OS knobs
  *   - Bottom (x=7..64, y=51..90): Safe 57x39 artwork box containing the 48x32 1-bit icon

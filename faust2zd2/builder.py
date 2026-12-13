@@ -18,7 +18,7 @@ from .input_loader import BuildSpec, _deep_merge_manifest
 
 @dataclass(slots=True)
 class BuildResult:
-    """Final output of a zoom_faust_fx build."""
+    """Final output of a faust2zd2 build."""
 
     zd2_path: Path | None
     zic_path: Path | None
@@ -50,7 +50,7 @@ def _run_zd2_make_effect(
     icon_path: Path | None = None,
     no_strip: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    """Invoke stomphacks tools/zd2_make_effect.py with zoom_faust_fx.pixel_icons."""
+    """Invoke stomphacks tools/zd2_make_effect.py with faust2zd2.pixel_icons."""
     env = dict(os.environ)
     env["STOMPHACKS_DIR"] = str(stomphacks_dir)
     if not env.get("ZOOM_TI_CGT"):
@@ -65,7 +65,7 @@ def _run_zd2_make_effect(
         cmd = [
             sys.executable,
             "-m",
-            "zoom_faust_fx._zd2_runner",
+            "faust2zd2._zd2_runner",
             str(stomphacks_dir),
             str(manifest_path),
             str(effect_dir) if effect_dir is not None else "",

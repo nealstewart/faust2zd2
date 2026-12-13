@@ -7,10 +7,10 @@ import("stdfaust.lib");
 import("pedal.lib");
 ```
 
-All `41` definitions in [effects/pedal.lib](../effects/pedal.lib) use only standard Faust primitives so `.dsp` files remain portable across desktop Faust and browser Studio. During C674x builds, [faust_bridge.py](../zoom_faust_fx/faust_bridge.py) shadows `effects/pedal.lib` with [zoom_faust_fx/lib_c674x/pedal.lib](../zoom_faust_fx/lib_c674x/pedal.lib) to lower Q31 LFOs into Loop 1 and bind pedal runtime hooks (BPM, footswitch/bypass state).
+All `41` definitions in [effects/pedal.lib](../effects/pedal.lib) use only standard Faust primitives so `.dsp` files remain portable across desktop Faust and browser Studio. During C674x builds, [faust_bridge.py](../faust2zd2/faust_bridge.py) shadows `effects/pedal.lib` with [faust2zd2/lib_c674x/pedal.lib](../faust2zd2/lib_c674x/pedal.lib) to lower Q31 LFOs into Loop 1 and bind pedal runtime hooks (BPM, footswitch/bypass state).
 
 > [!TIP]
-> **How `pedal.lib` enables automatic aliasing checks (`zoom-faust-fx check aliasing`)**
+> **How `pedal.lib` enables automatic aliasing checks (`faust2zd2 check aliasing`)**
 > `check aliasing` compiles each `.dsp` at `1x` (`44.1 kHz`), `2x` (`88.2 kHz` for `SR_DRIFT`), and `8x` (`352.8 kHz` for the oversampled chirp reference) using a test-time shadow of `pedal.lib` ([tools/check_aliasing.py](../tools/check_aliasing.py)):
 > - **Time helpers (`pd_ms2samp`, `pd_bpm_ms`, `pd_time_sync_ms`, `pd_time_sync32_ms`, `pd_lfo_sync_hz`)**: Convert milliseconds and tempo subdivisions through `ma.SR` rather than hardcoded `44.1 kHz` sample counts, keeping delay times and LFO rates invariant across `1x`, `2x`, and `8x` so effects pass `SR_DRIFT` and align with the `8x` reference.
 > - **Delay & reverb buffers (`pd_delay`, `pd_fdelay*`, `pd_freeverb`)**: The test shadow automatically widens `4096`-sample buffers to `65536` and scales `pd_freeverb` comb/allpass taps by `ma.SR / 44100.0` so `8x` reference runs never overflow.
@@ -82,7 +82,7 @@ In standard desktop Faust these evaluate to safe constants (`1.0` or `120.0`). I
 
 ## 6. Q31 LFO Helpers (Hoisted to Loop 1 on C674x)
 
-In standard Faust (`effects/pedal.lib`), these expand to `os.*` / `ba.latch`. In C674x builds (`lib_c674x/pedal.lib`), they emit `__sh_lfo_*` marker calls that [c_backend.py](../zoom_faust_fx/postprocess/c_backend.py) and [emitter.py](../zoom_faust_fx/postprocess/emitter.py) hoist into the `16`-sample **Q31 Loop 1** pre-pass with zero wavetable SDRAM, automatic phase-accumulator sharing for identical rate signals, and hardware `ctx[9..10]` rate-ramp streaming when driven by an `lfo_sync` knob.
+In standard Faust (`effects/pedal.lib`), these expand to `os.*` / `ba.latch`. In C674x builds (`lib_c674x/pedal.lib`), they emit `__sh_lfo_*` marker calls that [c_backend.py](../faust2zd2/postprocess/c_backend.py) and [emitter.py](../faust2zd2/postprocess/emitter.py) hoist into the `16`-sample **Q31 Loop 1** pre-pass with zero wavetable SDRAM, automatic phase-accumulator sharing for identical rate signals, and hardware `ctx[9..10]` rate-ramp streaming when driven by an `lfo_sync` knob.
 
 > [!NOTE]
 > Rate and phase arguments to `pd_osc*` / `pd_lf_*` must be control-rate (sliders, constants, or envelope followers), not raw audio-rate signals.

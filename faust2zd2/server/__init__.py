@@ -1,4 +1,4 @@
-"""FastAPI HTTP/WebSocket server for Stomphacks + zoom-faust-fx."""
+"""FastAPI HTTP/WebSocket server for Stomphacks + faust2zd2."""
 
 from __future__ import annotations
 

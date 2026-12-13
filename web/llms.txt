@@ -1,10 +1,10 @@
-# Zoom Faust FX
+# faust2zd2
 
-> Write custom audio effects for Zoom MS-70CDR+ (and compatible MS Plus pedals) in Faust DSP, audition them live in the browser via WebAssembly, and compile bare-metal TI C674x `.ZD2` modules with the `zoom-faust-fx` CLI.
+> Write custom audio effects for Zoom MS-70CDR+ (and compatible MS Plus pedals) in Faust DSP, audition them live in the browser via WebAssembly, and compile bare-metal TI C674x `.ZD2` modules with the `faust2zd2` CLI.
 
 ## Web Surfaces
 - [WebAssembly Pedalboard Auditioner](./index.html): Multi-effect pedalboard auditioner (up to 6 chained effects, phase-locked synth & 808/909 drums, samples, live mic).
-- [Zoom Faust FX Studio](./studio.html): Browser Faust DSP editor & live auditioner (paste `.dsp` code directly into the editor box, run browser DSP checks, draw 1-bit OLED icons, and export for hardware build).
+- [faust2zd2 Studio](./studio.html): Browser Faust DSP editor & live auditioner (paste `.dsp` code directly into the editor box, run browser DSP checks, draw 1-bit OLED icons, and export for hardware build).
 - [Faust Reference & Allowlist](./reference.html): Searchable guide to supported/blocked Faust modules, `pedal.lib` helpers, and C674x hardware constraints.
 
 ## Agent Authoring Documentation (Start Here to Write `.dsp` Effects)

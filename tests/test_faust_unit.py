@@ -30,8 +30,8 @@ if str(ROOT) not in sys.path:
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 
-from zoom_faust_fx.faust_bridge import compile_dsp_to_kernel
-from zoom_faust_fx.postprocess import (
+from faust2zd2.faust_bridge import compile_dsp_to_kernel
+from faust2zd2.postprocess import (
     FaustMeta,
     FaustParam,
     build_manifest_dict,

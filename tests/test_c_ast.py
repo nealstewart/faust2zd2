@@ -1,21 +1,21 @@
-"""Unit tests for `zoom_faust_fx.postprocess.c_ast` and AST-migrated passes."""
+"""Unit tests for `faust2zd2.postprocess.c_ast` and AST-migrated passes."""
 
 from __future__ import annotations
 
 import unittest
 
-from zoom_faust_fx.postprocess.c_ast import (
+from faust2zd2.postprocess.c_ast import (
     Edit,
     analyze_slot0_liveness,
     apply_edits,
     parse_c,
 )
-from zoom_faust_fx.postprocess.c_backend import (
+from faust2zd2.postprocess.c_backend import (
     _unwrap_faust_int_ops_ast,
     convert_faust_c_to_zd2_kernel,
 )
-from zoom_faust_fx.postprocess.models import FaustMeta
-from zoom_faust_fx.postprocess.rewriter import (
+from faust2zd2.postprocess.models import FaustMeta
+from faust2zd2.postprocess.rewriter import (
     collapse_selectn_luts,
     elide_redundant_clamps_and_floor,
     enforce_float32_literals,

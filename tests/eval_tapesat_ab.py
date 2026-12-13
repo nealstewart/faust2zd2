@@ -31,7 +31,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tests.c_harness import KernelHarness
-from zoom_faust_fx import benchmark, faust_bridge, find_stomphacks_dir
+from faust2zd2 import benchmark, faust_bridge, find_stomphacks_dir
 
 SR = 44100.0
 TIERS = [

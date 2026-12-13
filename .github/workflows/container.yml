@@ -53,7 +53,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
             ${{ steps.meta.outputs.labels }}
-            org.opencontainers.image.title=Zoom Faust FX Studio
+            org.opencontainers.image.title=faust2zd2 Studio
             org.opencontainers.image.description=Browser Faust IDE, 52-effect WebAssembly Auditioner & Zoom MS Plus .ZD2 Build Server
           cache-from: type=gha
           cache-to: type=gha,mode=max

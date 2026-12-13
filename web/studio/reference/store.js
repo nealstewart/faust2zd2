@@ -88,7 +88,7 @@ export const BLOCKED_ROWS = Object.freeze([
   { fn: 're.stereo_freeverb, re.mono_freeverb, re.zita_rev1_stereo, re.jpverb, re.satrev, re.kb_rom_rev1', status: 'Hard Limit', notes: 'Exceeds `188 B` `instance[2]` / `529,200 B` SDRAM caps or uses static globals. Use re.dattorro_rev, re.jcrev, or pd_freeverb.' },
   { fn: 'hbargraph(...), vbargraph(...)', status: 'Blocked', notes: 'Zoom MS Plus hardware has no output meter/bargraph channel. Caught transitively via `faust -e`.' },
   { fn: 'co.RMS_FBFFcompressor_N_chan / meter-taking co.*', status: 'Unsupported', notes: 'Requires `hbargraph` meter output or invalid signature.' },
-  { fn: 'ffunction, fvariable, fconstant', status: 'Blocked', notes: 'Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `zoom-faust-fx build`.' },
+  { fn: 'ffunction, fvariable, fconstant', status: 'Blocked', notes: 'Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `faust2zd2 build`.' },
   { fn: 'import("...") other than stdfaust.lib / pedal.lib / local helpers.lib', status: 'Blocked', notes: 'Arbitrary external libraries are disallowed.' },
   { fn: 'pm.* (physmodels.lib)', status: 'Blocked', notes: 'Physical-modeling instrument waveguides/tables (pm.guitar_ui_MIDI, pm.marimba fail cl6x), not stereo audio-in pedal effects.' },
   { fn: 'ho.* (hoa.lib)', status: 'Blocked', notes: 'High-order Ambisonics (2*N+1 surround buses) for multi-speaker spatial arrays; Zoom MS Plus is strictly stereo I/O.' },

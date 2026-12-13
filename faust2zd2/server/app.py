@@ -1,4 +1,4 @@
-"""FastAPI HTTP & WebSocket server for Stomphacks + zoom-faust-fx."""
+"""FastAPI HTTP & WebSocket server for Stomphacks + faust2zd2."""
 
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def create_app(
     pedal_manager: PedalSessionManager | None = None,
     web_dir: Path | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="Stomphacks + zoom-faust-fx Server", version="0.1.0")
+    app = FastAPI(title="Stomphacks + faust2zd2 Server", version="0.1.0")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -543,7 +543,7 @@ def main() -> int:
 
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "8000"))
-    uvicorn.run("zoom_faust_fx.server.app:app", host=host, port=port, reload=False)
+    uvicorn.run("faust2zd2.server.app:app", host=host, port=port, reload=False)
     return 0
 
 

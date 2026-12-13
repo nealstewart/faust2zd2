@@ -1,6 +1,6 @@
 """20 adversarial real-Faust end-to-end tests targeting every postprocess component.
 
-Each test compiles a real Faust .dsp via external `faust` CLI -> `zoom_faust_fx.postprocess`
+Each test compiles a real Faust .dsp via external `faust` CLI -> `faust2zd2.postprocess`
 (allowlist, models, c_ast, c_backend, rewriter, emitter) -> static C invariant checks ->
 Zig native DLL compilation -> `KernelHarness` audio execution.
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import c_harness
 from c_harness import KernelHarness
-from zoom_faust_fx.faust_bridge import compile_dsp_to_kernel
+from faust2zd2.faust_bridge import compile_dsp_to_kernel
 
 
 def _has_faust_cli() -> bool:

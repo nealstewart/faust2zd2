@@ -1,4 +1,4 @@
-"""zoom_faust_fx: Shared Python library and CLI for Zoom MS Plus .ZD2/.ZIC effects."""
+"""faust2zd2: Shared Python library and CLI for Zoom MS Plus .ZD2/.ZIC effects."""
 
 from __future__ import annotations
 

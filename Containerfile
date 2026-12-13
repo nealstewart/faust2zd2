@@ -1,4 +1,4 @@
-# Multi-stage Podman Containerfile for Zoom Faust FX Studio & Pedal Server.
+# Multi-stage Podman Containerfile for faust2zd2 Studio & Pedal Server.
 # Platform MUST be linux/amd64 because TI C6000 CGT 8.5.0 LTS is x86_64 Linux only.
 #
 # Faust version sync:
@@ -87,7 +87,7 @@ RUN ln -s /usr/local/zig/zig /usr/local/bin/zig
 
 WORKDIR /app
 COPY pyproject.toml README.md /app/
-COPY zoom_faust_fx/__init__.py /app/zoom_faust_fx/__init__.py
+COPY faust2zd2/__init__.py /app/faust2zd2/__init__.py
 RUN pip install --no-cache-dir -e ".[server]" && \
     mkdir -p /app/session /app/backup /app/build
 
@@ -95,7 +95,7 @@ RUN pip install --no-cache-dir -e ".[server]" && \
 #   1. Python backend, CLI tools & C test harness
 #   2. Faust DSP library & effects catalog
 #   3. Browser Auditioner, Studio & Reference UI
-COPY zoom_faust_fx /app/zoom_faust_fx
+COPY faust2zd2 /app/faust2zd2
 COPY tools /app/tools
 COPY tests /app/tests
 COPY effects /app/effects
@@ -111,4 +111,4 @@ RUN sed -i 's/\r$//' /app/tools/container_entrypoint.sh && \
 EXPOSE 8000
 
 ENTRYPOINT ["/app/tools/container_entrypoint.sh"]
-CMD ["uvicorn", "zoom_faust_fx.server.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "faust2zd2.server.app:app", "--host", "0.0.0.0", "--port", "8000"]

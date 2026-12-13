@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/check_aliasing.py — Thin CLI wrapper around `zoom_faust_fx.aliasing`."""
+"""tools/check_aliasing.py — Thin CLI wrapper around `faust2zd2.aliasing`."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
 os.environ.setdefault("ZIG_GLOBAL_CACHE_DIR", str(ROOT / ".zig-cache"))
 os.environ.setdefault("ZIG_LOCAL_CACHE_DIR", str(ROOT / ".zig-cache"))
 
-from zoom_faust_fx.aliasing import (  # noqa: E402
+from faust2zd2.aliasing import (  # noqa: E402
     AMP,
     CHIRP_SAMPLES,
     DRIFT_SAMPLES,

@@ -1,4 +1,4 @@
-"""API & engine tests for Zoom Faust FX Studio v2 (Phases 1-3)."""
+"""API & engine tests for faust2zd2 Studio v2 (Phases 1-3)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from zoom_faust_fx.server import kernel_cache, project_store
-from zoom_faust_fx.server.app import create_app
+from faust2zd2.server import kernel_cache, project_store
+from faust2zd2.server.app import create_app
 
 
 GAIN_DSP = """declare name "StudioTestGain";

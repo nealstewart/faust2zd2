@@ -1,4 +1,4 @@
-# Custom `zoom-faust-fx` Hardware Testing Checklist
+# Custom `faust2zd2` Hardware Testing Checklist
 
 Hardware verification log on a Zoom MS-70CDR+ (firmware `1.20`), following the safety rules in [`vendor/stomphacks/SAFETY.md`](../vendor/stomphacks/SAFETY.md) and [`vendor/stomphacks/tools-pedal/README.md`](../vendor/stomphacks/tools-pedal/README.md).
 

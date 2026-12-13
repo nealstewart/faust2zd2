@@ -4,7 +4,7 @@
  */
 
 export const MAX_CHAIN_SLOTS = 6;
-export const SAVED_CHAINS_KEY = 'zoom_faust_fx_saved_chains_v1';
+export const SAVED_CHAINS_KEY = 'faust2zd2_saved_chains_v1';
 
 export const PRESETS = Object.freeze({
   mastering_bus: [

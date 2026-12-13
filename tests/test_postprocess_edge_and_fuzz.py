@@ -1,4 +1,4 @@
-"""Edge-case and randomized fuzz test suite for zoom_faust_fx.postprocess.
+"""Edge-case and randomized fuzz test suite for faust2zd2.postprocess.
 
 Covers:
 1. Targeted regression & edge cases across AST rewriting, smoother hoisting,
@@ -18,14 +18,14 @@ import shutil
 import unittest
 from pathlib import Path
 
-from zoom_faust_fx.postprocess import (
+from faust2zd2.postprocess import (
     FaustMemoryLimitError,
     FaustMeta,
     convert_faust_c_to_zd2_kernel,
 )
-from zoom_faust_fx.postprocess.c_backend import _unroll_shift_loops_ast
-from zoom_faust_fx.postprocess.emitter import build_manifest_dict
-from zoom_faust_fx.postprocess.rewriter import (
+from faust2zd2.postprocess.c_backend import _unroll_shift_loops_ast
+from faust2zd2.postprocess.emitter import build_manifest_dict
+from faust2zd2.postprocess.rewriter import (
     collapse_selectn_luts,
     elide_redundant_clamps_and_floor,
     enforce_float32_literals,
@@ -519,7 +519,7 @@ class TestRealFaustAdversarial(unittest.TestCase):
         """Regression: unhoisted recurrences (an.amp_follower_ud, cascaded si.smoo) feeding pd_osc
         must read live st_fRecK_1 in section 4b, never dead 0.0f scratch st_fRecK_0."""
         import tempfile
-        from zoom_faust_fx.faust_bridge import compile_dsp_to_kernel
+        from faust2zd2.faust_bridge import compile_dsp_to_kernel
 
         dsps = {
             "env_mod_lfo": """
@@ -730,7 +730,7 @@ static inline void sh_extra_state_init(sh_extra_state_t *st) { st->oversized_pad
 
     def test_slot0_liveness_rejects_dynamic_index_aliasing(self) -> None:
         """Dynamic index `dsp->fRec0[j]` must prevent slot-0 liveness elision."""
-        from zoom_faust_fx.postprocess.c_ast import analyze_slot0_liveness, parse_c
+        from faust2zd2.postprocess.c_ast import analyze_slot0_liveness, parse_c
 
         code = """
         void f(mydsp *dsp, int j) {
@@ -747,7 +747,7 @@ static inline void sh_extra_state_init(sh_extra_state_t *st) { st->oversized_pad
 
     def test_allowlist_comment_string_and_multiline_directive(self) -> None:
         """Allowlist must ignore comments/strings and still reject multiline `ffunction\\n(...)`."""
-        from zoom_faust_fx.postprocess.allowlist import FaustAllowlistError, validate_faust_allowlist
+        from faust2zd2.postprocess.allowlist import FaustAllowlistError, validate_faust_allowlist
 
         safe_dsp = '''
         /* ffunction(float evil(float), "", "") */

@@ -55,7 +55,7 @@ export const studioStepperView = ({ stores, actions }) => {
       ${watch(() => {
         if (!nav.introVisible.value) return null;
         return html`
-          <aside id="studioIntroBar" class="studio-intro-bar" aria-label="About Zoom Faust FX Studio">
+          <aside id="studioIntroBar" class="studio-intro-bar" aria-label="About faust2zd2 Studio">
             <div class="studio-intro-copy">
               <strong>Faust → Zoom MS Plus Workbench.</strong>
               Audition live audio from the compact transport bar above, then work through the 5 stages below:

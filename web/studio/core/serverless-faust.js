@@ -418,10 +418,10 @@ export function buildAgentAuthoringPrompt({
     baseUrl ||
     (typeof window !== 'undefined'
       ? new URL('./', window.location.href).href
-      : 'https://nealstewart.github.io/zoom-faust-fx/');
+      : 'https://nealstewart.github.io/faust2zd2/');
 
   const lines = [
-    'Write a Zoom MS-70CDR+ (MS Plus) audio effect in Faust DSP (.dsp) that I can paste directly into the Zoom Faust FX Studio editor box.',
+    'Write a Zoom MS-70CDR+ (MS Plus) audio effect in Faust DSP (.dsp) that I can paste directly into the faust2zd2 Studio editor box.',
     '',
     '## Authoritative Spec & Library Docs (read these first if you can fetch URLs):',
     `- Full Authoring Manual: ${origin}llms-full.txt`,

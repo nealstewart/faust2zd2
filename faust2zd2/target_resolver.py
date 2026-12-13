@@ -1,4 +1,4 @@
-"""Universal target resolution for zoom-faust-fx CLI commands.
+"""Universal target resolution for faust2zd2 CLI commands.
 
 Normalizes bare effect slugs (``rotgnaw``), effect directories (``effects/rotgnaw``),
 Faust source files (``effects/rotgnaw/rotgnaw.dsp``), ``.ZD2`` binaries
@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 def repo_root() -> Path:
-    """Return the zoom-faust-fx repository root."""
+    """Return the faust2zd2 repository root."""
     return Path(__file__).resolve().parent.parent
 
 
@@ -129,7 +129,7 @@ def resolve_zd2_targets(
                 found.append(zd2)
         if not found:
             raise FileNotFoundError(
-                f"No built .ZD2 files found under {base}/*/build/. Run `zoom-faust-fx build <slug>` first."
+                f"No built .ZD2 files found under {base}/*/build/. Run `faust2zd2 build <slug>` first."
             )
         return found
 
@@ -143,7 +143,7 @@ def resolve_zd2_targets(
             zd2 = _find_zd2_in_effect_dir(p.parent)
             if zd2 is None:
                 raise FileNotFoundError(
-                    f"No built .ZD2 found for '{raw}'. Run `zoom-faust-fx build {p.parent.name}` first."
+                    f"No built .ZD2 found for '{raw}'. Run `faust2zd2 build {p.parent.name}` first."
                 )
             resolved.append(zd2)
             continue
@@ -154,7 +154,7 @@ def resolve_zd2_targets(
             zd2 = _find_zd2_in_effect_dir(p)
             if zd2 is None:
                 raise FileNotFoundError(
-                    f"No built .ZD2 found in '{p}'. Run `zoom-faust-fx build {p.name}` first."
+                    f"No built .ZD2 found in '{p}'. Run `faust2zd2 build {p.name}` first."
                 )
             resolved.append(zd2)
             continue
@@ -165,7 +165,7 @@ def resolve_zd2_targets(
             if zd2 is None:
                 raise FileNotFoundError(
                     f"No built .ZD2 found for slug '{raw}' in '{cand_dir / 'build'}'. "
-                    f"Run `zoom-faust-fx build {raw}` first."
+                    f"Run `faust2zd2 build {raw}` first."
                 )
             resolved.append(zd2)
             continue

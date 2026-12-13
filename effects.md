@@ -1,4 +1,4 @@
-# `zoom-faust-fx` Effects Catalog
+# `faust2zd2` Effects Catalog
 
 All `52` custom Faust DSP effects for the Zoom MS Plus series (`MS-70CDR+` / compatible MS Plus pedals), with attributions thanking the original circuit designers, DSP researchers, hardware architects, documentation authors, and artists behind each effect.
 

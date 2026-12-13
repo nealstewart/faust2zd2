@@ -1,17 +1,17 @@
-# `zoom-faust-fx` CLI Reference
+# `faust2zd2` CLI Reference
 
-`zoom-faust-fx` is the unified 4-pillar command-line interface for building, checking, auditing, auditioning, and installing Faust DSP effects for Zoom MS Plus pedals (such as the MS-70CDR+).
+`faust2zd2` is the unified 4-pillar command-line interface for building, checking, auditing, auditioning, and installing Faust DSP effects for Zoom MS Plus pedals (such as the MS-70CDR+).
 
 ```bash
-zoom-faust-fx [--version] [--stomphacks-dir PATH] <command> [options]
+faust2zd2 [--version] [--stomphacks-dir PATH] <command> [options]
 # or without installing the console script:
-python -m zoom_faust_fx.cli <command> [options]
+python -m faust2zd2.cli <command> [options]
 ```
 
 ## Command Tree Overview
 
 ```text
-zoom-faust-fx
+faust2zd2
 ├── build
 │   ├── zd2 <target...>          # Compile .dsp / dir into gen/, .ZD2, .ZIC, REPORT.md
 │   └── wasm                     # Compile committed gen/*.c kernels into web/dist/ WASM catalog
@@ -23,7 +23,7 @@ zoom-faust-fx
 │   └── aliasing [slugs...]      # 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks
 ├── web
 │   ├── serve (alias: audition)  # Serve the WebAssembly Pedalboard Auditioner
-│   └── studio                   # Launch Zoom Faust FX Studio web IDE & server
+│   └── studio                   # Launch faust2zd2 Studio web IDE & server
 └── pedal                        # Physical hardware operations via stomphacks/tools-pedal/
     ├── ports [--probe]
     ├── connect [--out DIR]
@@ -38,13 +38,13 @@ All legacy and high-frequency commands work directly at the top level:
 
 | Shorthand / Alias | Equivalent Canonical Command |
 |---|---|
-| `zoom-faust-fx build <target>` | `zoom-faust-fx build zd2 <target>` |
-| `zoom-faust-fx check <target>` | `zoom-faust-fx check zd2 <target>` |
-| `zoom-faust-fx benchmark ...` | `zoom-faust-fx check benchmark ...` |
-| `zoom-faust-fx calibrate ...` | `zoom-faust-fx check calibrate ...` |
-| `zoom-faust-fx aliasing ...` | `zoom-faust-fx check aliasing ...` |
-| `zoom-faust-fx install ...` | `zoom-faust-fx pedal install ...` |
-| `zoom-faust-fx studio ...` | `zoom-faust-fx web studio ...` |
+| `faust2zd2 build <target>` | `faust2zd2 build zd2 <target>` |
+| `faust2zd2 check <target>` | `faust2zd2 check zd2 <target>` |
+| `faust2zd2 benchmark ...` | `faust2zd2 check benchmark ...` |
+| `faust2zd2 calibrate ...` | `faust2zd2 check calibrate ...` |
+| `faust2zd2 aliasing ...` | `faust2zd2 check aliasing ...` |
+| `faust2zd2 install ...` | `faust2zd2 pedal install ...` |
+| `faust2zd2 studio ...` | `faust2zd2 web studio ...` |
 
 ### Universal Target Resolution
 
@@ -59,7 +59,7 @@ Commands accepting `<target>` resolve any of these forms consistently:
 
 | Option | Description |
 |---|---|
-| `--version` | Print `zoom-faust-fx <version>` and exit. |
+| `--version` | Print `faust2zd2 <version>` and exit. |
 | `--stomphacks-dir PATH` | Path to a checked-out `stomphacks` repository. Overrides `STOMPHACKS_DIR` and automatic sibling/vendor detection. |
 
 ---
@@ -69,7 +69,7 @@ Commands accepting `<target>` resolve any of these forms consistently:
 ### `build zd2` *(shorthand: `build <target>`)*
 
 ```bash
-zoom-faust-fx build [zd2] <target...> [--all] [--out DIR] [--manifest FILE] [--icon FILE] [--no-strip] [--no-benchmark] [--json]
+faust2zd2 build [zd2] <target...> [--all] [--out DIR] [--manifest FILE] [--icon FILE] [--no-strip] [--no-benchmark] [--json]
 ```
 
 | Argument / Flag | Default | Description |
@@ -88,7 +88,7 @@ zoom-faust-fx build [zd2] <target...> [--all] [--out DIR] [--manifest FILE] [--i
 ### `build wasm`
 
 ```bash
-zoom-faust-fx build wasm
+faust2zd2 build wasm
 ```
 
 Compiles all committed `gen/*.c` kernels into WebAssembly modules and builds `web/dist/effects.json`, icons, and dry audio samples via `web/build_wasm.py`. Respects `--stomphacks-dir`.
@@ -100,7 +100,7 @@ Compiles all committed `gen/*.c` kernels into WebAssembly modules and builds `we
 ### `check zd2` *(shorthand: `check <target>`)*
 
 ```bash
-zoom-faust-fx check [zd2] <target...> [--all] [--json]
+faust2zd2 check [zd2] <target...> [--all] [--json]
 ```
 
 Runs offline checks on packaged `.ZD2` modules: CRC32 integrity, round-trip parsing, container envelope limits, stock catalog ID collision checks, `.ZIC` icon validation, and `REPORT.md` verification.
@@ -110,7 +110,7 @@ Runs offline checks on packaged `.ZD2` modules: CRC32 integrity, round-trip pars
 ### `check fresh`
 
 ```bash
-zoom-faust-fx check fresh [target...] [--stamp] [--json]
+faust2zd2 check fresh [target...] [--stamp] [--json]
 ```
 
 Verifies that committed `effects/<slug>/gen/<slug>.c` + `gen/manifest.json` match the current `source_sha256` fingerprint of `<slug>.dsp` + `pedal.lib`.
@@ -126,7 +126,7 @@ Verifies that committed `effects/<slug>/gen/<slug>.c` + `gen/manifest.json` matc
 ### `check benchmark` *(alias: `benchmark`)*
 
 ```bash
-zoom-faust-fx check benchmark [target...] [--all] [--strict] [--json]
+faust2zd2 check benchmark [target...] [--all] [--strict] [--json]
 ```
 
 | Flag | Default | Description |
@@ -139,7 +139,7 @@ zoom-faust-fx check benchmark [target...] [--all] [--strict] [--json]
 ### `check calibrate` *(alias: `calibrate`)*
 
 ```bash
-zoom-faust-fx check calibrate [--guitar] [--electronic | --808] [--all] [--matrix] [--no-aliasing] [effects...]
+faust2zd2 check calibrate [--guitar] [--electronic | --808] [--all] [--matrix] [--no-aliasing] [effects...]
 ```
 
 Compiles each effect's generated C kernel into a native host DLL via `tests/c_harness.py` and runs manifest-aware signal sweeps.
@@ -156,7 +156,7 @@ Compiles each effect's generated C kernel into a native host DLL via `tests/c_ha
 ### `check aliasing` *(alias: `aliasing`)*
 
 ```bash
-zoom-faust-fx check aliasing [--heavy] [--intentional] [--threshold DB] [--min-intentional-alias DB] [--max-sr-drift DB] [--no-sr-drift] [slugs...]
+faust2zd2 check aliasing [--heavy] [--intentional] [--threshold DB] [--min-intentional-alias DB] [--max-sr-drift DB] [--no-sr-drift] [slugs...]
 ```
 
 Runs 1x-vs-2x sample-rate invariance (`1x/2x Drift`) and 1x-vs-8x oversampled chirp aliasing (`Mean` / `Peak`) checks. Effects with `declare zd2_intentional_aliasing "true";` are verified against `--min-intentional-alias`.
@@ -176,7 +176,7 @@ Runs 1x-vs-2x sample-rate invariance (`1x/2x Drift`) and 1x-vs-8x oversampled ch
 ### `web serve` *(alias: `web audition`)*
 
 ```bash
-zoom-faust-fx web serve [--host HOST] [--port PORT] [--rebuild] [--open]
+faust2zd2 web serve [--host HOST] [--port PORT] [--rebuild] [--open]
 ```
 
 Serves the static WebAssembly Pedalboard Auditioner (`web/serve.py`, default `http://127.0.0.1:8765/`). Pass `--rebuild` to recompile WASM modules before serving and `--open` to open the browser automatically.
@@ -184,10 +184,10 @@ Serves the static WebAssembly Pedalboard Auditioner (`web/serve.py`, default `ht
 ### `web studio` *(alias: `studio`)*
 
 ```bash
-zoom-faust-fx web studio [--host HOST] [--port PORT] [--open]
+faust2zd2 web studio [--host HOST] [--port PORT] [--open]
 ```
 
-Starts the local FastAPI/Uvicorn backend (`zoom_faust_fx.server.app:app`) serving the interactive browser IDE and live auditioner at `http://<host>:<port>/studio.html` (default `127.0.0.1:8000`).
+Starts the local FastAPI/Uvicorn backend (`faust2zd2.server.app:app`) serving the interactive browser IDE and live auditioner at `http://<host>:<port>/studio.html` (default `127.0.0.1:8000`).
 
 ---
 
@@ -196,11 +196,11 @@ Starts the local FastAPI/Uvicorn backend (`zoom_faust_fx.server.app:app`) servin
 All `pedal` subcommands wrap `stomphacks/tools-pedal/` scripts using the resolved `--stomphacks-dir` / `STOMPHACKS_DIR`:
 
 ```bash
-zoom-faust-fx pedal ports [--probe]
-zoom-faust-fx pedal connect [--out DIR]               # default: session
-zoom-faust-fx pedal backup [--out DIR] [--selftest]   # default: backup
-zoom-faust-fx pedal selftest
-zoom-faust-fx pedal install <target> [--dry-run] [--free-margin-kb KB]
+faust2zd2 pedal ports [--probe]
+faust2zd2 pedal connect [--out DIR]               # default: session
+faust2zd2 pedal backup [--out DIR] [--selftest]   # default: backup
+faust2zd2 pedal selftest
+faust2zd2 pedal install <target> [--dry-run] [--free-margin-kb KB]
 ```
 
-`pedal install` (and root alias `zoom-faust-fx install`) resolves bare slugs, effect dirs, or `.ZD2` paths to the built `.ZD2` file before invoking `pedal_diy.py install`.
+`pedal install` (and root alias `faust2zd2 install`) resolves bare slugs, effect dirs, or `.ZD2` paths to the built `.ZD2` file before invoking `pedal_diy.py install`.

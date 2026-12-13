@@ -36,7 +36,7 @@ export const topbarView = ({
             <div class="brand-logo">FX</div>
             <div>
               <div class="brand-title-row">
-                <h1>Zoom Faust FX</h1>
+                <h1>faust2zd2</h1>
                 <nav class="app-nav" aria-label="Workspace Switcher">
                   <a
                     class="nav-ref-link${activeApp === 'auditioner' ? ' active' : ''}"
