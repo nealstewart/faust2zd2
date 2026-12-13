@@ -1,0 +1,501 @@
+# Zoom Faust FX — Complete Faust DSP Authoring Specification (for AI Agents & Humans)
+
+Use this specification to write valid Faust (`.dsp`) audio effects that can be pasted directly
+into the **Zoom Faust FX Studio** editor box (`studio.html`) for instant browser WebAssembly
+auditioning and compiled into bare-metal TI TMS320C674x `.ZD2` modules for Zoom MS Plus pedals
+(such as the MS-70CDR+) via `zoom-faust-fx build <slug>`.
+
+## 1. Output Contract
+- Produce a **single self-contained `.dsp` file** using only `import("stdfaust.lib");` and optionally `import("pedal.lib");`.
+- Provide `1` to `10` UI controls (`hslider`, `nentry`, `checkbox`) — never 0 and never >10.
+- Smooth continuous knobs with `: si.smoo` to avoid zipper noise.
+- Define `process(x) = ...;` (mono, auto-expanded to stereo) or `process(l, r) = ..., ...;` (stereo).
+- Target `44100 Hz` sample rate, `16`-sample blocks, and unity gain around `~0.25 RMS` nominal bus level.
+- Place `fi.dcblocker` after any asymmetric saturation/waveshaper.
+
+## 2. Required & Recommended `declare` Headers
+- `declare name "WarmFlt";` (yes) — Short effect name (max 12 chars).
+- `declare zd2_filename "XXWRMFLT";` (yes) — 8-char uppercase module filename starting with XX.
+- `declare zd2_id "07001990";` (yes) — 8-hex unique DIY effect ID (0700xxxx range).
+- `declare version "1.00";` (recommended) — Version string (max 6 chars).
+- `declare zd2_display "WARM FLT";` (recommended) — Pedal LCD display label.
+- `declare zd2_badge "WF";` (recommended) — 2-character pedal icon badge.
+- `declare description "Warm tanh saturator and resonant LPF.";` (recommended) — Short human-readable description.
+- `declare zd2_dspload "8";` (optional) — Estimated DSP load out of 270 (auto-populated by `zoom-faust-fx build`).
+- `declare zd2_intentional_aliasing "true";` (optional) — Set for lo-fi/bitcrusher/vintage-DAC effects that intentionally alias.
+
+## 3. Pedal Knob Bracket Syntax
+- `[1] .. [10]` — Example: `hslider("Drive[1]", 40, 0, 100, 1)` — Explicit pedal knob order (1-indexed).
+- `[unit:...]` — Example: `hslider("Freq[2][unit:Hz]", 1400, 180, 7500, 1)` — Display unit on pedal/GUI (`Hz`, `ms`, `%`, `dB`).
+- `[curve:stock_vol]` — Example: `hslider("Level[4][curve:stock_vol]", 80, 0, 100, 1)` — Zoom volume curve where 80 = 1.0 unity gain and 100 = 1.5 (+3.5 dB).
+- `[tooltip:...]` — Example: `hslider("Res[3][tooltip:Filter Q (0.7..10).]", 3.0, 0.7, 10.0, 0.1)` — Help text shown in manifest.json and auditioner tooltips.
+- `[style:menu{...}]` — Example: `nentry("Mode[1][style:menu{'LP':0;'BP':1;'HP':2}]", 0, 0, 2, 1)` — Discrete selector control rendered as segmented buttons.
+
+## 4. Hardware Limits (TI TMS320C674x / MS Plus)
+- Sample rate: `44100 Hz`, block size: `16` samples
+- Fast state (`instance[2]`): `<= 188 bytes`
+- External SDRAM (`instance[3]`): `<= 529200 bytes`
+- Total DSP budget: `270` units (keep single effects well under 100 units when possible)
+- **Power-of-two delays only**: every `de.delay(N, ...)` / `de.fdelay(N, ...)` MUST use a power-of-two `N` (`512`, `1024`, `2048`, `4096`, `8192`, `16384`, `32768`) to avoid integer modulo `CALLP`.
+- **No `hbargraph`/`vbargraph`**, **no raw C FFI (`ffunction`/`fvariable`/`fconstant`)**, and **no external imports** beyond `stdfaust.lib` and `pedal.lib`.
+
+## 5. Supported Modules & `pedal.lib` Helpers
+- `pd_freeverb(room, damp, width)` [Allowed]: Zoom-sized stereo reverb (`dspload=8.86`, SDRAM).
+- `pd_svf_lp / pd_svf_hp / pd_svf_peak` [Allowed]: Standard SVF filters (`dspload=4.86–5.67`).
+- `pd_osc / pd_osccos` [Allowed]: Wavetable-free sine/cosine oscillators (`0 KB` SDRAM, `dspload=4.33`).
+- `pd_ms2samp(ms)` [Allowed]: Milliseconds to samples at `ma.SR` (`44100 Hz`).
+- `pd_delay / pd_fdelay / pd_fdelay1..3` [Verified]: 4096-sample SDRAM ring buffers with L1D skew.
+- `pd_ema / pd_allpass1 / pd_soft_clip / pd_quant12 / pd_sat16 / pd_tukey20` [Verified]: Zoom-calibrated filters, saturators, and grain windows.
+- `ro.cross, ro.hadamard, ro.interleave, ro.butterfly` [Allowed]: Pure routing, `16 B` state, `~2` dspload (of 270).
+- `sp.panner, sp.stereoize, sp.spat` [Allowed]: Stereo panning/width, `16 B` state, `~2` dspload (of 270).
+- `en.ar, en.asr, en.adsr, en.smoothEnvelope, en.dx7envelope` [Allowed]: Envelopes, `24–48 B` state, `~2.9–6.6` dspload (of 270).
+- `co.compressor_mono, co.compressor_stereo, co.limiter_1176_R4_mono, co.limiter_1176_R4_stereo` [Allowed]: `40–56 B` state; prefer `*_stereo` to save DSP.
+- `ef.cubicnl_nodc, ef.gate_stereo, ef.speakerbp, ef.stereo_width, ef.dryWetMixer, ef.echo, ef.transpose, ef.softclipQuadratic, ef.wavefold` [Allowed]: `dspload=2.0–7.23`; keep `ef.echo(maxDuration, ...)` under `~1.0 s` (`< 529 KB` SDRAM).
+- `re.dattorro_rev, re.jcrev` [Allowed]: Dattorro plate (`dspload=8.52`) and JCRev (`dspload=8.5`) pass all 6 checks.
+- `ve.moog_vcf, ve.moogLadder, ve.korg35LPF, ve.oberheimLPF, ve.crybaby, ve.autowah, ve.wah4` [Allowed]: Virtual-analog filters & wahs (`dspload=2.43–13.05`).
+- `aa.clip` [Allowed]: Antialiased hard clip (`aa.*`).
+- `an.amp_follower_ud` [Allowed]: Envelope follower (`an.*`).
+- `ba.if, ba.db2linear, ba.latch, ba.pulse, ba.semi2ratio, ba.sec2samp` [Allowed]: Basic utilities (`ba.*`). Use `pd_ms2samp` for ms.
+- `de.delay, de.fdelay, de.fdelay1, de.fdelay2, de.fdelay3` [Allowed]: Use power-of-two buffer sizes (`1024`, `2048`, `4096`, `8192`, `16384`, `32768`) to avoid `%` (`CALLP`).
+- `fi.lowpass, fi.highpass, fi.dcblocker, fi.allpass_comb, fi.tf1, fi.svf.*` [Allowed]: Standard IIR/FIR/SVF filters (`fi.*`).
+- `ma.SR, ma.tanh, ma.frac, ma.PI` [Allowed]: Math constants & inlined functions (`ma.*`).
+- `no.noise, no.pink_noise, no.lfnoise` [Allowed]: Noise generators (`no.*`).
+- `os.phasor, os.osc, os.osccos` [Allowed]: Wavetable-free (`os.osc`/`os.osccos` auto-rewritten to `sin`/`cos` + `os.phasor`, `dspload=4.33`).
+- `si.smoo, si.smooth` [Allowed]: Parameter smoothing (`si.*`). Always smooth knobs.
+
+## 6. Blocked / Unsupported Constructs (NEVER USE)
+- `re.stereo_freeverb, re.mono_freeverb, re.zita_rev1_stereo, re.jpverb, re.satrev, re.kb_rom_rev1` [Hard Limit]: Exceeds `188 B` `instance[2]` / `529,200 B` SDRAM caps or uses static globals. Use `re.dattorro_rev`, `re.jcrev`, or `pd_freeverb`.
+- `hbargraph(...), vbargraph(...)` [Blocked]: Zoom MS Plus hardware has no output meter/bargraph channel.
+- `co.RMS_FBFFcompressor_N_chan / meter-taking co.*` [Unsupported]: Requires `hbargraph` meter output or invalid signature.
+- `ffunction, fvariable, fconstant` [Blocked]: User DSPs cannot inject raw C FFI.
+- `import("...") other than stdfaust.lib / pedal.lib` [Blocked]: Arbitrary external libraries are disallowed.
+- `pm.* (physmodels.lib)` [Blocked]: Physical-modeling instrument waveguides/tables fail cl6x and are not stereo pedal effects.
+- `ho.* (hoa.lib)` [Blocked]: High-order Ambisonics surround buses; Zoom MS Plus is strictly stereo I/O.
+- `sy.* (synths.lib)` [Blocked]: Gate/pitch-driven synth generators rather than audio-in effects.
+- `dx.* (dx7.lib)` [Blocked]: Full 6-op DX7 FM synthesizer; far too heavy for a pedal slot.
+- `wd.* (wdmodels.lib)` [Blocked]: Wave Digital Filter trees blow C674x register limits (e.g. `ve.klonCentaur`).
+- `wa.* (webaudio.lib)` [Blocked]: Redundant Web Audio BiquadFilterNode port; use `fi.*`.
+- `ve.klonCentaur (and untested ve.*)` [Blocked]: Uses `wd.*` and fails `cl6x`. Use `ve.moog_vcf`, `ve.korg35LPF`, `ve.crybaby`, etc.
+- `ef.echo2s .. ef.echo43s` [Hard Limit]: Exceeds `529,200 B` SDRAM cap (use `ef.echo(0.5, ...)` or `pd_delay`).
+- `Non-power-of-two de.delay(N, ...)` [Unsafe]: Emits integer `%` (`CALLP __c6xabi_remi`), rejected by `REPORT.md`.
+- `State > 188 B (instance[2]) or SDRAM > 529,200 B (instance[3])` [Hard Limit]: Rejected by C674x cleanroom backend.
+- `Heavy chained filters/delays spilling B14` [Hard Limit]: Exceeding 31 C674x registers causes `cl6x` to spill `B14`, rejected by `REPORT.md`.
+- `0 params or > 10 params` [Hard Limit]: Cleanroom `.ZD2` scaffold requires 1–10 UI controls (`hslider`, `vslider`, `nentry`, `checkbox`, `button`).
+
+## 7. Verified Starter Templates
+
+### Room Reverb (`room_reverb`)
+9-knob stereo Schroeder room reverb with pre-delay, size, damping, width, and level
+```faust
+declare name "RoomVerb";
+declare zd2_filename "XXRMVERB";
+declare zd2_id "07001995";
+declare version "1.00";
+declare zd2_display "ROOM VRB";
+declare zd2_badge "RV";
+declare description "9-knob stereo Schroeder room reverb with pre-delay, size, damping, width, and level.";
+
+import("stdfaust.lib");
+
+decay  = hslider("Decay[1][unit:%][tooltip:Reverb tail length (0..100).]", 65, 0, 100, 1) : /(100.0) : si.smoo;
+predly = hslider("PreDly[2][unit:ms][tooltip:Pre-delay before early reflections (0..120 ms).]", 18, 0, 120, 1) : si.smoo;
+size   = hslider("Size[3][unit:%][tooltip:Room size scaling (30..100).]", 75, 30, 100, 1) : /(100.0) : si.smoo;
+damp   = hslider("Damp[4][unit:%][tooltip:High-frequency tail damping (0..100).]", 42, 0, 100, 1) : /(100.0) : si.smoo;
+lowcut = hslider("LowCut[5][unit:Hz][tooltip:Pre-tank high-pass filter (40..500 Hz).]", 110, 40, 500, 1) : si.smoo;
+tone   = hslider("Tone[6][unit:%][tooltip:Wet return brightness (0..100).]", 72, 0, 100, 1) : /(100.0) : si.smoo;
+width  = hslider("Width[7][unit:%][tooltip:Stereo width of wet reverb (0..100).]", 85, 0, 100, 1) : /(100.0) : si.smoo;
+mix    = hslider("Mix[8][unit:%][tooltip:Dry/wet reverb mix (0..100).]", 40, 0, 100, 1) : /(100.0) : si.smoo;
+level  = hslider("Level[9][curve:stock_vol][tooltip:Output level (80 is unity).]", 80, 0, 100, 1) : /(80.0) : si.smoo;
+
+fb       = 0.52 + decay * 0.40;
+d        = 0.06 + damp * 0.80;
+lp       = 1100.0 + tone * 8200.0;
+preSamps = min(6000.0, predly * ma.SR / 1000.0);
+
+preDelay = de.fdelay(8192, preSamps);
+comb(n)  = (+ : de.fdelay(2048, n * size) : *(1.0 - d) : (+ ~ *(d))) ~ *(fb);
+apf(n)   = fi.allpass_comb(1024, n, 0.5);
+
+tankL = fi.highpass(1, lowcut) : preDelay
+      <: (comb(1116), comb(1188), comb(1277), comb(1356)) :> *(0.28)
+      : apf(225) : apf(556) : fi.lowpass(1, lp);
+
+tankR = fi.highpass(1, lowcut) : preDelay
+      <: (comb(1139), comb(1211), comb(1300), comb(1379)) :> *(0.28)
+      : apf(248) : apf(579) : fi.lowpass(1, lp);
+
+msWidth(w, l, r) = (mid + side * w), (mid - side * w)
+with {
+    mid  = 0.5 * (l + r);
+    side = 0.5 * (l - r);
+};
+
+wetTank = (tankL, tankR) : msWidth(width);
+process = ef.dryWetMixer(mix, wetTank) : (*(level), *(level));
+```
+
+### Clean Gain (`clean_gain`)
+Simple stereo gain stage with smooth parameter control
+```faust
+declare name "MyGain";
+declare filename "XXMYGAIN";
+declare description "Clean stereo gain stage";
+
+import("stdfaust.lib");
+
+gain = hslider("Gain", 50, 0, 100, 1) : /(50.0) : si.smoo;
+process = *(gain), *(gain);
+```
+
+### Soft Overdrive (`soft_overdrive`)
+Warm cubic soft-clipping overdrive with tone & level
+```faust
+declare name "SoftDrive";
+declare filename "XXODRIVE";
+declare description "Warm cubic soft-clipping overdrive with tone and level";
+
+import("stdfaust.lib");
+
+drive = hslider("Drive", 45, 0, 100, 1) : /(100.0) : si.smoo;
+tone  = hslider("Tone", 65, 0, 100, 1) : /(100.0) : si.smoo;
+level = hslider("Level", 70, 0, 100, 1) : /(100.0) : si.smoo;
+
+cutoff = 700.0 + tone * 5800.0;
+pre = 1.0 + drive * 9.0;
+chan = *(pre) : ef.cubicnl_nodc(0.5, 0.0) : fi.lowpass(1, cutoff) : *(level * 1.1);
+
+process = chan, chan;
+```
+
+### Resonant SVF (`svf_filter`)
+Stereo resonant lowpass state-variable filter with wet/dry mix
+```faust
+declare name "ResoSVF";
+declare filename "XXSVFFLT";
+declare description "Stereo resonant lowpass state-variable filter";
+
+import("stdfaust.lib");
+
+freq = hslider("Cutoff", 55, 0, 100, 1) : /(100.0) : si.smoo;
+reso = hslider("Reso", 40, 0, 100, 1) : /(100.0) : si.smoo;
+mix  = hslider("Mix", 100, 0, 100, 1) : /(100.0) : si.smoo;
+
+fc = 120.0 * pow(2.0, freq * 6.2);
+q  = 0.707 + reso * 6.5;
+
+flt = fi.svf.lp(fc, q);
+process = ef.dryWetMixer(mix, (flt, flt));
+```
+
+### Stereo Delay (`stereo_delay`)
+Power-of-two stereo feedback delay with tone damping
+```faust
+declare name "StereoDly";
+declare filename "XXSTDLY";
+declare description "Stereo feedback delay with high-cut damping";
+
+import("stdfaust.lib");
+
+time_p = hslider("Time", 35, 1, 100, 1) : /(100.0) : si.smoo;
+fb     = hslider("Feedback", 42, 0, 92, 1) : /(100.0) : si.smoo;
+tone   = hslider("Tone", 60, 0, 100, 1) : /(100.0) : si.smoo;
+mix    = hslider("Mix", 40, 0, 100, 1) : /(100.0) : si.smoo;
+
+maxDel = 32768; // power-of-two required on C674x
+dL = 1200.0 + time_p * 26000.0;
+dR = 1200.0 + time_p * 21000.0;
+lpCut = 900.0 + tone * 7500.0;
+
+delayLine(d) = (+ : de.fdelay(maxDel, d) : fi.lowpass(1, lpCut)) ~ *(fb);
+process = ef.dryWetMixer(mix, (delayLine(dL), delayLine(dR)));
+```
+
+### Zoom Freeverb (`hall_reverb`)
+Stereo Freeverb using C674x-safe pd_freeverb from pedal.lib
+```faust
+declare name "ZoomVerb";
+declare filename "XXZVERB";
+declare description "Stereo Freeverb using pedal.lib";
+
+import("stdfaust.lib");
+import("pedal.lib");
+
+room  = hslider("Room", 60, 0, 100, 1) : /(100.0) : si.smoo;
+damp  = hslider("Damp", 45, 0, 100, 1) : /(100.0) : si.smoo;
+width = hslider("Width", 80, 0, 100, 1) : /(100.0) : si.smoo;
+mix   = hslider("Mix", 45, 0, 100, 1) : /(100.0) : si.smoo;
+
+process = ef.dryWetMixer(mix, pd_freeverb(room, damp, width));
+```
+
+### Stereo Chorus (`stereo_chorus`)
+Lush quadrature-LFO stereo chorus with power-of-two delay
+```faust
+declare name "StChorus";
+declare filename "XXCHORUS";
+declare description "Quadrature-LFO stereo chorus";
+
+import("stdfaust.lib");
+
+rate  = hslider("Rate", 30, 0, 100, 1) : /(100.0) : si.smoo;
+depth = hslider("Depth", 55, 0, 100, 1) : /(100.0) : si.smoo;
+mix   = hslider("Mix", 50, 0, 100, 1) : /(100.0) : si.smoo;
+
+lfoHz = 0.15 + rate * 4.5;
+lfoL  = 0.5 * (1.0 + os.osc(lfoHz));
+lfoR  = 0.5 * (1.0 + os.osccos(lfoHz));
+
+baseDel = 320.0;
+modAmp  = depth * 220.0;
+
+chL = de.fdelay(1024, baseDel + lfoL * modAmp);
+chR = de.fdelay(1024, baseDel + lfoR * modAmp);
+
+process = ef.dryWetMixer(mix, (chL, chR));
+```
+
+## 8. Complete `pedal.lib` Source
+```faust
+// effects/pedal.lib
+//
+// Shared Standard-FAUST DSP Helper Library for Zoom MS Plus Pedals (44.1 kHz).
+// Import inside any effect `.dsp` file using standard Faust syntax:
+//   import("stdfaust.lib");
+//   import("pedal.lib");
+//
+// All definitions in this file are composed strictly of standard Faust
+// operators and official `stdfaust.lib` primitives (`fi.*`, `si.*`, `de.*`,
+// `ba.*`, `ma.*`, `aa.*`, `no.*`) so they work identically with both the
+// official `faust` compiler (`faust -I effects/`) and `tools/faust2zd2.py`.
+
+// ---- 1. Fast 1-Pole Filters & Smoothers (`fi.*` / `si.*`) ----
+
+// 1-pole EMA filter with direct alpha coefficient `a` in (0, 1):
+//   y[n] = a * x[n] + (1 - a) * y[n-1]
+pd_ema(a, x) = (x * a) : + ~ *(1.0 - a);
+
+// 1st-order all-pass phase disperser:
+//   H(z) = (g + z^-1) / (1 + g * z^-1)
+// Expressed in standard Faust via `fi.tf1(g, 1.0, g, x)`.
+pd_allpass1(g, x) = fi.tf1(g, 1.0, g, x);
+
+// 4x-oversampled (176.4 kHz -> 44.1 kHz) 4-pole 14.5 kHz Butterworth TPT decimation filter.
+// Takes 4 sub-samples `(c0, c1, c2, c3)` per base sample and returns the alias-suppressed
+// 44.1 kHz output (0 divisions, 0 transcendentals, 4 state floats per channel).
+// Uses `route` wire rotation across two cascaded 2-pole stages so Faust never duplicates nodes.
+pd_decim4_butter(c0, c1, c2, c3) =
+    (c0, c1, c2, c3)
+    : stage4(0.7862082, 0.2076653, 0.0548517)
+    : stage4(0.6419204, 0.1695538, 0.0447851)
+    : !, !, !, _
+    with {
+        b_sub(a1, a2, a3, s1, s2, x) = (2.0 * v1 - s1), (2.0 * v2 - s2), v2
+            with {
+                v3 = x - s2;
+                v1 = a1 * s1 + a2 * v3;
+                v2 = s2 + a2 * s1 + a3 * v3;
+            };
+        rot6 = route(6, 6, 1,1, 2,2, 4,3, 5,4, 6,5, 3,6);
+        stage4(a1, a2, a3, x0, x1, x2, x3) =
+            (((_, _, x0, x1, x2, x3) : seq(i, 4, (b_sub(a1, a2, a3), _, _, _) : rot6)) ~ (_, _))
+            : !, !, _, _, _, _;
+    };
+
+// BBD-style stereo transient softener (NE570 compander transient clamp + 1st-order
+// all-pass phase smear) for delay wet sends.
+// - `amt` in [0, 1]: 0 = exact unity pass-through, 1 = full BBD transient rounding.
+// - State budget: 4 floats total (2 shared envelope EMAs + 2 all-pass states = 16 B).
+// - Zero audio-rate division or transcendental math (C674x safe).
+pd_bbd_attack_st(amt, xL, xR) = yL, yR
+    with {
+        peak     = max(abs(xL), abs(xR));
+        env_fast = pd_ema(0.045, peak);       // ~0.5 ms transient detector
+        env_slow = pd_ema(0.00055, env_fast); // ~41 ms body/sustain baseline
+        crest    = max(0.0, env_fast - env_slow);
+        att_gain = 1.0 - amt * min(0.88, crest * 8.0);
+        apL      = pd_allpass1(0.58, xL);
+        apR      = pd_allpass1(0.52, xR);
+        smear    = amt * 0.35;
+        yL       = (xL + smear * (apL - xL)) * att_gain;
+        yR       = (xR + smear * (apR - xR)) * att_gain;
+    };
+
+// ---- 2. Saturators & Quantizers (Calibrated for Zoom -18 dBFS / 0.25 RMS Bus) ----
+
+// C^1-continuous cubic soft clipper on [-1.5, +1.5] -> [-1.0, +1.0]:
+//   f(x) = x - (4/27) * x^3  (zero slope at +-1.5, unity slope at 0)
+pd_soft_clip(x) = xc - 0.14814815 * xc * xc * xc
+    with {
+        xc = aa.clip(-1.5, 1.5, x);
+    };
+
+// Division-free 1st-order ADAA cubic soft clipper on [-1.5, +1.5] -> [-1.0, +1.0]:
+//   (F1(x) - F1(x')) / (x - x') = (x + x') * (0.5 - (1/27) * (x^2 + x'^2))
+// Exact analytic cancellation of (x - x'): 0 divisions, 0 branches, 4 B state/ch.
+pd_soft_clip_adaa(x) = (xc + xp) * (0.5 - 0.037037037 * (xc * xc + xp * xp))
+    with {
+        xc = aa.clip(-1.5, 1.5, x);
+        xp = xc';
+    };
+
+// 12-bit signed PCM rack DAC quantizer (-2048..+2048 steps, Boss SE-50 style;
+// uses fast SPTRUNC+INTSP truncation, matching pd_sat16, with dither pre-applied)
+pd_quant12(s) = int(s * 2048.0) * 0.00048828125;
+
+// 16-bit signed fixed-point accumulator saturator (Sony PS1 SPU style)
+pd_sat16(x) = int(pd_soft_clip(x) * 16384.0) * 0.00006103515625;
+
+// ---- 3. Grain Windowing & Phase Accumulators ----
+
+// 20% smoothstep Tukey grain crossfade window on normalized phase `p` in [0, 1):
+//   - p in [0.00, 0.20): cubic Hermite fade-in  3t^2 - 2t^3  (t = 5*p)
+//   - p in [0.20, 0.50): 1.0 (Tap A solo)
+//   - p in [0.50, 0.70): cubic Hermite fade-out 1 - (3t^2 - 2t^3)
+//   - p in [0.70, 1.00): 0.0 (Tap B solo)
+// Expressed branchlessly via symmetry around p = 0.35 so cl6x can software-pipeline
+// grain loops without conditional branches.
+pd_tukey20(p) = u * u * (3.0 - 2.0 * u)
+    with {
+        u = aa.clip(0.0, 1.0, (0.35 - abs(p - 0.35)) * 5.0);
+    };
+
+// ---- 4. Zoom MS Plus SDRAM Delay Line Helpers (4096-Sample Ring Buffer) ----
+//
+// Standard-Faust wrappers around `de.delay`, `de.fdelay1`, `de.fdelay2`, and
+// `de.fdelay3` pre-sized to the hardware-verified 4096-float (~92.9 ms @ 44.1 kHz)
+// power-of-two SDRAM ring buffer (`instance[3]`).
+//
+// Multiple calls to `pd_delay` / `pd_fdelay*` on the same signal `x` automatically
+// share a single underlying 4096-float SDRAM ring buffer (`dline_k`) per channel
+// with a `+16`-float (+64 B) L1D cache-set skew stride.
+//
+// Interpolation cost vs. quality on C674x (no libm, 16-bit EMIFB SDRAM bus):
+//   - `pd_delay(d, x)`   : 1-tap integer delay (`de.delay(4096, d, x)` -> `sh_dread_i`).
+//                          Use for fixed comb/reverb taps or static pre-delays.
+//   - `pd_fdelay(d, x)`  /
+//     `pd_fdelay1(d, x)` : 2-point (1st-order) linear Lagrange interpolation
+//                          (`de.fdelay1(4096, d, x)` -> `sh_dread_1`).
+//                          Use for multi-grain pitch shifters (4-8 moving taps/frame)
+//                          or vintage digital rack emulations (Boss SE-50).
+//   - `pd_fdelay2(d, x)` : 3-point (2nd-order) quadratic Lagrange interpolation
+//                          (`de.fdelay2(4096, d, x)` -> `sh_dread_2`).
+//   - `pd_fdelay3(d, x)` : 4-point (3rd-order) cubic Lagrange interpolation
+//                          (`de.fdelay3(4096, d, x)` -> `sh_dread_3`).
+//                          Use for 1-2 swept Chorus / Through-Zero Flanger taps.
+pd_delay(d, x)   = de.delay(4096, d, x);
+pd_fdelay(d, x)  = de.fdelay(4096, d, x);
+pd_fdelay1(d, x) = de.fdelay1(4096, d, x);
+pd_fdelay2(d, x) = de.fdelay2(4096, d, x);
+pd_fdelay3(d, x) = de.fdelay3(4096, d, x);
+
+// ---- 5. Pedal Footswitch / Bypass State Helpers ----
+// Evaluate to 1.0 in standard desktop FAUST compilers; in `tools/faust2zd2.py`
+// map directly to hardware bypass crossfade (`fade >= 0.05f`) and trailing
+// `ON/OFF` mode (`LATCH` = 0.0, `UNLATCH` = 1.0).
+pd_fsw_active = 1.0;
+pd_is_unlatch = 1.0;
+
+// Pedal global BPM (Tap Tempo / host BPM module). Evaluates to 120.0 in
+// standard desktop FAUST compilers; in `zoom-faust-fx` maps directly to
+// `coef[SH_COEFF_BPM]` (populated from host `ctx[34](7, 4000)` on hardware
+// and from the toolbar BPM / Tap Tempo in the WebAssembly auditioner).
+pd_bpm = 120.0;
+
+// Convert a beat-subdivision multiplier (0.25=1/16, 0.5=1/8, 0.75=1/8., 1.0=1/4, 1.5=1/4.)
+// to delay time in milliseconds using the pedal's live global BPM, clamped to `max_ms`.
+pd_bpm_ms(beats, max_ms) = min(max_ms, (60000.0 / pd_bpm) * beats);
+
+// Single-knob official Zoom-style Time parameter (`[time_sync:min_ms..max_ms]`):
+//   - clicks `0 .. (max_ms - min_ms)`: direct milliseconds (`min_ms .. max_ms`)
+//   - clicks `(max_ms - min_ms + 1) .. (+7)`: note subdivisions synced to `bpm` (`pd_bpm`)
+//     (1/16, 1/8T, 1/8, 1/4T, 1/8., 1/4, 1/4.)
+// Uses balanced `ba.selectn` + `select2` so Faust's symbolic interval pass stays O(log N).
+pd_time_sync_ms(raw_click, min_ms, max_ms, bpm) =
+    select2(raw_click > ms_max_click + 0.5, free_ms, note_ms)
+    with {
+        ms_max_click = max_ms - min_ms;
+        free_ms      = min_ms + raw_click;
+        note_idx     = int(min(6.0, max(0.0, floor(raw_click - ms_max_click - 0.5))));
+        beats        = ba.selectn(7, note_idx, 0.25, 0.33333333, 0.5, 0.66666667, 0.75, 1.0, 1.5);
+        note_ms      = min(max_ms, (60000.0 / bpm) * beats);
+    };
+
+// Extended Time parameter (`[time_sync:min_ms..max_ms:1/32]`):
+//   - clicks `0 .. (max_ms - min_ms)`: direct milliseconds (`min_ms .. max_ms`)
+//   - clicks `(+1) .. (+8)`: 1/32, 1/16, 1/8T, 1/8, 1/4T, 1/8., 1/4, 1/4.
+pd_time_sync32_ms(raw_click, min_ms, max_ms, bpm) =
+    select2(raw_click > ms_max_click + 0.5, free_ms, note_ms)
+    with {
+        ms_max_click = max_ms - min_ms;
+        free_ms      = min_ms + raw_click;
+        note_idx     = int(min(7.0, max(0.0, floor(raw_click - ms_max_click - 0.5))));
+        beats        = ba.selectn(8, note_idx, 0.125, 0.25, 0.33333333, 0.5, 0.66666667, 0.75, 1.0, 1.5);
+        note_ms      = min(max_ms, (60000.0 / bpm) * beats);
+    };
+
+// ---- 6. Standard-Faust Compatibility & Zoom-Sized DSP Algorithms ----
+
+// Convert milliseconds to samples at ma.SR (standard Faust replacement for ba.ms2samp)
+pd_ms2samp(ms) = ms * 0.001 * ma.SR;
+
+// Chamberlin / SVF wrappers compatible with standard Faust (fi.svf.*)
+pd_svf_lp(fc, q, x)   = fi.svf.lp(fc, q, x);
+pd_svf_hp(fc, q, x)   = fi.svf.hp(fc, q, x);
+pd_svf_peak(fc, q, x) = fi.svf.peak(fc, q, x);
+
+// Wavetable-free sine/cosine oscillators & stock-style Q31 LFOs (0 KB SDRAM).
+// In standard desktop/WASM FAUST these expand directly to `os.*` primitives;
+// in `zoom-faust-fx` C674x builds they lower into a stock-style two-loop Q31
+// LFO generator (Loop 1 streaming `ctx[9..10]`, Loop 2 audio) with zero LUTs
+// and automatic phase sharing across LFOs driven by the same `rate` signal.
+pd_lf_sawpos(f)          = os.lf_sawpos(f);
+pd_lf_sawpos_phase(f, p) = os.lf_sawpos_phase(f, p);
+pd_lf_saw(f)             = os.lf_saw(f);
+pd_lf_trianglepos(f)     = os.lf_trianglepos(f);
+pd_lf_triangle(f)        = os.lf_triangle(f);
+pd_lf_squarewavepos(f)   = os.lf_squarewavepos(f);
+pd_lf_squarewave(f)      = os.lf_squarewave(f);
+pd_osc(f)                = sin(2.0 * ma.PI * os.phasor(1.0, f));
+pd_osccos(f)             = cos(2.0 * ma.PI * os.phasor(1.0, f));
+pd_oscp(f, p)            = sin(2.0 * ma.PI * os.phasor(1.0, f) + p);
+pd_quadosc(f)            = pd_osc(f), pd_osccos(f);
+pd_triosc(f)             = pd_oscp(f, 0.0), pd_oscp(f, 2.0943951), pd_oscp(f, 4.1887902);
+pd_osc_spread(f, spread) = pd_osc(f), pd_oscp(f, spread * ma.PI);
+pd_quad4(f)              = s, c, 0.0 - s, 0.0 - c with { s = pd_osc(f); c = pd_osccos(f); };
+pd_lf_sh(f)              = no.noise : ba.latch(os.lf_imptrain(f));
+
+// Single-knob Zoom-style LFO Rate parameter (`[lfo_sync:min_hz..max_hz]` or `[zoom:lfo_sync]`):
+//   - clicks `0 .. hz_max_click`: free-running Hz (`min_hz .. max_hz` in `step_hz` increments)
+//   - upper clicks: BPM-synced note subdivisions (1/32, 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8., 1/4, 1/4., 1/2)
+pd_lfo_sync_hz(raw_click, min_hz, max_hz, step_hz, bpm) =
+    ba.if(raw_click <= hz_max_click + 0.5, free_hz, note_hz)
+    with {
+        hz_max_click = (max_hz - min_hz) / step_hz;
+        free_hz      = min_hz + raw_click * step_hz;
+        note_idx     = int(min(9.0, max(0.0, floor(raw_click - hz_max_click - 0.5))));
+        beats        = ba.if(note_idx < 0.5, 0.125,
+                       ba.if(note_idx < 1.5, 0.25,
+                       ba.if(note_idx < 2.5, 0.3333333,
+                       ba.if(note_idx < 3.5, 0.375,
+                       ba.if(note_idx < 4.5, 0.5,
+                       ba.if(note_idx < 5.5, 0.6666667,
+                       ba.if(note_idx < 6.5, 0.75,
+                       ba.if(note_idx < 7.5, 1.0,
+                       ba.if(note_idx < 8.5, 1.5, 2.0)))))))));
+        note_hz      = bpm / (60.0 * beats);
+    };
+
+// Zoom-sized stereo Schroeder/Freeverb-style reverb (fits < 529 KB SDRAM & C674x budget).
+// Parameters: room in [0, 1], damp in [0, 1], width in [0, 1] (unused/reserved).
+pd_freeverb(room, damp, width, l, r) = tankL(l), tankR(r)
+    with {
+        g = min(0.92, 0.55 + room * 0.35);
+        d = aa.clip(0.05, 0.90, damp);
+        comb(n, x) = (+(x) : de.delay(2048, n) : *(1.0 - d) + (*(d) ~ _)) ~ *(g);
+        apf(n, x)  = fi.allpass_comb(1024, n, 0.5, x);
+        tankL(x) = (comb(1116, x) + comb(1188, x) + comb(1277, x) + comb(1356, x)) * 0.25
+                 : apf(225, _) : apf(556, _);
+        tankR(x) = (comb(1139, x) + comb(1211, x) + comb(1300, x) + comb(1379, x)) * 0.25
+                 : apf(248, _) : apf(579, _);
+    };
+```

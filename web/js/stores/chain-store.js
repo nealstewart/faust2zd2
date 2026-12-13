@@ -7,8 +7,8 @@
  */
 
 import { clamp } from '../core/fp.js';
-import { isSlotMomentary } from '../core/dsp-params.js';
-import { MAX_CHAIN_SLOTS, PRESETS } from '../core/constants.js';
+import { ZD2_DSP_BUDGET, isSlotMomentary } from '../core/dsp-params.js';
+import { MAX_CHAIN_SLOTS, PRESETS, PRESET_OPTIONS } from '../core/constants.js';
 import { SIGNAL_BRAND, batch, computed, signal, readonly } from '../core/signals.js';
 
 export function buildSlotObject(id, fx, paramOverrides = null, bypassedOverride = null) {
@@ -62,6 +62,8 @@ export function createChainStore(catalogStore, initial = {}) {
   const expandedSlotId = signal(initial.expandedSlotId ?? null);
   const savedChains = signal(Array.isArray(initial.savedChains) ? [...initial.savedChains] : []);
   const activeSavedChainName = signal(initial.activeSavedChainName ?? null);
+  const activePresetId = signal(initial.activePresetId ?? null);
+  const chainDirty = signal(Boolean(initial.chainDirty ?? false));
   const saveToastActive = signal(Boolean(initial.saveToastActive ?? false));
   const mobileAddedSlug = signal(initial.mobileAddedSlug ?? null);
 
@@ -83,7 +85,10 @@ export function createChainStore(catalogStore, initial = {}) {
     return built;
   }
 
-  function replaceAllEntries(entries, { nextActiveSavedName = undefined } = {}) {
+  function replaceAllEntries(
+    entries,
+    { nextActiveSavedName = undefined, nextActivePresetId = undefined, dirty = false } = {}
+  ) {
     slotMap.clear();
     for (const e of entries) {
       slotMap.set(e.view.id, e);
@@ -94,6 +99,10 @@ export function createChainStore(catalogStore, initial = {}) {
       if (nextActiveSavedName !== undefined) {
         activeSavedChainName.value = nextActiveSavedName;
       }
+      if (nextActivePresetId !== undefined) {
+        activePresetId.value = nextActivePresetId;
+      }
+      chainDirty.value = Boolean(dirty);
     });
   }
 
@@ -104,6 +113,58 @@ export function createChainStore(catalogStore, initial = {}) {
     const list = slots.value;
     if (list.length === 0) return 'IN → (bypass) → OUT';
     return `IN → ${list.map((slot) => slot.effect.display).join(' → ')} → OUT`;
+  });
+
+  const chainBudget = computed(() => {
+    const list = slots.value;
+    let rawDspload = 0;
+    for (const slot of list) {
+      const v = Number(slot.effect?.dspload);
+      if (Number.isFinite(v) && v > 0) rawDspload += v;
+    }
+    const pct = (rawDspload / ZD2_DSP_BUDGET) * 100;
+    const status = pct >= 100 ? 'over' : pct >= 80 ? 'warn' : 'ok';
+    return {
+      slotCount: list.length,
+      maxSlots: MAX_CHAIN_SLOTS,
+      rawDspload,
+      pct,
+      status,
+      text: `${list.length}/${MAX_CHAIN_SLOTS} slots · ${pct.toFixed(0)}% DSP`,
+    };
+  });
+
+  const activeChainIdentity = computed(() => {
+    const savedName = activeSavedChainName.value;
+    const dirty = chainDirty.value;
+    if (savedName) {
+      return {
+        kind: 'saved',
+        name: savedName,
+        dirty,
+        selectValue: `saved:${savedName}`,
+        label: `${savedName}${dirty ? ' *' : ''}`,
+      };
+    }
+    const presetId = activePresetId.value;
+    if (presetId) {
+      const opt = PRESET_OPTIONS.find((p) => p.id === presetId);
+      const shortName = opt ? opt.label.split(' (')[0] : presetId;
+      return {
+        kind: 'preset',
+        name: shortName,
+        dirty,
+        selectValue: presetId,
+        label: `${shortName}${dirty ? ' *' : ''}`,
+      };
+    }
+    return {
+      kind: 'custom',
+      name: slots.value.length > 0 ? 'Custom Chain' : 'Empty',
+      dirty: false,
+      selectValue: '',
+      label: slots.value.length > 0 ? 'Custom Chain' : 'Empty',
+    };
   });
 
   const savedChainOptions = computed(() => {
@@ -128,9 +189,13 @@ export function createChainStore(catalogStore, initial = {}) {
     expandedSlotId: readonly(expandedSlotId),
     savedChains: readonly(savedChains),
     activeSavedChainName: readonly(activeSavedChainName),
+    activePresetId: readonly(activePresetId),
+    chainDirty: readonly(chainDirty),
     saveToastActive: readonly(saveToastActive),
     mobileAddedSlug: readonly(mobileAddedSlug),
     chainSummary,
+    chainBudget,
+    activeChainIdentity,
     savedChainOptions,
 
     // ---- Action Methods ----
@@ -141,12 +206,20 @@ export function createChainStore(catalogStore, initial = {}) {
           savedChains.value = initialSavedChains;
         }
         if (bySlug.dreamvb && PRESETS.detroit_mv2_lux) {
-          replaceAllEntries(buildEntries(bySlug, PRESETS.detroit_mv2_lux));
+          replaceAllEntries(buildEntries(bySlug, PRESETS.detroit_mv2_lux), {
+            nextActiveSavedName: null,
+            nextActivePresetId: 'detroit_mv2_lux',
+            dirty: false,
+          });
           return;
         }
         const starter = bySlug.playvrb ? 'playvrb' : catalogData?.effects?.[0]?.slug;
         if (starter && bySlug[starter]) {
-          replaceAllEntries(buildEntries(bySlug, [starter]));
+          replaceAllEntries(buildEntries(bySlug, [starter]), {
+            nextActiveSavedName: null,
+            nextActivePresetId: null,
+            dirty: false,
+          });
         }
       });
     },
@@ -185,7 +258,13 @@ export function createChainStore(catalogStore, initial = {}) {
       batch(() => {
         slotSignals.value = nextViews;
         expandedSlotId.value = entry.view.id;
-        if (replaceAll) activeSavedChainName.value = null;
+        if (replaceAll) {
+          activeSavedChainName.value = null;
+          activePresetId.value = null;
+          chainDirty.value = false;
+        } else {
+          chainDirty.value = true;
+        }
       });
       return true;
     },
@@ -199,6 +278,11 @@ export function createChainStore(catalogStore, initial = {}) {
         if (expandedSlotId.peek() === slotId) {
           expandedSlotId.value = nextViews[0]?.id ?? null;
         }
+        chainDirty.value = nextViews.length > 0;
+        if (nextViews.length === 0) {
+          activeSavedChainName.value = null;
+          activePresetId.value = null;
+        }
       });
     },
 
@@ -211,7 +295,10 @@ export function createChainStore(catalogStore, initial = {}) {
       const copy = [...cur];
       const [item] = copy.splice(idx, 1);
       copy.splice(target, 0, item);
-      slotSignals.value = copy;
+      batch(() => {
+        slotSignals.value = copy;
+        chainDirty.value = true;
+      });
     },
 
     moveSlotToIndex(slotId, insertIndex) {
@@ -224,7 +311,10 @@ export function createChainStore(catalogStore, initial = {}) {
       const copy = [...cur];
       const [item] = copy.splice(fromIdx, 1);
       copy.splice(toIdx, 0, item);
-      slotSignals.value = copy;
+      batch(() => {
+        slotSignals.value = copy;
+        chainDirty.value = true;
+      });
     },
 
     toggleExpandSlot(slotId) {
@@ -245,7 +335,10 @@ export function createChainStore(catalogStore, initial = {}) {
       if (param.footswitchToggle && isSlotMomentary(slot.effect, nextValues)) {
         bypassed = true;
       }
-      entry.raw.value = Object.freeze({ ...slot, values: nextValues, bypassed });
+      batch(() => {
+        entry.raw.value = Object.freeze({ ...slot, values: nextValues, bypassed });
+        chainDirty.value = true;
+      });
     },
 
     setSlotBypass(slotId, bypassed) {
@@ -254,7 +347,10 @@ export function createChainStore(catalogStore, initial = {}) {
       const slot = entry.raw.peek();
       const nextBypass = Boolean(bypassed);
       if (slot.bypassed === nextBypass) return;
-      entry.raw.value = Object.freeze({ ...slot, bypassed: nextBypass });
+      batch(() => {
+        entry.raw.value = Object.freeze({ ...slot, bypassed: nextBypass });
+        chainDirty.value = true;
+      });
     },
 
     resetSlotParams(slotId) {
@@ -267,16 +363,21 @@ export function createChainStore(catalogStore, initial = {}) {
       }
       const frozenValues = Object.freeze(values);
       const bypassed = isSlotMomentary(slot.effect, frozenValues) ? true : slot.bypassed;
-      entry.raw.value = Object.freeze({ ...slot, values: frozenValues, bypassed });
+      batch(() => {
+        entry.raw.value = Object.freeze({ ...slot, values: frozenValues, bypassed });
+        chainDirty.value = true;
+      });
     },
 
     clearChain() {
-      if (slotSignals.peek().length === 0 && !activeSavedChainName.peek()) return;
+      if (slotSignals.peek().length === 0 && !activeSavedChainName.peek() && !activePresetId.peek()) return;
       slotMap.clear();
       batch(() => {
         slotSignals.value = [];
         expandedSlotId.value = null;
         activeSavedChainName.value = null;
+        activePresetId.value = null;
+        chainDirty.value = false;
       });
     },
 
@@ -284,14 +385,22 @@ export function createChainStore(catalogStore, initial = {}) {
       const entries = PRESETS[presetId];
       if (!entries) return;
       const bySlug = catalogStore.effectsBySlug.peek();
-      replaceAllEntries(buildEntries(bySlug, entries), { nextActiveSavedName: null });
+      replaceAllEntries(buildEntries(bySlug, entries), {
+        nextActiveSavedName: null,
+        nextActivePresetId: presetId,
+        dirty: false,
+      });
     },
 
     loadSavedChain(name) {
       const found = savedChains.peek().find((c) => c && c.name === name);
       if (!found || !Array.isArray(found.slots)) return;
       const bySlug = catalogStore.effectsBySlug.peek();
-      replaceAllEntries(buildEntries(bySlug, found.slots), { nextActiveSavedName: found.name });
+      replaceAllEntries(buildEntries(bySlug, found.slots), {
+        nextActiveSavedName: found.name,
+        nextActivePresetId: null,
+        dirty: false,
+      });
     },
 
     commitSavedChains(nextSavedChains, nextActiveName = undefined) {
@@ -299,6 +408,10 @@ export function createChainStore(catalogStore, initial = {}) {
         savedChains.value = nextSavedChains;
         if (nextActiveName !== undefined) {
           activeSavedChainName.value = nextActiveName;
+          if (nextActiveName) {
+            activePresetId.value = null;
+            chainDirty.value = false;
+          }
         }
       });
     },

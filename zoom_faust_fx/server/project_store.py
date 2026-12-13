@@ -15,6 +15,58 @@ ICON_SIZE = 32
 
 TEMPLATES: list[dict[str, Any]] = [
     {
+        "id": "room_reverb",
+        "name": "Room Reverb",
+        "filename": "XXRMVERB",
+        "description": "9-knob stereo Schroeder room reverb with pre-delay, size, damping, width, and level",
+        "dsp_code": """declare name "RoomVerb";
+declare zd2_filename "XXRMVERB";
+declare zd2_id "07001995";
+declare version "1.00";
+declare zd2_display "ROOM VRB";
+declare zd2_badge "RV";
+declare description "9-knob stereo Schroeder room reverb with pre-delay, size, damping, width, and level.";
+
+import("stdfaust.lib");
+
+decay  = hslider("Decay[1][unit:%][tooltip:Reverb tail length (0..100).]", 65, 0, 100, 1) : /(100.0) : si.smoo;
+predly = hslider("PreDly[2][unit:ms][tooltip:Pre-delay before early reflections (0..120 ms).]", 18, 0, 120, 1) : si.smoo;
+size   = hslider("Size[3][unit:%][tooltip:Room size scaling (30..100).]", 75, 30, 100, 1) : /(100.0) : si.smoo;
+damp   = hslider("Damp[4][unit:%][tooltip:High-frequency tail damping (0..100).]", 42, 0, 100, 1) : /(100.0) : si.smoo;
+lowcut = hslider("LowCut[5][unit:Hz][tooltip:Pre-tank high-pass filter (40..500 Hz).]", 110, 40, 500, 1) : si.smoo;
+tone   = hslider("Tone[6][unit:%][tooltip:Wet return brightness (0..100).]", 72, 0, 100, 1) : /(100.0) : si.smoo;
+width  = hslider("Width[7][unit:%][tooltip:Stereo width of wet reverb (0..100).]", 85, 0, 100, 1) : /(100.0) : si.smoo;
+mix    = hslider("Mix[8][unit:%][tooltip:Dry/wet reverb mix (0..100).]", 40, 0, 100, 1) : /(100.0) : si.smoo;
+level  = hslider("Level[9][curve:stock_vol][tooltip:Output level (80 is unity).]", 80, 0, 100, 1) : /(80.0) : si.smoo;
+
+fb       = 0.52 + decay * 0.40;
+d        = 0.06 + damp * 0.80;
+lp       = 1100.0 + tone * 8200.0;
+preSamps = min(6000.0, predly * ma.SR / 1000.0);
+
+preDelay = de.fdelay(8192, preSamps);
+comb(n)  = (+ : de.fdelay(2048, n * size) : *(1.0 - d) : (+ ~ *(d))) ~ *(fb);
+apf(n)   = fi.allpass_comb(1024, n, 0.5);
+
+tankL = fi.highpass(1, lowcut) : preDelay
+      <: (comb(1116), comb(1188), comb(1277), comb(1356)) :> *(0.28)
+      : apf(225) : apf(556) : fi.lowpass(1, lp);
+
+tankR = fi.highpass(1, lowcut) : preDelay
+      <: (comb(1139), comb(1211), comb(1300), comb(1379)) :> *(0.28)
+      : apf(248) : apf(579) : fi.lowpass(1, lp);
+
+msWidth(w, l, r) = (mid + side * w), (mid - side * w)
+with {
+    mid  = 0.5 * (l + r);
+    side = 0.5 * (l - r);
+};
+
+wetTank = (tankL, tankR) : msWidth(width);
+process = ef.dryWetMixer(mix, wetTank) : (*(level), *(level));
+""",
+    },
+    {
         "id": "clean_gain",
         "name": "Clean Gain",
         "filename": "XXMYGAIN",

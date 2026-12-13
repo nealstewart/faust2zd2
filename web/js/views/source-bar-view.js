@@ -19,20 +19,90 @@ import {
   SYNTH_VOICE_OPTIONS,
 } from '../core/constants.js';
 import { miniKnobView } from './knob-view.js';
+import { synthDrumBalanceView, tempoBoxView } from './master-controls-view.js';
 import { watch } from './signal-directives.js';
 
-export const sourceTabsView = ({ tabs = SOURCE_TABS, sources }) => watch(() => {
+function getTabLayerState(tabId, sources, actions) {
+  if (tabId === 'synth') {
+    const tr = sources.synth.transportLabels.value;
+    return {
+      running: tr.running,
+      id: 'quickSynthToggle',
+      title: 'Toggle Test Synth layer (phase-locked with 808/909 Beat)',
+      toggle: actions ? () => actions.toggleSynth() : null,
+      liveTone: 'green',
+    };
+  }
+  if (tabId === 'drums') {
+    const tr = sources.drums.transportLabels.value;
+    return {
+      running: tr.running,
+      id: 'quickDrumToggle',
+      title: 'Toggle 808/909 Beat layer (phase-locked with Test Synth)',
+      toggle: actions ? () => actions.toggleDrums() : null,
+      liveTone: 'green',
+    };
+  }
+  if (tabId === 'sample') {
+    return {
+      running: sources.sample.playing.value,
+      id: 'quickSampleToggle',
+      title: 'Play or pause Dry Sample layer',
+      toggle: actions ? () => actions.toggleSample() : null,
+      liveTone: 'green',
+    };
+  }
+  if (tabId === 'mic') {
+    return {
+      running: sources.mic.active.value,
+      id: 'quickMicToggle',
+      title: 'Enable or stop Live Mic / Guitar input (opt-in)',
+      toggle: actions ? () => actions.toggleMic() : null,
+      liveTone: 'live',
+    };
+  }
+  return { running: false, id: null, title: '', toggle: null, liveTone: 'green' };
+}
+
+export const sourceTabsView = ({ tabs = SOURCE_TABS, sources, actions = null }) => watch(() => {
   const activeTab = sources.activeTab.value;
   return html`
     <div class="source-tabs" role="tablist">
-      ${tabs.map((tab) => html`
-        <button
-          type="button"
-          class="tab-btn${activeTab === tab.id ? ' active' : ''}"
-          data-source=${tab.id}
-          @click=${() => sources.setActiveTab(tab.id)}
-        >${tab.label}</button>
-      `)}
+      ${tabs.map((tab) => {
+        const layer = getTabLayerState(tab.id, sources, actions);
+        const isActive = activeTab === tab.id;
+        return html`
+          <div class="source-tab-chip${isActive ? ' active' : ''}${layer.running ? ' running' : ''}">
+            <button
+              type="button"
+              class="tab-btn${isActive ? ' active' : ''}"
+              data-source=${tab.id}
+              @click=${() => sources.setActiveTab(tab.id)}
+            >
+              ${!layer.toggle && layer.running ? html`<span class="layer-dot ${layer.liveTone}"></span>` : null}
+              ${tab.label}
+            </button>
+            ${layer.toggle
+              ? html`
+                  <button
+                    id=${layer.id}
+                    type="button"
+                    class="tab-layer-toggle${layer.running ? ` running ${layer.liveTone}` : ''}"
+                    title=${layer.title}
+                    aria-pressed=${String(layer.running)}
+                    @click=${(e) => {
+                      e.stopPropagation();
+                      layer.toggle();
+                    }}
+                  >
+                    <span class="layer-dot ${layer.liveTone}"></span>
+                    ${layer.running ? '■' : '▶'}
+                  </button>
+                `
+              : null}
+          </div>
+        `;
+      })}
     </div>
   `;
 });
@@ -83,6 +153,7 @@ export const sourcePanelsView = ({
   samplesSignal,
   actions,
   includeTestSignals = false,
+  showGrooveTransport = true,
 }) => {
   const { synth, drums, sample, mic } = sources;
 
@@ -173,12 +244,16 @@ export const sourcePanelsView = ({
       return html`
         <div id="panel-synth" class="source-panel${isActive ? ' active' : ''}">
           <div class="synth-primary">
-            <button
-              id="autoRiffBtn"
-              type="button"
-              class="btn ${isPlaying ? 'btn-toggle active' : 'btn-primary'}"
-              @click=${() => actions.toggleSynth()}
-            >${tr.mainText}</button>
+            ${showGrooveTransport
+              ? html`
+                  <button
+                    id="autoRiffBtn"
+                    type="button"
+                    class="btn ${isPlaying ? 'btn-toggle active' : 'btn-primary'}"
+                    @click=${() => actions.toggleSynth()}
+                  >${tr.mainText}</button>
+                `
+              : null}
             <button
               id="acidRandBtn"
               type="button"
@@ -299,12 +374,16 @@ export const sourcePanelsView = ({
       return html`
         <div id="panel-drums" class="source-panel${isActive ? ' active' : ''}">
           <div class="synth-primary">
-            <button
-              id="drumPlayBtn"
-              type="button"
-              class="btn ${isPlaying ? 'btn-toggle active' : 'btn-primary'}"
-              @click=${() => actions.toggleDrums()}
-            >${tr.mainText}</button>
+            ${showGrooveTransport
+              ? html`
+                  <button
+                    id="drumPlayBtn"
+                    type="button"
+                    class="btn ${isPlaying ? 'btn-toggle active' : 'btn-primary'}"
+                    @click=${() => actions.toggleDrums()}
+                  >${tr.mainText}</button>
+                `
+              : null}
             <button
               id="drumRandBtn"
               type="button"
@@ -482,18 +561,48 @@ export const sourcePanelsView = ({
 export const sourceBarView = ({ stores, actions }) => html`
   <section class="source-bar">
     <div class="source-bar-top">
-      ${sourceTabsView({ tabs: SOURCE_TABS, sources: stores.sources })}
-      ${quickAudioStatusPillsView({
-        telemetry: stores.telemetry,
-        sources: stores.sources,
-        actions,
-      })}
+      <div class="transport-cluster">
+        ${watch(() => {
+          const mp = stores.sources.masterPauseModel.value;
+          return html`
+            <button
+              id="masterPauseBtn"
+              type="button"
+              class="btn btn-master-pause${mp.cls ? ` ${mp.cls}` : ''}"
+              title="Play, pause, or resume active audio sources (Synth, 808/909 Drums, Sample)"
+              @click=${() => actions.toggleMasterPause()}
+            >
+              ${mp.text}
+            </button>
+          `;
+        })}
+        ${tempoBoxView({ tempo: stores.tempo })}
+      </div>
+
+      ${sourceTabsView({ tabs: SOURCE_TABS, sources: stores.sources, actions })}
+
+      <div class="source-bar-right">
+        ${synthDrumBalanceView({ master: stores.master, showValueReadouts: true })}
+        ${watch(() => {
+          const pill = stores.telemetry.audioPill.value;
+          return html`
+            <button
+              id="audioCtxState"
+              type="button"
+              class="status-pill status-pill-btn${pill.cls ? ` ${pill.cls}` : ''}"
+              title="Audio engine status (tap to resume if suspended)"
+              @click=${() => actions.ensureAudio()}
+            >${pill.text}</button>
+          `;
+        })}
+      </div>
     </div>
     ${sourcePanelsView({
       sources: stores.sources,
       samplesSignal: stores.catalog.samples,
       actions,
       includeTestSignals: false,
+      showGrooveTransport: false,
     })}
   </section>
 `;

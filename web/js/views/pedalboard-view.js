@@ -11,7 +11,6 @@ import { repeat } from '../../vendor/lit-html/directives/repeat.js';
 import { PRESET_OPTIONS } from '../core/constants.js';
 import { formatDspload, isSlotMomentary } from '../core/dsp-params.js';
 import { pedalKnobView } from './knob-view.js';
-import { tempoBoxView } from './master-controls-view.js';
 import { watch } from './signal-directives.js';
 
 function getDropInsertIndex(boardEl, clientX) {
@@ -218,7 +217,7 @@ const pedalCardView = (slotSig, idx, totalSlots, stores) =>
   });
 
 export const pedalboardView = ({ stores, actions }) => {
-  const { chain, tempo, ui } = stores;
+  const { chain, ui } = stores;
 
   return html`
     <main class="stage">
@@ -231,23 +230,37 @@ export const pedalboardView = ({ stores, actions }) => {
             @click=${() => ui.setSidebarOpen(true)}
           >+ Effects</button>
           <span class="chain-label">SIGNAL CHAIN</span>
+          ${watch(() => {
+            const b = chain.chainBudget.value;
+            return html`
+              <span
+                id="chainBudget"
+                class="budget-pill budget-${b.status} mono"
+                title="MS-70CDR+ hardware slot &amp; DSP budget (${b.rawDspload} / 270)"
+              >${b.text}</span>
+            `;
+          })}
           <span id="chainSummary" class="mono muted">${watch(chain.chainSummary)}</span>
         </div>
 
         ${watch(() => {
           const savedChainOptions = chain.savedChainOptions.value;
           const activeSavedChainName = chain.activeSavedChainName.value;
+          const identity = chain.activeChainIdentity.value;
           const saveToastActive = chain.saveToastActive.value;
 
           return html`
             <div class="preset-group">
-              ${tempoBoxView({ tempo })}
+              <span
+                id="activeChainBadge"
+                class="chain-identity-badge${identity.dirty ? ' dirty' : ''}"
+                title=${identity.dirty ? 'Chain has unsaved edits' : 'Current chain'}
+              >${identity.label}</span>
 
-              <span class="muted">Chains:</span>
               <select
                 id="presetSelect"
                 class="select-input select-sm"
-                .value=${''}
+                .value=${identity.selectValue}
                 @change=${(e) => {
                   const val = e.target.value;
                   if (!val) return;
@@ -256,18 +269,17 @@ export const pedalboardView = ({ stores, actions }) => {
                   } else {
                     chain.loadPreset(val);
                   }
-                  e.target.value = '';
                 }}
               >
-                <option value="">Load preset / saved chain…</option>
+                <option value="" .selected=${identity.selectValue === ''}>Load preset / saved chain…</option>
                 <optgroup id="savedChainsGroup" label="Saved Chains" ?hidden=${savedChainOptions.length === 0}>
                   ${savedChainOptions.map((opt) => html`
-                    <option value=${opt.value}>${opt.label}</option>
+                    <option value=${opt.value} .selected=${identity.selectValue === opt.value}>${opt.label}</option>
                   `)}
                 </optgroup>
                 <optgroup label="Built-in Presets">
                   ${PRESET_OPTIONS.map((pr) => html`
-                    <option value=${pr.id}>${pr.label}</option>
+                    <option value=${pr.id} .selected=${identity.selectValue === pr.id}>${pr.label}</option>
                   `)}
                 </optgroup>
               </select>

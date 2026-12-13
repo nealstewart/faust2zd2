@@ -259,6 +259,8 @@ export function createBenchActions({ bench, audio }, deps = {}) {
     async loadLocalAudio(file) {
       if (!file) return;
       if (sample.playing.peek()) pauseSampleFlow();
+      if (synth.playing.peek()) stopSynth();
+      if (drums.playing.peek()) stopDrums();
       try {
         const duration = await audio.decodeLocalFile(file);
         sample.setState({

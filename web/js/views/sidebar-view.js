@@ -4,6 +4,7 @@
 
 import { html } from '../../vendor/lit-html/lit-html.js';
 import { repeat } from '../../vendor/lit-html/directives/repeat.js';
+import { formatDsploadShort } from '../core/dsp-params.js';
 import { syncValue } from './paint-directive.js';
 import { watch } from './signal-directives.js';
 
@@ -30,7 +31,7 @@ export const sidebarView = ({ stores, actions }) => {
       <aside id="sidebar" class="sidebar${sidebarOpen ? ' open' : ''}">
         <div class="sidebar-head">
           <div class="sidebar-head-row">
-            <h2>ZD2 Effects (<span id="effectCount">${filteredEffects.length}</span>)</h2>
+            <h2>Effects Library (<span id="effectCount">${filteredEffects.length}</span>)</h2>
             <button
               id="closeSidebarBtn"
               type="button"
@@ -95,7 +96,7 @@ export const sidebarView = ({ stores, actions }) => {
                     <div class="effect-sub">
                       <span>${fx.zd2 || `${fx.filename}.ZD2`}</span>
                       <span>${fx.params.length}p</span>
-                      <span>${(fx.wasmBytes / 1024).toFixed(1)}KB</span>
+                      <span>${formatDsploadShort(fx.dspload)}</span>
                     </div>
                     <div class="effect-desc mobile-only">${fx.description}</div>
                   </div>

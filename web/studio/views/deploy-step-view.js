@@ -8,14 +8,55 @@ import { setInnerHtml } from '../../js/views/paint-directive.js';
 import { watch } from '../../js/views/signal-directives.js';
 
 export const deployStepView = ({ stores, actions }) => {
-  const { nav, build, pedal } = stores;
+  const { nav, build, pedal, project } = stores;
 
   return html`
     <section
       id="step-deploy"
       class=${watch(() => `step-view${nav.activeStep.value === 'deploy' ? ' active' : ''}`)}
     >
-      <div class="step-split-deploy">
+      ${watch(() => {
+        if (!pedal.serverlessMode.value) return null;
+        const rawSlug =
+          project.slug.value ||
+          (project.name.value.trim() || 'custom_fx').toLowerCase().replace(/[^a-z0-9_-]+/g, '') ||
+          'custom_fx';
+        return html`
+          <div class="step-centered" style="margin-bottom:14px;">
+            <div class="studio-card">
+              <div class="card-head">
+                <h2>Export for Hardware Build (Serverless Mode)</h2>
+                <span class="status-pill ok">Browser WASM</span>
+              </div>
+              <p class="muted" style="font-size:12.5px;line-height:1.55;margin:6px 0 12px;">
+                Browser Studio compiles and auditions Faust in WebAssembly, but final TI TMS320C674x
+                <code>.ZD2</code> binary compilation requires the native TI C6000 compiler locally.
+                Download your effect files and build/install with <code>zoom-faust-fx</code>:
+              </p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button
+                  id="exportDspBtn"
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  @click=${() => actions.downloadDspFile()}
+                >⬇ Download ${rawSlug}.dsp</button>
+                <button
+                  id="exportIconsBtn"
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  @click=${() => actions.downloadIconPngs()}
+                >⬇ Download Icon PNGs (72×97 &amp; 102×128)</button>
+              </div>
+              <pre class="mono" style="background:#0b0e14;color:#d6e4f0;padding:10px 12px;border-radius:6px;font-size:12px;overflow-x:auto;margin:0;">mkdir -p effects/${rawSlug} &amp;&amp; mv ${rawSlug}.dsp icon_*.png effects/${rawSlug}/
+zoom-faust-fx build ${rawSlug}
+zoom-faust-fx check ${rawSlug}
+zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
+            </div>
+          </div>
+        `;
+      })}
+
+      <div class=${watch(() => `step-split-deploy${pedal.serverlessMode.value ? ' hidden' : ''}`)}>
         ${watch(() => {
           const gateCls = build.gateCls.value;
           const gateText = build.gateText.value;

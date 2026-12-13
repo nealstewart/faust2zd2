@@ -14,7 +14,14 @@ import {
   createBenchStores,
 } from '../../js/stores/bench-stores.js';
 import { WebMidiRelayClient } from '../../webmidi.js';
-import { ICON_SIZE } from '../core/icon-bitmap.js';
+import { ICON_HEIGHT, ICON_WIDTH } from '../core/icon-bitmap.js';
+import {
+  buildAgentAuthoringPrompt,
+  compileBrowserFaust,
+  downloadIconPng,
+  downloadTextFile,
+  runBrowserDspTests,
+} from '../core/serverless-faust.js';
 import { STUDIO_STEPS, createStudioNavStore } from './nav-store.js';
 import { DEFAULT_DSP, DRAFT_STORAGE_KEY, createProjectStore } from './project-store.js';
 import { createPreviewStore } from './preview-store.js';
@@ -185,7 +192,11 @@ export function bindStudioEffects(stores, audio, storage = null) {
           const cur = paramVals[p.name];
           const old = oldVals[p.name];
           if (cur !== undefined && cur !== old) {
-            audio.postSlotParam('studio-draft', p.slot, paramToCoeff(p, cur));
+            if (p.address && typeof audio.setExternalParam === 'function') {
+              audio.setExternalParam(p.address, cur);
+            } else {
+              audio.postSlotParam('studio-draft', p.slot, paramToCoeff(p, cur));
+            }
           }
         }
       }
@@ -219,6 +230,38 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
   } = deps;
 
   const benchActions = createBenchActions({ bench: stores, audio }, deps);
+  let cachedPedalLib = '';
+  let staticEffectsBySlug = new Map();
+
+  async function hydrateServerlessCatalog() {
+    try {
+      const [fxResp, tplResp, zoomResp, audResp] = await Promise.all([
+        fetchFn('./dist/studio/effects.json').catch(() => null),
+        fetchFn('./dist/studio/templates.json').catch(() => null),
+        fetchFn('./dist/studio/pedal.lib').catch(() => null),
+        fetchFn('./dist/effects.json').catch(() => null),
+      ]);
+      if (fxResp && fxResp.ok) {
+        const data = await fxResp.json();
+        const list = data.effects || [];
+        staticEffectsBySlug = new Map(list.map((e) => [e.slug, e]));
+        project.setCatalogEffects(list);
+      }
+      if (tplResp && tplResp.ok) {
+        const data = await tplResp.json();
+        project.setCatalogTemplates(data.templates || []);
+      }
+      if (zoomResp && zoomResp.ok) {
+        cachedPedalLib = await zoomResp.text();
+      }
+      if (audResp && audResp.ok) {
+        const data = await audResp.json();
+        if (Array.isArray(data.samples)) {
+          stores.hydrateSamples(data.samples);
+        }
+      }
+    } catch {}
+  }
 
   async function refreshEffectsList() {
     try {
@@ -268,6 +311,35 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
     });
     try {
       await audio.ensureStarted();
+      if (pedal.serverlessMode.peek()) {
+        const res = await compileBrowserFaust(project.dspCode.peek(), audio.getAudioContext(), {
+          pedalLibCode: cachedPedalLib,
+          dspName: project.name.peek().trim() || 'studio_draft',
+        });
+        if (!res.ok) {
+          batch(() => {
+            project.setDiagnostic(res);
+            preview.finishCompileFail(
+              `Compile failed at [${res.stage || 'faust'}]. See diagnostic banner above.`
+            );
+          });
+          return;
+        }
+        preview.finishCompileSuccess({
+          params: res.params,
+          kernel_c: '',
+          asm_text: '',
+          state_bytes: 0,
+        });
+        audio.attachExternalInsertNode(res.node);
+        const curVals = preview.paramValues.peek();
+        for (const p of res.params) {
+          const val = curVals[p.name] ?? p.default;
+          if (p.address) audio.setExternalParam(p.address, val);
+        }
+        return;
+      }
+
       const resp = await fetchFn('/api/preview/wasm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -345,23 +417,33 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
 
       return (async () => {
         try {
-          const [capResp] = await Promise.all([
-            fetchFn('/api/capabilities'),
+          const capResp = await fetchFn('/api/capabilities');
+          if (!capResp.ok) throw new Error('No local studio API');
+          const caps = await capResp.json();
+          pedal.setCapabilities(caps);
+          await Promise.all([
             refreshEffectsList(),
             refreshTemplatesList(),
             refreshSamplesList(),
+            allocateNextFreeId({ fromDevice: false }),
           ]);
-          const caps = await capResp.json();
-          pedal.setCapabilities(caps);
-          await allocateNextFreeId({ fromDevice: false });
         } catch {
-          pedal.setServerOffline();
+          pedal.setServerlessMode();
+          await hydrateServerlessCatalog();
         }
       })();
     },
 
     async loadEffect(slug) {
       try {
+        if (pedal.serverlessMode.peek()) {
+          const item = staticEffectsBySlug.get(slug);
+          if (!item) throw new Error(`Effect '${slug}' not found in static catalog`);
+          const wasActive = preview.active.peek();
+          stores.applyLoadedEffect(item);
+          if (wasActive) await compilePreview();
+          return;
+        }
         const resp = await fetchFn(`/api/effects/${encodeURIComponent(slug)}`);
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'Failed to load effect');
@@ -382,6 +464,14 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
     },
 
     async saveProject(forcePromptSlug = false) {
+      if (pedal.serverlessMode.peek()) {
+        const slug =
+          project.slug.peek() ||
+          (project.name.peek().trim() || 'custom_fx').toLowerCase().replace(/[^a-z0-9_-]+/g, '') ||
+          'custom_fx';
+        downloadTextFile(`${slug}.dsp`, project.dspCode.peek(), 'text/plain;charset=utf-8');
+        return;
+      }
       let curSlug = project.slug.peek();
       if (!curSlug || forcePromptSlug) {
         const suggested = (project.name.peek().trim() || 'custom_fx')
@@ -452,12 +542,67 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
       if (hl) hl.scrollTop = ta.scrollTop;
     },
 
+    async copyAgentPrompt() {
+      const promptText = buildAgentAuthoringPrompt({
+        name: project.name.peek(),
+        filename: project.filename.peek(),
+        dspCode: project.dspCode.peek(),
+        diagnostic: project.diagnostic.peek(),
+      });
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(promptText);
+          nav.setCopyToast(true);
+          setTimeout(() => nav.setCopyToast(false), 1400);
+        } catch {}
+      }
+      return promptText;
+    },
+
+    downloadDspFile() {
+      const slug =
+        project.slug.peek() ||
+        (project.name.peek().trim() || 'custom_fx').toLowerCase().replace(/[^a-z0-9_-]+/g, '') ||
+        'custom_fx';
+      downloadTextFile(`${slug}.dsp`, project.dspCode.peek(), 'text/plain;charset=utf-8');
+    },
+
+    downloadIconPngs() {
+      const bmp = icon.bitmap.peek();
+      downloadIconPng(bmp, 'icon_72x97.png', 72, 97);
+      downloadIconPng(bmp, 'icon_102x128.png', 102, 128);
+    },
+
+    async importDspFile(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        project.updateField({ dspCode: text });
+      } catch (err) {
+        project.setDiagnostic({ stage: 'import', message: String(err?.message || err) });
+      }
+    },
+
     async runNativeTests() {
       batch(() => {
         project.clearDiagnostic();
         tests.startSuite();
       });
       try {
+        if (pedal.serverlessMode.peek()) {
+          const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+          const data = await runBrowserDspTests(project.dspCode.peek(), {
+            pedalLibCode: cachedPedalLib,
+            dspName: project.name.peek().trim() || 'studio_test',
+          });
+          if (!data.ok) {
+            tests.finishSuiteFail(data.error || 'Browser DSP test failed');
+          } else {
+            const elapsed = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+            tests.finishSuiteSuccess({ ...data, duration_ms: elapsed });
+          }
+          return;
+        }
         const resp = await fetchFn('/api/debug/test', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -490,20 +635,19 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
       const img = new Image();
       img.onload = () => {
         const tmp = document.createElement('canvas');
-        tmp.width = ICON_SIZE;
-        tmp.height = ICON_SIZE;
+        tmp.width = ICON_WIDTH;
+        tmp.height = ICON_HEIGHT;
         const tctx = tmp.getContext('2d');
-        tctx.fillStyle = '#000';
-        tctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
-        tctx.drawImage(img, 0, 0, ICON_SIZE, ICON_SIZE);
-        const data = tctx.getImageData(0, 0, ICON_SIZE, ICON_SIZE).data;
-        const bmp = Array.from({ length: ICON_SIZE }, () => Array(ICON_SIZE).fill(0));
-        for (let y = 0; y < ICON_SIZE; y++) {
-          for (let x = 0; x < ICON_SIZE; x++) {
-            const idx = (y * ICON_SIZE + x) * 4;
+        tctx.fillStyle = '#fff';
+        tctx.fillRect(0, 0, ICON_WIDTH, ICON_HEIGHT);
+        tctx.drawImage(img, 0, 0, ICON_WIDTH, ICON_HEIGHT);
+        const data = tctx.getImageData(0, 0, ICON_WIDTH, ICON_HEIGHT).data;
+        const bmp = Array.from({ length: ICON_HEIGHT }, () => Array(ICON_WIDTH).fill(0));
+        for (let y = 0; y < ICON_HEIGHT; y++) {
+          for (let x = 0; x < ICON_WIDTH; x++) {
+            const idx = (y * ICON_WIDTH + x) * 4;
             const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-            const alpha = data[idx + 3] / 255;
-            bmp[y][x] = lum * alpha >= 110 ? 1 : 0;
+            bmp[y][x] = lum < 140 ? 1 : 0;
           }
         }
         icon.importBitmap(bmp);

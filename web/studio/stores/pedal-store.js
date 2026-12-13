@@ -15,6 +15,7 @@ const EMPTY_CHECKLIST = Object.freeze({
 
 export function createPedalStore(buildStore, initial = {}) {
   const capabilities = signal(initial.capabilities ?? { text: 'Checking server…', cls: '' });
+  const serverlessMode = signal(Boolean(initial.serverlessMode ?? false));
   const midiPortBadge = signal(initial.midiPortBadge ?? { text: 'Scanning…', cls: '' });
   const connected = signal(Boolean(initial.connected ?? false));
   const autosaveOffConfirmed = signal(Boolean(initial.autosave_off_confirmed ?? false));
@@ -82,6 +83,7 @@ export function createPedalStore(buildStore, initial = {}) {
 
   return {
     capabilities: readonly(capabilities),
+    serverlessMode: readonly(serverlessMode),
     midiPortBadge: readonly(midiPortBadge),
     connected: readonly(connected),
     autosaveOffConfirmed: readonly(autosaveOffConfirmed),
@@ -116,14 +118,26 @@ export function createPedalStore(buildStore, initial = {}) {
       }
 
       batch(() => {
+        serverlessMode.value = false;
         if (caps.pedal) patchState(caps.pedal);
         capabilities.value = { text: parts.join(' · '), cls: capCls };
         midiPortBadge.value = { text: midiText, cls: midiCls };
       });
     },
 
+    setServerlessMode() {
+      batch(() => {
+        serverlessMode.value = true;
+        capabilities.value = { text: 'Browser WASM (Serverless)', cls: 'ok' };
+        midiPortBadge.value = { text: 'Local CLI required for .ZD2', cls: '' };
+      });
+    },
+
     setServerOffline() {
-      capabilities.value = { text: 'Server Offline — run `pixi run studio`', cls: 'fail' };
+      batch(() => {
+        serverlessMode.value = true;
+        capabilities.value = { text: 'Browser WASM (Serverless)', cls: 'ok' };
+      });
     },
 
     patchState,

@@ -9,18 +9,20 @@ import { clamp } from '../../js/core/fp.js';
 import { syncValue } from '../../js/views/paint-directive.js';
 import { paintSignal, watch } from '../../js/views/signal-directives.js';
 import {
-  ICON_SIZE,
+  ICON_HEIGHT,
+  ICON_SCALE,
+  ICON_WIDTH,
   drawIconEditorCanvas,
-  drawIconPreviewCanvas,
+  drawStompboxTilePreview,
 } from '../core/icon-bitmap.js';
-import { ICON_TOOLS } from '../stores/icon-store.js';
+import { ICON_STAMPS, ICON_TOOLS } from '../stores/icon-store.js';
 
 const iconDragMap = new WeakMap();
 
 function getIconDrag(el) {
   let bag = iconDragMap.get(el);
   if (!bag) {
-    bag = { drawing: false, start: null };
+    bag = { drawing: false, start: null, prev: null, paintVal: 1 };
     iconDragMap.set(el, bag);
   }
   return bag;
@@ -29,8 +31,8 @@ function getIconDrag(el) {
 function canvasCoords(canvas, evt) {
   const rect = canvas.getBoundingClientRect();
   return {
-    x: clamp(0, ICON_SIZE - 1, Math.floor(((evt.clientX - rect.left) / Math.max(1, rect.width)) * ICON_SIZE)),
-    y: clamp(0, ICON_SIZE - 1, Math.floor(((evt.clientY - rect.top) / Math.max(1, rect.height)) * ICON_SIZE)),
+    x: clamp(0, ICON_WIDTH - 1, Math.floor(((evt.clientX - rect.left) / Math.max(1, rect.width)) * ICON_WIDTH)),
+    y: clamp(0, ICON_HEIGHT - 1, Math.floor(((evt.clientY - rect.top) / Math.max(1, rect.height)) * ICON_HEIGHT)),
   };
 }
 
@@ -41,7 +43,10 @@ export const packageStepView = ({ stores, actions }) => {
     e.preventDefault();
     const canvas = e.currentTarget;
     const pt = canvasCoords(canvas, e);
-    const curTool = icon.tool.peek();
+    icon.setHoverCell(pt);
+    const isRightClick = e.button === 2;
+    const curTool = isRightClick ? 'erase' : icon.tool.peek();
+
     if (curTool === 'fill') {
       icon.floodFill(pt.x, pt.y);
       return;
@@ -50,13 +55,16 @@ export const packageStepView = ({ stores, actions }) => {
     const bag = getIconDrag(canvas);
     bag.drawing = true;
     bag.start = pt;
+    bag.prev = pt;
+    bag.paintVal = curTool === 'erase' ? 0 : 1;
+    bag.activeTool = curTool;
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {}
 
     icon.pushUndo();
     if (curTool === 'draw' || curTool === 'erase') {
-      icon.drawPixel(pt.x, pt.y, curTool === 'draw' ? 1 : 0);
+      icon.drawPixel(pt.x, pt.y, bag.paintVal);
     } else {
       icon.previewShape(pt, pt);
     }
@@ -64,12 +72,14 @@ export const packageStepView = ({ stores, actions }) => {
 
   const onCanvasPointerMove = (e) => {
     const canvas = e.currentTarget;
+    const pt = canvasCoords(canvas, e);
+    icon.setHoverCell(pt);
     const bag = getIconDrag(canvas);
     if (!bag.drawing) return;
-    const pt = canvasCoords(canvas, e);
-    const curTool = icon.tool.peek();
+    const curTool = bag.activeTool || icon.tool.peek();
     if (curTool === 'draw' || curTool === 'erase') {
-      icon.drawPixel(pt.x, pt.y, curTool === 'draw' ? 1 : 0);
+      icon.drawStroke(bag.prev || pt, pt, bag.paintVal);
+      bag.prev = pt;
     } else if (bag.start) {
       icon.previewShape(bag.start, pt);
     }
@@ -79,12 +89,13 @@ export const packageStepView = ({ stores, actions }) => {
     const canvas = e.currentTarget;
     const bag = getIconDrag(canvas);
     if (!bag.drawing) return;
-    const curTool = icon.tool.peek();
+    const curTool = bag.activeTool || icon.tool.peek();
     if (bag.start && curTool !== 'draw' && curTool !== 'erase') {
       icon.commitShape(bag.start, canvasCoords(canvas, e));
     }
     bag.drawing = false;
     bag.start = null;
+    bag.prev = null;
   };
 
   return html`
@@ -176,97 +187,187 @@ export const packageStepView = ({ stores, actions }) => {
 
           <div class="studio-card">
             <div class="card-head">
-              <h2>1-Bit Pedal OLED Icon (32×32)</h2>
-              <div class="oled-preview-wrap" title="Actual 1:1 Pedal OLED Size (32×32)">
-                <span class="muted" style="font-size:10px;">1:1 OLED</span>
-                <canvas
-                  id="iconPreviewCanvas"
-                  width="32"
-                  height="32"
-                  class="icon-oled-preview"
-                  ${paintSignal(drawIconPreviewCanvas, () => ({
-                    bitmap: icon.activeBitmap.value,
-                  }))}
-                ></canvas>
-              </div>
+              <h2>1-Bit Pedal LCD Icon (48×32)</h2>
+              <span class="muted mono" style="font-size:11px;">
+                ${watch(() => {
+                  const h = icon.hoverCell.value;
+                  return h ? `(${h.x}, ${h.y}) · Right-click to erase` : 'Left-drag draw · Right-drag erase';
+                })}
+              </span>
             </div>
 
-            <div class="icon-editor-wrap">
+            <div class="icon-studio-grid">
+              <!-- Left Rail: Grouped Tools, Waves & Starter Stamps -->
               ${watch(() => {
                 const curTool = icon.tool.value;
-                const canUndo = icon.canUndo.value;
-                const canRedo = icon.canRedo.value;
+                const drawTools = ICON_TOOLS.filter((t) => t.group === 'draw');
+                const waveTools = ICON_TOOLS.filter((t) => t.group === 'wave');
                 return html`
-                  <div class="card-actions icon-tools">
-                    ${ICON_TOOLS.map((t) => html`
-                      <button
-                        id=${t.btnId}
-                        type="button"
-                        class="btn btn-ghost btn-sm${curTool === t.id ? ' active' : ''}"
-                        data-tool=${t.id}
-                        @click=${() => icon.setTool(t.id)}
-                      >${t.label}</button>
-                    `)}
-                    <button
-                      id="iconUndoBtn"
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      title="Undo"
-                      ?disabled=${!canUndo}
-                      @click=${() => icon.undo()}
-                    >↩</button>
-                    <button
-                      id="iconRedoBtn"
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      title="Redo"
-                      ?disabled=${!canRedo}
-                      @click=${() => icon.redo()}
-                    >↪</button>
-                    <button
-                      id="iconInvertBtn"
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      @click=${() => icon.invert()}
-                    >Inv</button>
-                    <button
-                      id="iconClearBtn"
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      @click=${() => icon.clear()}
-                    >Clr</button>
-                    <label class="btn btn-ghost btn-sm file-upload-btn" title="Import PNG as 1-bit icon">
-                      PNG
-                      <input
-                        id="iconImportInput"
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        @change=${(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) actions.importIconPng(file);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
+                  <div class="icon-tool-rail">
+                    <div class="icon-rail-label">Tools</div>
+                    <div class="icon-tool-grid">
+                      ${drawTools.map((t) => html`
+                        <button
+                          id=${t.btnId}
+                          type="button"
+                          class="btn btn-ghost btn-sm${curTool === t.id ? ' active' : ''}"
+                          data-tool=${t.id}
+                          @click=${() => icon.setTool(t.id)}
+                        >${t.label}</button>
+                      `)}
+                    </div>
+
+                    <div class="icon-rail-label">Waves</div>
+                    <div class="icon-tool-grid">
+                      ${waveTools.map((t) => html`
+                        <button
+                          id=${t.btnId}
+                          type="button"
+                          class="btn btn-ghost btn-sm${curTool === t.id ? ' active' : ''}"
+                          data-tool=${t.id}
+                          @click=${() => icon.setTool(t.id)}
+                        >${t.label}</button>
+                      `)}
+                    </div>
+
+                    <div class="icon-rail-label">Stamps</div>
+                    <div class="icon-stamp-grid">
+                      ${ICON_STAMPS.map((st) => html`
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-sm"
+                          title="Load ${st.label} starter icon"
+                          @click=${() => icon.applyStamp(st.id)}
+                        >${st.label}</button>
+                      `)}
+                    </div>
                   </div>
                 `;
               })}
 
-              <canvas
-                id="iconCanvas"
-                width="320"
-                height="320"
-                class="icon-canvas"
-                ${paintSignal(drawIconEditorCanvas, () => ({
-                  bitmap: icon.activeBitmap.value,
-                }))}
-                @pointerdown=${onCanvasPointerDown}
-                @pointermove=${onCanvasPointerMove}
-                @pointerup=${onCanvasPointerEnd}
-                @pointercancel=${onCanvasPointerEnd}
-                @lostpointercapture=${onCanvasPointerEnd}
-              ></canvas>
+              <!-- Center: 48x32 Pixel Canvas -->
+              <div class="icon-canvas-col">
+                <canvas
+                  id="iconCanvas"
+                  width=${String(ICON_WIDTH * ICON_SCALE)}
+                  height=${String(ICON_HEIGHT * ICON_SCALE)}
+                  class="icon-canvas"
+                  ${paintSignal(drawIconEditorCanvas, () => ({
+                    bitmap: icon.activeBitmap.value,
+                    hover: icon.hoverCell.value,
+                    mirrorX: icon.mirrorX.value,
+                  }))}
+                  @contextmenu=${(e) => e.preventDefault()}
+                  @pointerdown=${onCanvasPointerDown}
+                  @pointermove=${onCanvasPointerMove}
+                  @pointerup=${onCanvasPointerEnd}
+                  @pointercancel=${onCanvasPointerEnd}
+                  @pointerleave=${() => icon.setHoverCell(null)}
+                  @lostpointercapture=${onCanvasPointerEnd}
+                ></canvas>
+              </div>
+
+              <!-- Right Rail: Live 72x97 Zoom LCD Tile Preview, Transforms & PNG I/O -->
+              <div class="icon-preview-rail">
+                <div class="icon-rail-label">Zoom LCD Preview (72×97)</div>
+                <div class="icon-stompbox-wrap" title="Live 1:1 Zoom MS Plus browser tile preview">
+                  <canvas
+                    id="iconPreviewCanvas"
+                    width="72"
+                    height="97"
+                    class="icon-stompbox-canvas"
+                    ${paintSignal(drawStompboxTilePreview, () => ({
+                      bitmap: icon.activeBitmap.value,
+                      label: project.name.value || 'EFFECT',
+                    }))}
+                  ></canvas>
+                </div>
+
+                ${watch(() => {
+                  const canUndo = icon.canUndo.value;
+                  const canRedo = icon.canRedo.value;
+                  const mirrorOn = icon.mirrorX.value;
+                  return html`
+                    <div class="icon-rail-label">Transform</div>
+                    <div class="icon-tool-grid">
+                      <button
+                        id="iconMirrorBtn"
+                        type="button"
+                        class="btn btn-ghost btn-sm${mirrorOn ? ' active' : ''}"
+                        title="Mirror horizontal strokes across center"
+                        @click=${() => icon.toggleMirrorX()}
+                      >⇄ Mirror</button>
+                      <button
+                        id="iconFlipBtn"
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        title="Flip artwork horizontally"
+                        @click=${() => icon.flipH()}
+                      >↔ Flip</button>
+                      <button
+                        id="iconUndoBtn"
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        title="Undo"
+                        ?disabled=${!canUndo}
+                        @click=${() => icon.undo()}
+                      >↩ Undo</button>
+                      <button
+                        id="iconRedoBtn"
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        title="Redo"
+                        ?disabled=${!canRedo}
+                        @click=${() => icon.redo()}
+                      >↪ Redo</button>
+                      <button
+                        id="iconInvertBtn"
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        @click=${() => icon.invert()}
+                      >◐ Invert</button>
+                      <button
+                        id="iconClearBtn"
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        @click=${() => icon.clear()}
+                      >✕ Clear</button>
+                    </div>
+
+                    <div class="icon-nudge-pad" title="Nudge artwork 1px">
+                      <button type="button" class="btn btn-ghost btn-sm" @click=${() => icon.nudge(-1, 0)}>←</button>
+                      <button type="button" class="btn btn-ghost btn-sm" @click=${() => icon.nudge(0, -1)}>↑</button>
+                      <button type="button" class="btn btn-ghost btn-sm" @click=${() => icon.nudge(0, 1)}>↓</button>
+                      <button type="button" class="btn btn-ghost btn-sm" @click=${() => icon.nudge(1, 0)}>→</button>
+                    </div>
+
+                    <div class="icon-rail-label">Image I/O</div>
+                    <div class="icon-tool-grid">
+                      <label class="btn btn-ghost btn-sm file-upload-btn" title="Import PNG as 1-bit icon">
+                        📂 Import
+                        <input
+                          id="iconImportInput"
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          @change=${(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) actions.importIconPng(file);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <button
+                        id="iconExportPngBtn"
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        title="Download 72x97 and 102x128 PNG icons"
+                        @click=${() => actions.downloadIconPngs()}
+                      >⬇ PNG</button>
+                    </div>
+                  `;
+                })}
+              </div>
             </div>
           </div>
         </div>

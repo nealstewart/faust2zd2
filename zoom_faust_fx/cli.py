@@ -1,39 +1,247 @@
-"""Thin CLI entrypoint for zoom-faust-fx."""
+"""Unified 4-pillar CLI entrypoint for zoom-faust-fx.
+
+Command tree:
+  zoom-faust-fx build {zd2, wasm}
+  zoom-faust-fx check {zd2, fresh, benchmark, calibrate, aliasing}
+  zoom-faust-fx web   {serve, studio}
+  zoom-faust-fx pedal {ports, connect, backup, selftest, install}
+
+Shorthands & backwards-compatible root aliases:
+  build <target>  -> build zd2 <target>
+  check <target>  -> check zd2 <target>
+  benchmark       -> check benchmark
+  calibrate       -> check calibrate
+  aliasing        -> check aliasing
+  install         -> pedal install
+  studio          -> web studio
+"""
 
 from __future__ import annotations
 
 import argparse
 import importlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Sequence
 
-from . import __version__, benchmark, builder, find_stomphacks_dir, input_loader, safety
+from . import __version__, find_stomphacks_dir
+from .source_hash import compute_source_hash
+from .target_resolver import (
+    default_effects_dir,
+    list_faust_effect_dirs,
+    normalize_effect_slug,
+    repo_root,
+    resolve_benchmark_targets,
+    resolve_build_targets,
+    resolve_zd2_targets,
+)
 
+# Backwards-compatible symbol used by existing tests
+_normalize_effect_slug = normalize_effect_slug
 
-def _normalize_effect_slug(raw: str) -> str:
-    """Accept bare slugs (`rotgnaw`) or paths (`effects/rotgnaw`, `effects/rotgnaw/rotgnaw.dsp`)."""
-    p = Path(raw)
-    if p.suffix == ".dsp":
-        return p.stem
-    if "/" in raw or "\\" in raw or p.is_dir():
-        return p.name
-    return raw
+_BUILD_SUBCOMMANDS = frozenset({"zd2", "wasm"})
+_CHECK_SUBCOMMANDS = frozenset({"zd2", "fresh", "benchmark", "calibrate", "aliasing"})
 
 
 def _load_tool_module(module_name: str):
-    """Import a repository tool module from `tools/<module_name>.py`."""
-    repo_root = Path(__file__).resolve().parent.parent
-    if str(repo_root) not in sys.path:
-        sys.path.insert(0, str(repo_root))
+    """Import a repository tool module from ``tools/<module_name>.py``."""
+    root = repo_root()
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
     return importlib.import_module(f"tools.{module_name}")
 
 
+def _normalize_argv(argv: Sequence[str]) -> list[str]:
+    """Rewrite ergonomic shorthands (`build <target>`, `check <target>`) into canonical form."""
+    tokens = list(argv)
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok in ("-h", "--help", "--version"):
+            return tokens
+        if tok == "--stomphacks-dir":
+            i += 2
+            continue
+        if tok.startswith("--stomphacks-dir="):
+            i += 1
+            continue
+        if tok.startswith("-"):
+            i += 1
+            continue
+        break
+
+    if i >= len(tokens):
+        return tokens
+
+    cmd = tokens[i]
+    next_tok = tokens[i + 1] if i + 1 < len(tokens) else None
+    if cmd == "build" and next_tok is not None and next_tok not in _BUILD_SUBCOMMANDS and next_tok not in ("-h", "--help"):
+        return tokens[: i + 1] + ["zd2"] + tokens[i + 1 :]
+    if cmd == "check" and next_tok is not None and next_tok not in _CHECK_SUBCOMMANDS and next_tok not in ("-h", "--help"):
+        return tokens[: i + 1] + ["zd2"] + tokens[i + 1 :]
+    return tokens
+
+
+# ---- Shared Subparser Builders (for canonical subtrees + root aliases) ----
+
+
+def _configure_build_zd2_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "targets",
+        nargs="*",
+        help="Effect slug(s), directory(ies), or .dsp file(s) (e.g. rotgnaw, effects/rotgnaw)",
+    )
+    p.add_argument("--all", action="store_true", help="Build all Faust effects in effects/")
+    p.add_argument("--out", type=Path, default=None, help="Override output directory (single target)")
+    p.add_argument("--manifest", type=Path, default=None, help="Override or supply manifest.json (single target)")
+    p.add_argument("--icon", type=Path, default=None, help="Optional PNG/ZIC icon override (single target)")
+    p.add_argument("--no-strip", action="store_true", help="Preserve DWARF/symtab in ELF blob")
+    p.add_argument("--no-benchmark", action="store_true", help="Skip C674x VLIW benchmark step")
+    p.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
+    p.set_defaults(handler=_handle_build_zd2)
+
+
+def _configure_build_wasm_parser(p: argparse.ArgumentParser) -> None:
+    p.set_defaults(handler=_handle_build_wasm)
+
+
+def _configure_check_zd2_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "targets",
+        nargs="*",
+        help="Effect slug(s), directory(ies), or .ZD2 file(s)",
+    )
+    p.add_argument("--all", action="store_true", help="Check all built .ZD2 files in effects/*/build/")
+    p.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
+    p.set_defaults(handler=_handle_check_zd2)
+
+
+def _configure_check_fresh_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "targets",
+        nargs="*",
+        help="Optional effect slug(s) or path(s) (default: all Faust effects)",
+    )
+    p.add_argument(
+        "--stamp",
+        action="store_true",
+        help="Re-stamp source_sha256 in gen/manifest.json for the given target(s) without rebuilding",
+    )
+    p.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
+    p.set_defaults(handler=_handle_check_fresh)
+
+
+def _configure_benchmark_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "targets",
+        nargs="*",
+        help="Effect slug(s), .dsp, .audio.dis, effect dir(s), or effects/ dir (default: all effects)",
+    )
+    p.add_argument("--all", action="store_true", help="Benchmark all effects in effects/")
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with code 1 if any effect reports a non-OK gain-staging status",
+    )
+    p.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
+    p.set_defaults(handler=_handle_check_benchmark)
+
+
+def _configure_calibrate_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--guitar", action="store_true", help="Run electric guitar calibration profile")
+    p.add_argument(
+        "--electronic",
+        "--808",
+        dest="electronic",
+        action="store_true",
+        help="Run 808+909+303 electronic calibration profile",
+    )
+    p.add_argument("--all", action="store_true", help="Analyze every effect with a generated C kernel")
+    p.add_argument("--no-aliasing", action="store_true", help="Skip built-in single-tone FFT aliasing checks")
+    p.add_argument(
+        "--matrix",
+        action="store_true",
+        help="Run isolated 1D knob sweeps and 2D pairwise interaction grids",
+    )
+    p.add_argument(
+        "effects",
+        nargs="*",
+        help="Effect slugs or paths (defaults to representative effects for the selected profile)",
+    )
+    p.set_defaults(handler=_handle_check_calibrate)
+
+
+def _configure_aliasing_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument("slugs", nargs="*", help="Effect slugs or paths (default: all Faust effects)")
+    p.add_argument("--heavy", action="store_true", help="Also run with primary drive knob at 85%%")
+    p.add_argument(
+        "--intentional",
+        action="store_true",
+        help="Treat all tested effects as intentional-aliasing (overrides .dsp declaration)",
+    )
+    p.add_argument(
+        "--threshold",
+        type=float,
+        default=-40.0,
+        help="Max mean alias/sig dB for clean effects (default: -40)",
+    )
+    p.add_argument(
+        "--min-intentional-alias",
+        type=float,
+        default=-40.0,
+        help="Min mean alias/sig dB required for intentional-aliasing effects (default: -40)",
+    )
+    p.add_argument(
+        "--max-sr-drift",
+        type=float,
+        default=-20.0,
+        help="Max 1x-vs-2x SR drift in dB (default: -20)",
+    )
+    p.add_argument("--no-sr-drift", action="store_true", help="Report SR_DRIFT without failing exit status")
+    p.set_defaults(handler=_handle_check_aliasing)
+
+
+def _configure_web_serve_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    p.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
+    p.add_argument("--rebuild", action="store_true", help="Rebuild all WASM modules before serving")
+    p.add_argument("--open", action="store_true", help="Open the Auditioner in the default browser")
+    p.set_defaults(handler=_handle_web_serve)
+
+
+def _configure_web_studio_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    p.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
+    p.add_argument("--open", action="store_true", help="Open Studio in the default browser")
+    p.set_defaults(handler=_handle_web_studio)
+
+
+def _configure_pedal_install_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument("target", help="Effect slug, directory, or path to .ZD2 file")
+    p.add_argument("--dry-run", action="store_true", help="Run pre-flight checks without touching pedal")
+    p.add_argument("--free-margin-kb", type=int, default=None, help="Override free space margin (KB)")
+    p.set_defaults(handler=_handle_pedal_install)
+
+
 def _build_parser() -> argparse.ArgumentParser:
+    epilog = (
+        "Shorthands & root aliases:\n"
+        "  zoom-faust-fx build <target>     -> zoom-faust-fx build zd2 <target>\n"
+        "  zoom-faust-fx check <target>     -> zoom-faust-fx check zd2 <target>\n"
+        "  zoom-faust-fx benchmark ...      -> zoom-faust-fx check benchmark ...\n"
+        "  zoom-faust-fx calibrate ...      -> zoom-faust-fx check calibrate ...\n"
+        "  zoom-faust-fx aliasing ...       -> zoom-faust-fx check aliasing ...\n"
+        "  zoom-faust-fx install ...        -> zoom-faust-fx pedal install ...\n"
+        "  zoom-faust-fx studio ...         -> zoom-faust-fx web studio ...\n"
+    )
     ap = argparse.ArgumentParser(
         prog="zoom-faust-fx",
-        description="Compile Faust DSP or C effects into Zoom MS Plus .ZD2/.ZIC modules.",
+        description="Compile, verify, audit, audition, and install Faust DSP effects for Zoom MS Plus pedals.",
+        epilog=epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     ap.add_argument(
@@ -45,100 +253,126 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub = ap.add_subparsers(dest="command", required=True)
 
-    # build
-    p_build = sub.add_parser("build", help="Build a .dsp file or effect directory into .ZD2/.ZIC")
-    p_build.add_argument("target", type=Path, help="Path to .dsp file or effect directory")
-    p_build.add_argument("--out", type=Path, default=None, help="Override output directory")
-    p_build.add_argument("--manifest", type=Path, default=None, help="Override or supply manifest.json")
-    p_build.add_argument("--icon", type=Path, default=None, help="Optional PNG/ZIC icon override")
-    p_build.add_argument("--no-strip", action="store_true", help="Preserve DWARF/symtab in ELF blob")
-    p_build.add_argument("--no-benchmark", action="store_true", help="Skip C674x VLIW benchmark step")
-    p_build.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
+    # ---- 1. build subtree ----
+    p_build = sub.add_parser(
+        "build",
+        help="Produce artifacts: zd2 (default shorthand: build <target>) or wasm",
+    )
+    build_sub = p_build.add_subparsers(dest="build_command", required=True)
+    _configure_build_zd2_parser(
+        build_sub.add_parser("zd2", help="Compile .dsp / effect dir(s) into gen/, .ZD2, .ZIC, and REPORT.md")
+    )
+    _configure_build_wasm_parser(
+        build_sub.add_parser("wasm", help="Compile committed gen/*.c kernels into web/dist/ WASM catalog")
+    )
 
-    # check
-    p_check = sub.add_parser("check", help="Run offline round-trip, envelope, catalog, and REPORT.md checks")
-    p_check.add_argument("zd2", type=Path, help="Path to .ZD2 file")
-    p_check.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
+    # ---- 2. check subtree ----
+    p_check = sub.add_parser(
+        "check",
+        help="Verify & audit: zd2 (default shorthand: check <target>), fresh, benchmark, calibrate, aliasing",
+    )
+    check_sub = p_check.add_subparsers(dest="check_command", required=True)
+    _configure_check_zd2_parser(
+        check_sub.add_parser("zd2", help="Run offline CRC32, round-trip, envelope, catalog, ZIC, and REPORT.md checks")
+    )
+    _configure_check_fresh_parser(
+        check_sub.add_parser("fresh", help="Verify committed gen/*.c kernels match .dsp + pedal.lib (or --stamp)")
+    )
+    _configure_benchmark_parser(
+        check_sub.add_parser("benchmark", help="Run C674x VLIW cycle, memory-hierarchy & gain-staging benchmark")
+    )
+    _configure_calibrate_parser(
+        check_sub.add_parser("calibrate", help="Run native C-kernel signal calibration (Guitar / 808+909+303)")
+    )
+    _configure_aliasing_parser(
+        check_sub.add_parser("aliasing", help="Run 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks")
+    )
 
-    # benchmark
-    p_bench = sub.add_parser("benchmark", help="Run C674x VLIW & host benchmark on .dsp, .dis, or dir")
-    p_bench.add_argument("target", type=Path, help="Path to .dsp, .audio.dis, effect dir, or effects/ dir")
-    p_bench.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
+    # ---- 3. web subtree ----
+    p_web = sub.add_parser("web", help="Launch browser surfaces: serve (Auditioner) or studio (IDE)")
+    web_sub = p_web.add_subparsers(dest="web_command", required=True)
+    _configure_web_serve_parser(
+        web_sub.add_parser("serve", aliases=["audition"], help="Serve the WebAssembly Pedalboard Auditioner")
+    )
+    _configure_web_studio_parser(
+        web_sub.add_parser("studio", help="Launch the interactive Zoom Faust FX Studio web IDE & server")
+    )
 
-    # calibrate
-    p_cal = sub.add_parser("calibrate", help="Run native C-kernel signal calibration (Guitar / 808+909+303 profiles)")
-    p_cal.add_argument("--guitar", action="store_true", help="Run electric guitar calibration profile")
-    p_cal.add_argument(
-        "--electronic",
-        "--808",
-        dest="electronic",
+    # ---- 4. pedal subtree (wraps stomphacks/tools-pedal/) ----
+    p_pedal = sub.add_parser("pedal", help="Physical pedal operations via stomphacks (ports, connect, backup, selftest, install)")
+    pedal_sub = p_pedal.add_subparsers(dest="pedal_command", required=True)
+
+    p_ports = pedal_sub.add_parser("ports", help="List available USB-MIDI ports for Zoom pedals")
+    p_ports.add_argument(
+        "--probe",
         action="store_true",
-        help="Run 808+909+303 electronic calibration profile",
+        help="Open and immediately close pedal ports to test if another process holds them",
     )
-    p_cal.add_argument("--all", action="store_true", help="Analyze every effect with a generated C kernel")
-    p_cal.add_argument("--no-aliasing", action="store_true", help="Skip built-in single-tone FFT aliasing checks")
-    p_cal.add_argument(
-        "--matrix",
-        action="store_true",
-        help="Run isolated 1D knob sweeps and 2D pairwise interaction grids",
-    )
-    p_cal.add_argument(
-        "effects",
-        nargs="*",
-        help="Effect slugs or paths (defaults to representative effects for the selected profile)",
+    p_ports.set_defaults(handler=_handle_pedal_ports)
+
+    p_conn = pedal_sub.add_parser("connect", help="Run safe read-only MIDI handshake & session capture")
+    p_conn.add_argument("--out", type=Path, default=Path("session"), help="Session output directory (default: session)")
+    p_conn.set_defaults(handler=_handle_pedal_connect)
+
+    p_bak = pedal_sub.add_parser("backup", help="Back up all files and patches from a connected pedal")
+    p_bak.add_argument("--out", type=Path, default=Path("backup"), help="Backup output directory (default: backup)")
+    p_bak.add_argument("--selftest", action="store_true", help="Run backup script offline self-test")
+    p_bak.set_defaults(handler=_handle_pedal_backup)
+
+    p_st = pedal_sub.add_parser("selftest", help="Run stomphacks offline installer self-test")
+    p_st.set_defaults(handler=_handle_pedal_selftest)
+
+    _configure_pedal_install_parser(
+        pedal_sub.add_parser("install", help="Safely install a .ZD2 effect via stomphacks pedal_diy.py")
     )
 
-    # aliasing
-    p_alias = sub.add_parser("aliasing", help="Run 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks")
-    p_alias.add_argument("slugs", nargs="*", help="Effect slugs or paths (default: all Faust effects)")
-    p_alias.add_argument("--heavy", action="store_true", help="Also run with primary drive knob at 85%%")
-    p_alias.add_argument(
-        "--intentional",
-        action="store_true",
-        help="Treat all tested effects as intentional-aliasing (overrides .dsp declaration)",
+    # ---- Root aliases for backwards compatibility & ergonomics ----
+    _configure_benchmark_parser(
+        sub.add_parser("benchmark", help="Alias for `check benchmark`")
     )
-    p_alias.add_argument(
-        "--threshold",
-        type=float,
-        default=-40.0,
-        help="Max mean alias/sig dB for clean effects (default: -40)",
+    _configure_calibrate_parser(
+        sub.add_parser("calibrate", help="Alias for `check calibrate`")
     )
-    p_alias.add_argument(
-        "--min-intentional-alias",
-        type=float,
-        default=-40.0,
-        help="Min mean alias/sig dB required for intentional-aliasing effects (default: -40)",
+    _configure_aliasing_parser(
+        sub.add_parser("aliasing", help="Alias for `check aliasing`")
     )
-    p_alias.add_argument(
-        "--max-sr-drift",
-        type=float,
-        default=-20.0,
-        help="Max 1x-vs-2x SR drift in dB (default: -20)",
+    _configure_pedal_install_parser(
+        sub.add_parser("install", help="Alias for `pedal install`")
     )
-    p_alias.add_argument("--no-sr-drift", action="store_true", help="Report SR_DRIFT without failing exit status")
-
-    # install
-    p_inst = sub.add_parser("install", help="Safely install a .ZD2 effect via tools-pedal/pedal_diy.py")
-    p_inst.add_argument("zd2", type=Path, help="Path to .ZD2 file")
-    p_inst.add_argument("--dry-run", action="store_true", help="Run pre-flight checks without touching pedal")
-    p_inst.add_argument("--free-margin-kb", type=int, default=None, help="Override free space margin (KB)")
-
-    # studio
-    p_studio = sub.add_parser("studio", help="Launch the interactive Zoom Faust FX Studio web IDE & server")
-    p_studio.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
-    p_studio.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
-    p_studio.add_argument("--open", action="store_true", help="Open Studio in the default browser")
+    _configure_web_studio_parser(
+        sub.add_parser("studio", help="Alias for `web studio`")
+    )
 
     return ap
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = _build_parser()
-    args = ap.parse_args(argv)
+# ---- Command Handlers ----
 
-    if args.command == "build":
+
+def _handle_build_zd2(args: argparse.Namespace) -> int:
+    from . import builder, input_loader
+
+    if not args.targets and not args.all:
+        print("Error: specify at least one target or pass --all.", file=sys.stderr)
+        return 2
+    try:
+        targets = resolve_build_targets(args.targets, all_effects=args.all)
+    except FileNotFoundError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if len(targets) > 1 and (args.out or args.manifest or args.icon):
+        print("Error: --out, --manifest, and --icon can only be used with a single target.", file=sys.stderr)
+        return 2
+
+    payloads: list[dict] = []
+    all_passed = True
+
+    for target in targets:
+        if len(targets) > 1 and not args.json:
+            print(f"\n=== Building {target.name} ===")
         spec = input_loader.load(
-            args.target,
+            target,
             stomphacks_dir=args.stomphacks_dir,
             out_dir=args.out,
             manifest_path=args.manifest,
@@ -152,143 +386,362 @@ def main(argv: list[str] | None = None) -> int:
             if ev.result is not None:
                 result = ev.result
         if result is None:
-            return 1
-        if args.json:
-            print(json.dumps({
-                "zd2": str(result.zd2_path) if result.zd2_path else None,
-                "zic": str(result.zic_path) if result.zic_path else None,
-                "report": str(result.report_path) if result.report_path else None,
-                "manifest": str(result.manifest_path),
-                "build_dir": str(result.build_dir),
-                "report_passed": result.report_passed,
-                "report_summary": result.report_summary,
-                "dspload": result.dspload,
-                "gain_staging": result.gain_staging.to_dict() if result.gain_staging else None,
-            }, indent=2))
-        return 0 if result.report_passed else 1
+            all_passed = False
+            payloads.append({"target": str(target), "report_passed": False})
+            continue
 
-    if args.command == "check":
-        res = safety.check_zd2(args.zd2, stomphacks_dir=args.stomphacks_dir)
-        if args.json:
-            print(json.dumps({
-                "passed": res.passed,
-                "summary": res.summary,
-                "checks": res.checks,
-                "errors": res.errors,
-            }, indent=2))
-        else:
+        if not result.report_passed:
+            all_passed = False
+        payloads.append({
+            "zd2": str(result.zd2_path) if result.zd2_path else None,
+            "zic": str(result.zic_path) if result.zic_path else None,
+            "report": str(result.report_path) if result.report_path else None,
+            "manifest": str(result.manifest_path),
+            "build_dir": str(result.build_dir),
+            "report_passed": result.report_passed,
+            "report_summary": result.report_summary,
+            "dspload": result.dspload,
+            "gain_staging": result.gain_staging.to_dict() if result.gain_staging else None,
+        })
+
+    if args.json:
+        print(json.dumps(payloads[0] if len(payloads) == 1 else payloads, indent=2))
+    return 0 if all_passed else 1
+
+
+def _handle_build_wasm(args: argparse.Namespace) -> int:
+    script = repo_root() / "web" / "build_wasm.py"
+    env = os.environ.copy()
+    if args.stomphacks_dir is not None:
+        env["STOMPHACKS_DIR"] = str(args.stomphacks_dir.expanduser().resolve())
+    proc = subprocess.run([sys.executable, str(script)], env=env)
+    return proc.returncode
+
+
+def _handle_check_zd2(args: argparse.Namespace) -> int:
+    from . import safety
+
+    if not args.targets and not args.all:
+        print("Error: specify at least one target or pass --all.", file=sys.stderr)
+        return 2
+    try:
+        zd2_paths = resolve_zd2_targets(args.targets, all_effects=args.all)
+    except FileNotFoundError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    payloads: list[dict] = []
+    all_passed = True
+
+    for zd2 in zd2_paths:
+        res = safety.check_zd2(zd2, stomphacks_dir=args.stomphacks_dir)
+        if not res.passed:
+            all_passed = False
+        payloads.append({
+            "zd2": str(zd2),
+            "passed": res.passed,
+            "summary": res.summary,
+            "checks": res.checks,
+            "errors": res.errors,
+        })
+        if not args.json:
             print(res.summary)
             for c in res.checks:
                 print(f"  OK   {c}")
             for e in res.errors:
                 print(f"  FAIL {e}")
-        return 0 if res.passed else 1
 
-    if args.command == "benchmark":
-        results = []
-        for ev in benchmark.analyze_steps(args.target, stomphacks_dir=args.stomphacks_dir):
+    if args.json:
+        out = payloads[0] if len(payloads) == 1 else payloads
+        print(json.dumps(out, indent=2))
+    return 0 if all_passed else 1
+
+
+def _find_effect_manifest(effect_dir: Path) -> Path | None:
+    for cand in (effect_dir / "gen" / "manifest.json", effect_dir / "manifest.json"):
+        if cand.is_file():
+            return cand
+    return None
+
+
+def _handle_check_fresh(args: argparse.Namespace) -> int:
+    effects_dir = default_effects_dir()
+    root = repo_root()
+    known = {d.name: d / f"{d.name}.dsp" for d in list_faust_effect_dirs(effects_dir)}
+
+    if args.stamp:
+        if not args.targets:
+            print("Error: --stamp requires at least one effect slug or path.", file=sys.stderr)
+            return 2
+        slugs = [normalize_effect_slug(t) for t in args.targets]
+        stamped: list[str] = []
+        errors: list[str] = []
+        for slug in slugs:
+            if slug not in known:
+                errors.append(f"{slug}: no effects/{slug}/{slug}.dsp")
+                continue
+            mpath = _find_effect_manifest(known[slug].parent)
+            if mpath is None:
+                errors.append(f"{slug}: no generated manifest.json to stamp; build the effect first")
+                continue
+            data = json.loads(mpath.read_text(encoding="utf-8-sig"))
+            data["source_sha256"] = compute_source_hash(known[slug])
+            mpath.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            try:
+                rel = mpath.relative_to(root).as_posix()
+            except ValueError:
+                rel = str(mpath)
+            stamped.append(rel)
+            if not args.json:
+                print(f"stamped {rel}")
+
+        if args.json:
+            print(json.dumps({"passed": len(errors) == 0, "stamped": stamped, "errors": errors}, indent=2))
+        else:
+            for e in errors:
+                print(f"ERROR {e}", file=sys.stderr)
+        return 0 if not errors else 1
+
+    if args.targets:
+        slugs = [normalize_effect_slug(t) for t in args.targets]
+        selected: list[tuple[str, Path]] = []
+        missing_targets: list[str] = []
+        for slug in slugs:
+            if slug in known:
+                selected.append((slug, known[slug]))
+            else:
+                missing_targets.append(f"{slug}: no effects/{slug}/{slug}.dsp")
+        if missing_targets:
+            if args.json:
+                print(json.dumps({"passed": False, "checked": 0, "problems": missing_targets}, indent=2))
+            else:
+                for m in missing_targets:
+                    print(f"ERROR {m}", file=sys.stderr)
+            return 2
+    else:
+        selected = sorted(known.items())
+
+    problems: list[str] = []
+    for slug, dsp in selected:
+        mpath = _find_effect_manifest(dsp.parent)
+        try:
+            rel_dsp = dsp.relative_to(root).as_posix()
+        except ValueError:
+            rel_dsp = str(dsp)
+        if mpath is None:
+            problems.append(f"{slug}: {rel_dsp} has no generated manifest.json / kernel committed")
+            continue
+        data = json.loads(mpath.read_text(encoding="utf-8-sig"))
+        kernel = mpath.parent / data.get("kernel", f"{slug}.c")
+        if not kernel.is_file():
+            problems.append(f"{slug}: generated kernel {kernel} is missing")
+        want = compute_source_hash(dsp)
+        have = data.get("source_sha256")
+        if have is None:
+            problems.append(f"{slug}: manifest.json has no source_sha256")
+        elif have != want:
+            problems.append(f"{slug}: generated kernel is stale ({rel_dsp} or pedal.lib changed since it was generated)")
+
+    if args.json:
+        print(json.dumps({"passed": len(problems) == 0, "checked": len(selected), "problems": problems}, indent=2))
+    elif problems:
+        print("Stale or missing generated kernels:\n")
+        for p in problems:
+            print(f"  - {p}")
+        print(
+            "\nRegenerate with `zoom-faust-fx build <slug>` and commit effects/<slug>/gen/. "
+            "For comment-only .dsp edits you may instead run `zoom-faust-fx check fresh --stamp <slug>`."
+        )
+    else:
+        print(f"OK: all {len(selected)} Faust effects have up-to-date generated kernels.")
+    return 0 if not problems else 1
+
+
+def _handle_check_benchmark(args: argparse.Namespace) -> int:
+    from . import benchmark
+
+    try:
+        targets = resolve_benchmark_targets(args.targets, all_effects=args.all)
+    except FileNotFoundError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    all_results = []
+    for target in targets:
+        cur_results = []
+        for ev in benchmark.analyze_steps(target, stomphacks_dir=args.stomphacks_dir):
             if not args.json and ev.status in ("running", "progress", "warning"):
                 print(f"[{ev.stage}] {ev.message}")
             if ev.results:
-                results = ev.results
-        if args.json:
-            print(json.dumps([r.to_dict() for r in results], indent=2))
-        elif results and len(results) == 1:
-            r = results[0]
-            gs_part = ""
-            if r.gain_staging is not None:
-                g = r.gain_staging
-                note_part = f" ({', '.join(g.notes)})" if g.notes else ""
-                gs_part = (
-                    f" | gain={g.gain_db:+.1f} dB pk={g.peak_out:.2f} "
-                    f"hot_pk={g.hot_peak_out:.2f} dc={g.dc_offset:.4f} "
-                    f"byp={g.bypass_gain_db:+.2f} dB [{g.status}]{note_part}"
-                )
-            print(
-                f"Summary: {r.name} | {r.loop_type} | VLIW={r.vliw_cycles} cyc | "
-                f"EstTotal={r.total_estimated_cycles} cyc | dspload={r.dspload_estimate:.2f} ({r.dspload_pct:.1f}%)"
-                + (f" | host={r.host_ns_per_block:.1f} ns/blk" if r.host_ns_per_block is not None else "")
-                + gs_part
+                cur_results = ev.results
+        all_results.extend(cur_results)
+
+    if args.json:
+        print(json.dumps([r.to_dict() for r in all_results], indent=2))
+    elif len(all_results) == 1:
+        r = all_results[0]
+        gs_part = ""
+        if r.gain_staging is not None:
+            g = r.gain_staging
+            note_part = f" ({', '.join(g.notes)})" if g.notes else ""
+            gs_part = (
+                f" | gain={g.gain_db:+.1f} dB pk={g.peak_out:.2f} "
+                f"hot_pk={g.hot_peak_out:.2f} dc={g.dc_offset:.4f} "
+                f"byp={g.bypass_gain_db:+.2f} dB [{g.status}]{note_part}"
             )
-        elif results and len(results) > 1:
-            gs_rows = [r for r in results if r.gain_staging is not None]
-            if gs_rows:
-                print("\nGain Staging Summary (0.24 RMS / -12.4 dBFS guitar bus, default knobs):")
+        print(
+            f"Summary: {r.name} | {r.loop_type} | VLIW={r.vliw_cycles} cyc | "
+            f"EstTotal={r.total_estimated_cycles} cyc | dspload={r.dspload_estimate:.2f} ({r.dspload_pct:.1f}%)"
+            + (f" | host={r.host_ns_per_block:.1f} ns/blk" if r.host_ns_per_block is not None else "")
+            + gs_part
+        )
+    elif len(all_results) > 1:
+        gs_rows = [r for r in all_results if r.gain_staging is not None]
+        if gs_rows:
+            print("\nGain Staging Summary (0.24 RMS / -12.4 dBFS guitar bus, default knobs):")
+            print(
+                f"  {'Effect':<12} {'Gain(dB)':>8} {'PkOut':>6} {'HotPk':>6} "
+                f"{'Clip%':>6} {'DC':>7} {'L/R(dB)':>8} {'Byp(dB)':>8} {'Status':<6} Notes"
+            )
+            for r in gs_rows:
+                g = r.gain_staging
+                assert g is not None
                 print(
-                    f"  {'Effect':<12} {'Gain(dB)':>8} {'PkOut':>6} {'HotPk':>6} "
-                    f"{'Clip%':>6} {'DC':>7} {'L/R(dB)':>8} {'Byp(dB)':>8} {'Status':<6} Notes"
+                    f"  {r.name:<12} {g.gain_db:+8.2f} {g.peak_out:6.3f} {g.hot_peak_out:6.3f} "
+                    f"{g.dac_clip_pct:6.2f} {g.dc_offset:7.4f} {g.lr_balance_db:+8.2f} "
+                    f"{g.bypass_gain_db:+8.2f} {g.status:<6} {', '.join(g.notes)}"
                 )
-                for r in gs_rows:
-                    g = r.gain_staging
-                    assert g is not None
-                    print(
-                        f"  {r.name:<12} {g.gain_db:+8.2f} {g.peak_out:6.3f} {g.hot_peak_out:6.3f} "
-                        f"{g.dac_clip_pct:6.2f} {g.dc_offset:7.4f} {g.lr_balance_db:+8.2f} "
-                        f"{g.bypass_gain_db:+8.2f} {g.status:<6} {', '.join(g.notes)}"
-                    )
-        return 0
 
-    if args.command == "calibrate":
-        mod = _load_tool_module("analyze_calibration")
-        fwd: list[str] = []
-        if args.guitar:
-            fwd.append("--guitar")
-        if args.electronic:
-            fwd.append("--electronic")
-        if args.all:
-            fwd.append("--all")
-        if args.no_aliasing:
-            fwd.append("--no-aliasing")
-        if args.matrix:
-            fwd.append("--matrix")
-        fwd.extend(_normalize_effect_slug(e) for e in args.effects)
-        return int(mod.main(fwd))
+    if args.strict:
+        failed = any(r.gain_staging is not None and r.gain_staging.status != "OK" for r in all_results)
+        return 1 if failed else 0
+    return 0
 
-    if args.command == "aliasing":
-        mod = _load_tool_module("check_aliasing")
-        fwd = []
-        if args.heavy:
-            fwd.append("--heavy")
-        if args.intentional:
-            fwd.append("--intentional")
-        fwd.extend(["--threshold", str(args.threshold)])
-        fwd.extend(["--min-intentional-alias", str(args.min_intentional_alias)])
-        fwd.extend(["--max-sr-drift", str(args.max_sr_drift)])
-        if args.no_sr_drift:
-            fwd.append("--no-sr-drift")
-        fwd.extend(_normalize_effect_slug(s) for s in args.slugs)
-        return int(mod.main(fwd))
 
-    if args.command == "install":
-        sh_dir = find_stomphacks_dir(args.stomphacks_dir)
-        pedal_diy = sh_dir / "tools-pedal" / "pedal_diy.py"
-        cmd = [sys.executable, str(pedal_diy)]
-        if args.free_margin_kb is not None:
-            cmd.extend(["--free-margin-kb", str(args.free_margin_kb)])
-        cmd.extend(["install", str(args.zd2.resolve())])
-        if args.dry_run:
-            cmd.append("--dry-run")
-        proc = subprocess.run(cmd)
-        return proc.returncode
+def _handle_check_calibrate(args: argparse.Namespace) -> int:
+    mod = _load_tool_module("analyze_calibration")
+    fwd: list[str] = []
+    if args.guitar:
+        fwd.append("--guitar")
+    if args.electronic:
+        fwd.append("--electronic")
+    if args.all:
+        fwd.append("--all")
+    if args.no_aliasing:
+        fwd.append("--no-aliasing")
+    if args.matrix:
+        fwd.append("--matrix")
+    fwd.extend(normalize_effect_slug(e) for e in args.effects)
+    return int(mod.main(fwd))
 
-    if args.command == "studio":
-        import threading
-        import time
-        import webbrowser
-        import uvicorn
 
-        url = f"http://{args.host}:{args.port}/studio.html"
-        print(f"\nZoom Faust FX Studio running at {url}")
-        print("Press Ctrl+C to stop.\n")
-        if args.open:
-            def _open_browser() -> None:
-                time.sleep(0.8)
-                webbrowser.open(url)
-            threading.Thread(target=_open_browser, daemon=True).start()
-        uvicorn.run("zoom_faust_fx.server.app:app", host=args.host, port=args.port, reload=False)
-        return 0
+def _handle_check_aliasing(args: argparse.Namespace) -> int:
+    mod = _load_tool_module("check_aliasing")
+    fwd: list[str] = []
+    if args.heavy:
+        fwd.append("--heavy")
+    if args.intentional:
+        fwd.append("--intentional")
+    fwd.extend(["--threshold", str(args.threshold)])
+    fwd.extend(["--min-intentional-alias", str(args.min_intentional_alias)])
+    fwd.extend(["--max-sr-drift", str(args.max_sr_drift)])
+    if args.no_sr_drift:
+        fwd.append("--no-sr-drift")
+    fwd.extend(normalize_effect_slug(s) for s in args.slugs)
+    return int(mod.main(fwd))
 
-    return 2
+
+def _handle_web_serve(args: argparse.Namespace) -> int:
+    import threading
+    import time
+    import webbrowser
+
+    script = repo_root() / "web" / "serve.py"
+    cmd = [sys.executable, str(script), "--host", args.host, "--port", str(args.port)]
+    if args.rebuild:
+        cmd.append("--rebuild")
+    if args.open:
+        url = f"http://{args.host}:{args.port}/"
+
+        def _open_browser() -> None:
+            time.sleep(0.8)
+            webbrowser.open(url)
+
+        threading.Thread(target=_open_browser, daemon=True).start()
+    proc = subprocess.run(cmd)
+    return proc.returncode
+
+
+def _handle_web_studio(args: argparse.Namespace) -> int:
+    import threading
+    import time
+    import webbrowser
+    import uvicorn
+
+    url = f"http://{args.host}:{args.port}/studio.html"
+    print(f"\nZoom Faust FX Studio running at {url}")
+    print("Press Ctrl+C to stop.\n")
+    if args.open:
+        def _open_browser() -> None:
+            time.sleep(0.8)
+            webbrowser.open(url)
+
+        threading.Thread(target=_open_browser, daemon=True).start()
+    uvicorn.run("zoom_faust_fx.server.app:app", host=args.host, port=args.port, reload=False)
+    return 0
+
+
+def _run_pedal_tool(args: argparse.Namespace, script_name: str, extra_args: list[str]) -> int:
+    sh_dir = find_stomphacks_dir(args.stomphacks_dir)
+    tool_path = sh_dir / "tools-pedal" / script_name
+    if not tool_path.is_file():
+        print(f"Error: stomphacks pedal tool not found: {tool_path}", file=sys.stderr)
+        return 1
+    proc = subprocess.run([sys.executable, str(tool_path), *extra_args])
+    return proc.returncode
+
+
+def _handle_pedal_ports(args: argparse.Namespace) -> int:
+    extra = ["--probe"] if args.probe else []
+    return _run_pedal_tool(args, "midi_ports.py", extra)
+
+
+def _handle_pedal_connect(args: argparse.Namespace) -> int:
+    return _run_pedal_tool(args, "safe_connect.py", [str(args.out)])
+
+
+def _handle_pedal_backup(args: argparse.Namespace) -> int:
+    extra = ["--selftest"] if args.selftest else [str(args.out)]
+    return _run_pedal_tool(args, "backup_pedal.py", extra)
+
+
+def _handle_pedal_selftest(args: argparse.Namespace) -> int:
+    return _run_pedal_tool(args, "install_selftest.py", [])
+
+
+def _handle_pedal_install(args: argparse.Namespace) -> int:
+    try:
+        zd2_paths = resolve_zd2_targets([args.target])
+    except FileNotFoundError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    extra: list[str] = []
+    if args.free_margin_kb is not None:
+        extra.extend(["--free-margin-kb", str(args.free_margin_kb)])
+    extra.extend(["install", str(zd2_paths[0].resolve())])
+    if args.dry_run:
+        extra.append("--dry-run")
+    return _run_pedal_tool(args, "pedal_diy.py", extra)
+
+
+def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    ap = _build_parser()
+    args = ap.parse_args(_normalize_argv(raw_argv))
+    handler = getattr(args, "handler", None)
+    if handler is None:
+        return 2
+    return int(handler(args))
 
 
 if __name__ == "__main__":

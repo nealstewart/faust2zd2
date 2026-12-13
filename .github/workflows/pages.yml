@@ -39,14 +39,20 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip pillow
 
-      - name: Build WebAssembly effects and pixel-art icons
-        run: python web/build_wasm.py
+      - name: Build WebAssembly effects, pixel-art icons, and Studio agent docs
+        run: |
+          python web/build_wasm.py
+          python web/build_studio_docs.py
 
       - name: Stage static site artifact
         run: |
           mkdir -p _site
           cp web/index.html web/app.js web/styles.css web/worklet-processor.js _site/
+          cp web/studio.html web/studio.js web/studio.css web/webmidi.js _site/
+          cp web/reference.html web/reference.js _site/
+          cp web/llms.txt web/llms-full.txt _site/
           cp -r web/js _site/js
+          cp -r web/studio _site/studio
           cp -r web/vendor _site/vendor
           cp -r web/dist _site/dist
           touch _site/.nojekyll

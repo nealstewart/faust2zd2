@@ -146,26 +146,62 @@ class TestCLISmoke(unittest.TestCase):
             text=True,
             check=True,
         )
-        self.assertIn("zoom-faust-fx", proc.stdout)
-        self.assertIn("build", proc.stdout)
-        self.assertIn("benchmark", proc.stdout)
-        self.assertIn("calibrate", proc.stdout)
-        self.assertIn("aliasing", proc.stdout)
-        self.assertIn("check", proc.stdout)
+        for token in ("zoom-faust-fx", "build", "check", "web", "pedal", "benchmark", "calibrate", "aliasing", "install", "studio"):
+            self.assertIn(token, proc.stdout)
 
-    def test_cli_calibrate_and_aliasing_help(self) -> None:
-        for subcmd, expected in (
-            ("calibrate", "--guitar"),
-            ("aliasing", "--min-intentional-alias"),
-        ):
+    def test_cli_subtree_help(self) -> None:
+        cases = (
+            (["build", "--help"], ("zd2", "wasm")),
+            (["check", "--help"], ("zd2", "fresh", "benchmark", "calibrate", "aliasing")),
+            (["web", "--help"], ("serve", "studio")),
+            (["pedal", "--help"], ("ports", "connect", "backup", "selftest", "install")),
+            (["check", "calibrate", "--help"], ("--guitar", "--matrix")),
+            (["check", "aliasing", "--help"], ("--min-intentional-alias",)),
+            (["calibrate", "--help"], ("--guitar",)),
+            (["aliasing", "--help"], ("--min-intentional-alias",)),
+        )
+        for args, expected in cases:
             proc = subprocess.run(
-                [sys.executable, "-m", "zoom_faust_fx.cli", subcmd, "--help"],
+                [sys.executable, "-m", "zoom_faust_fx.cli", *args],
                 cwd=str(ROOT),
                 capture_output=True,
                 text=True,
                 check=True,
             )
-            self.assertIn(expected, proc.stdout)
+            for tok in expected:
+                self.assertIn(tok, proc.stdout, msg=f"Missing {tok!r} in `zoom-faust-fx {' '.join(args)}`")
+
+    def test_normalize_argv_shorthands(self) -> None:
+        from zoom_faust_fx.cli import _normalize_argv
+
+        self.assertEqual(_normalize_argv(["build", "rotgnaw"]), ["build", "zd2", "rotgnaw"])
+        self.assertEqual(_normalize_argv(["build", "--all"]), ["build", "zd2", "--all"])
+        self.assertEqual(_normalize_argv(["build", "zd2", "rotgnaw"]), ["build", "zd2", "rotgnaw"])
+        self.assertEqual(_normalize_argv(["build", "wasm"]), ["build", "wasm"])
+        self.assertEqual(_normalize_argv(["build", "--help"]), ["build", "--help"])
+
+        self.assertEqual(_normalize_argv(["check", "rotgnaw"]), ["check", "zd2", "rotgnaw"])
+        self.assertEqual(_normalize_argv(["check", "effects/svfflt/build/XXSVFFLT.ZD2"]), ["check", "zd2", "effects/svfflt/build/XXSVFFLT.ZD2"])
+        self.assertEqual(_normalize_argv(["check", "fresh"]), ["check", "fresh"])
+        self.assertEqual(_normalize_argv(["check", "benchmark", "rotgnaw"]), ["check", "benchmark", "rotgnaw"])
+        self.assertEqual(_normalize_argv(["check", "--help"]), ["check", "--help"])
+        self.assertEqual(
+            _normalize_argv(["--stomphacks-dir", "/tmp/sh", "build", "rotgnaw"]),
+            ["--stomphacks-dir", "/tmp/sh", "build", "zd2", "rotgnaw"],
+        )
+
+    def test_check_fresh_json_single_effect(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "zoom_faust_fx.cli", "check", "fresh", "svfflt", "--json"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        self.assertIn(proc.returncode, (0, 1))
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["checked"], 1)
+        self.assertIn("passed", payload)
+        self.assertIn("problems", payload)
 
     def test_normalize_effect_slug(self) -> None:
         from zoom_faust_fx.cli import _normalize_effect_slug
@@ -173,6 +209,42 @@ class TestCLISmoke(unittest.TestCase):
         self.assertEqual(_normalize_effect_slug("rotgnaw"), "rotgnaw")
         self.assertEqual(_normalize_effect_slug("effects/rotgnaw"), "rotgnaw")
         self.assertEqual(_normalize_effect_slug("effects/rotgnaw/rotgnaw.dsp"), "rotgnaw")
+        self.assertEqual(_normalize_effect_slug("effects/rotgnaw/build/XXRTGNAW.ZD2"), "rotgnaw")
+
+    def test_target_resolver_slugs_and_paths(self) -> None:
+        from zoom_faust_fx.target_resolver import (
+            resolve_benchmark_targets,
+            resolve_build_targets,
+            resolve_zd2_targets,
+        )
+
+        effects_dir = ROOT / "effects"
+        self.assertEqual(
+            resolve_build_targets(["svfflt"], effects_dir=effects_dir),
+            [effects_dir / "svfflt"],
+        )
+        self.assertEqual(
+            resolve_benchmark_targets(["svfflt"], effects_dir=effects_dir),
+            [effects_dir / "svfflt"],
+        )
+        self.assertEqual(
+            resolve_benchmark_targets([], all_effects=True, effects_dir=effects_dir),
+            [effects_dir],
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_effects = Path(tmp) / "effects"
+            eff = tmp_effects / "demo"
+            (eff / "build").mkdir(parents=True)
+            (eff / "demo.dsp").write_text('declare name "Demo";\nprocess = _;\n', encoding="utf-8")
+            zd2 = eff / "build" / "XXDEMO00.ZD2"
+            zd2.write_bytes(b"ZD2")
+
+            self.assertEqual(resolve_zd2_targets(["demo"], effects_dir=tmp_effects), [zd2])
+            self.assertEqual(resolve_zd2_targets([str(eff)], effects_dir=tmp_effects), [zd2])
+            self.assertEqual(resolve_zd2_targets([str(eff / "demo.dsp")], effects_dir=tmp_effects), [zd2])
+            self.assertEqual(resolve_zd2_targets([str(zd2)], effects_dir=tmp_effects), [zd2])
+            self.assertEqual(resolve_zd2_targets([], all_effects=True, effects_dir=tmp_effects), [zd2])
 
     def test_intentional_aliasing_declaration_detection(self) -> None:
         from tools.check_aliasing import has_intentional_aliasing_decl

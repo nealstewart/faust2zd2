@@ -25,6 +25,22 @@ export const referenceAppView = (store) => html`
 
     <div class="ref-wrap">
       <div class="studio-card">
+        <div class="card-head">
+          <h2>Authoring Guide &amp; Specification</h2>
+          <div class="card-actions" style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a href="./llms-full.txt" class="btn btn-primary btn-sm">Full Authoring Guide (Markdown)</a>
+            <a href="./dist/studio/faust-spec.json" class="btn btn-ghost btn-sm">Spec (JSON)</a>
+            <a href="./dist/studio/pedal.lib" class="btn btn-ghost btn-sm">pedal.lib</a>
+          </div>
+        </div>
+        <p class="muted" style="margin:6px 0 0;font-size:12.5px;line-height:1.5;">
+          Complete <code>declare</code> headers, pedal knob bracket syntax, hardware limits, and starter
+          templates for writing Zoom MS Plus Faust <code>.dsp</code> effects in
+          <a href="./studio.html">Studio</a>.
+        </p>
+      </div>
+
+      <div class="studio-card">
         <div class="ref-search-bar">
           ${watch(() => html`
             <input

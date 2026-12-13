@@ -36,19 +36,25 @@ export function createTestsStore(initial = {}) {
 
     finishSuiteSuccess(data) {
       const summary = String(data.summary || '');
-      const testCls = data.passed ? (summary.includes('warn') ? 'warn' : 'ok') : 'fail';
+      const hasWarn =
+        summary.toLowerCase().includes('warn') ||
+        (Array.isArray(data.checks) && data.checks.some((c) => c.status === 'warn'));
+      const testCls = data.passed ? (hasWarn ? 'warn' : 'ok') : 'fail';
       const gs = data.gain_staging || {};
-      const nextMetrics = [
-        `Gain: ${gs.gain_db >= 0 ? '+' : ''}${gs.gain_db} dB`,
-        `Peak: ${gs.peak_out}`,
-        `Clip: ${gs.dac_clip_pct}%`,
-        `DC: ${gs.dc_offset}`,
-        `Byp: ${gs.bypass_gain_db >= 0 ? '+' : ''}${gs.bypass_gain_db} dB`,
-        `State: ${data.state_bytes} B`,
-      ];
+      const nextMetrics = Array.isArray(data.metrics)
+        ? data.metrics
+        : [
+            `Gain: ${gs.gain_db >= 0 ? '+' : ''}${gs.gain_db} dB`,
+            `Peak: ${gs.peak_out}`,
+            `Clip: ${gs.dac_clip_pct}%`,
+            `DC: ${gs.dc_offset}`,
+            `Byp: ${gs.bypass_gain_db >= 0 ? '+' : ''}${gs.bypass_gain_db} dB`,
+            `State: ${data.state_bytes} B`,
+          ];
+      const durPart = Number.isFinite(data.duration_ms) ? ` (${data.duration_ms} ms)` : '';
       batch(() => {
         running.value = false;
-        badgeText.value = `${summary} (${data.duration_ms} ms)`;
+        badgeText.value = `${summary}${durPart}`;
         badgeCls.value = testCls;
         stepBadge.value = {
           text: data.passed ? (testCls === 'warn' ? 'Warn' : 'PASS ✓') : 'FAIL',

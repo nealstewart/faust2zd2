@@ -35,6 +35,12 @@ export function formatDspload(raw) {
   return `DSP ${((v / ZD2_DSP_BUDGET) * 100).toFixed(1)}% (${v} / ${ZD2_DSP_BUDGET})`;
 }
 
+export function formatDsploadShort(raw) {
+  const v = Number(raw);
+  if (!Number.isFinite(v) || v <= 0) return 'DSP ?';
+  return `${((v / ZD2_DSP_BUDGET) * 100).toFixed(0)}% DSP`;
+}
+
 export function paramToCoeff(param, intVal) {
   if (param.curve === 'stock_vol') {
     return intVal <= 80 ? intVal / 80.0 : 1.0 + (intVal - 80.0) / 40.0;

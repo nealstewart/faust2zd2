@@ -953,3 +953,106 @@ body {
   color: #8b9bb4;
   font-weight: 600;
 }
+
+/* ---- Redesigned 3-Column Mini Pixel Studio (Step 3 Icon Drawer) ---- */
+
+.icon-studio-grid {
+  display: grid;
+  grid-template-columns: 128px auto 148px;
+  gap: 14px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+.icon-tool-rail,
+.icon-preview-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.icon-rail-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8fa3bc;
+  margin-top: 4px;
+}
+
+.icon-rail-label:first-child {
+  margin-top: 0;
+}
+
+.icon-tool-grid,
+.icon-stamp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.icon-tool-grid .btn,
+.icon-stamp-grid .btn {
+  padding: 4px 6px;
+  font-size: 11px;
+  justify-content: center;
+  text-align: center;
+}
+
+.icon-tool-grid .btn.active {
+  background: rgba(18, 137, 196, 0.25);
+  border-color: #1896d4;
+  color: #ffffff;
+}
+
+.icon-canvas-col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.icon-canvas-col .icon-canvas {
+  border-radius: 6px;
+  border: 2px solid #2a3a52;
+  cursor: crosshair;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.icon-stompbox-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  background: #0b0e14;
+  border: 1px solid #222b3b;
+  border-radius: 8px;
+}
+
+.icon-stompbox-canvas {
+  image-rendering: pixelated;
+  border-radius: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.icon-nudge-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.icon-nudge-pad .btn {
+  padding: 3px 0;
+  font-size: 12px;
+  justify-content: center;
+}
+
+@media (max-width: 960px) {
+  .icon-studio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .icon-tool-grid,
+  .icon-stamp-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

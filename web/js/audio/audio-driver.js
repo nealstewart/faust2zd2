@@ -86,6 +86,7 @@ export function createAudioDriver(stores, callbacks = {}, options = {}) {
 
   let micStream = null;
   let micNode = null;
+  let externalInsertNode = null;
   let activeSignalNodes = [];
 
   let synthTimer = null;
@@ -240,7 +241,37 @@ export function createAudioDriver(stores, callbacks = {}, options = {}) {
     worklet.port.postMessage({ type: 'removeSlot', slotId });
   }
 
+  function detachExternalInsertNode() {
+    if (!externalInsertNode) return;
+    try { inputBus?.disconnect(externalInsertNode); } catch {}
+    try { externalInsertNode.disconnect(); } catch {}
+    if (typeof externalInsertNode.destroy === 'function') {
+      try { externalInsertNode.destroy(); } catch {}
+    }
+    externalInsertNode = null;
+    if (inputBus && worklet) {
+      try { inputBus.connect(worklet); } catch {}
+    }
+  }
+
+  function attachExternalInsertNode(node) {
+    if (!inputBus || !worklet || !node) return;
+    detachExternalInsertNode();
+    clearSlots();
+    try { inputBus.disconnect(worklet); } catch {}
+    inputBus.connect(node);
+    node.connect(worklet);
+    externalInsertNode = node;
+  }
+
+  function setExternalParam(address, value) {
+    if (externalInsertNode && address && typeof externalInsertNode.setParamValue === 'function') {
+      externalInsertNode.setParamValue(address, value);
+    }
+  }
+
   function clearSlots() {
+    detachExternalInsertNode();
     if (!worklet) return;
     worklet.port.postMessage({ type: 'clearSlots' });
   }
@@ -541,8 +572,14 @@ export function createAudioDriver(stores, callbacks = {}, options = {}) {
     synthRack.silenceMonoVoices(0.02);
     synthRack.fadeOutActivePads();
     if (synthTimer && ctx) {
-      synthClock.step = 0;
-      synthClock.nextTime = ctx.currentTime + 0.04;
+      const isPad = isPadPattern(stores.sources.synth.pattern.peek());
+      if (drumTimer && drumClock.nextTime > ctx.currentTime - 0.05) {
+        synthClock.step = isPad ? 0 : drumClock.step % 16;
+        synthClock.nextTime = drumClock.nextTime;
+      } else {
+        synthClock.step = 0;
+        synthClock.nextTime = ctx.currentTime + 0.04;
+      }
     }
   }
 
@@ -569,8 +606,14 @@ export function createAudioDriver(stores, callbacks = {}, options = {}) {
 
   function resetDrumPatternPhase() {
     if (drumTimer && ctx) {
-      drumClock.step = 0;
-      drumClock.nextTime = ctx.currentTime + 0.04;
+      const isPad = isPadPattern(stores.sources.synth.pattern.peek());
+      if (synthTimer && !isPad && synthClock.nextTime > ctx.currentTime - 0.05) {
+        drumClock.step = synthClock.step % 16;
+        drumClock.nextTime = synthClock.nextTime;
+      } else {
+        drumClock.step = 0;
+        drumClock.nextTime = ctx.currentTime + 0.04;
+      }
     }
   }
 
@@ -719,8 +762,12 @@ export function createAudioDriver(stores, callbacks = {}, options = {}) {
 
   return {
     isReady: () => audioReady,
+    getAudioContext: () => ctx,
     ensureStarted,
     unlockOnGesture,
+    attachExternalInsertNode,
+    detachExternalInsertNode,
+    setExternalParam,
     postMaster,
     syncMixBuses,
     addSlot,

@@ -55,11 +55,29 @@ export const draftStepView = ({ stores, actions }) => {
             <h2>Faust DSP &amp; Generated Code</h2>
             ${watch(() => html`
               <div class="card-actions">
+                <label
+                  class="btn btn-ghost btn-sm"
+                  title="Import a local .dsp file into the editor"
+                  style="cursor:pointer;"
+                >
+                  📂 Import .dsp
+                  <input
+                    id="importDspInput"
+                    type="file"
+                    accept=".dsp,text/plain"
+                    hidden
+                    @change=${(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) actions.importDspFile(f);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
                 <button
                   id="wasmPreviewBtn"
                   type="button"
                   class="btn btn-primary btn-sm"
-                  title="Compile Faust → C674x kernel → WASM (Ctrl+S)"
+                  title="Compile Faust → WASM live preview (Ctrl+S)"
                   ?disabled=${preview.compiling.value}
                   @click=${() => actions.compilePreview()}
                 >▶ Compile &amp; Preview</button>

@@ -14,7 +14,7 @@ import {
 import { paintSignal, watch } from './signal-directives.js';
 
 export const topbarView = ({ stores, actions }) => {
-  const { telemetry, master, sources, ui } = stores;
+  const { telemetry, master, ui } = stores;
 
   return watch(() => {
     const masterOpen = ui.masterOpen.value;
@@ -26,7 +26,11 @@ export const topbarView = ({ stores, actions }) => {
           <div class="brand">
             <div class="brand-logo">FX</div>
             <div>
-              <h1>FAUST FX <span class="badge-wasm">WASM DSP</span></h1>
+              <h1>
+                Zoom Faust FX <span class="badge-wasm">WASM AUDITIONER</span>
+                <a class="nav-ref-link" href="./studio.html" title="Open Browser Faust DSP Studio">Studio ↗</a>
+                <a class="nav-ref-link" href="./reference.html" title="Supported &amp; unsupported Faust functions on MS Plus">Reference ↗</a>
+              </h1>
               <div class="subtitle">WebAssembly Pedalboard Auditioner · 44.1 kHz / 16-sample blocks</div>
             </div>
           </div>
@@ -85,7 +89,7 @@ export const topbarView = ({ stores, actions }) => {
 
           ${masterSlidersView({
             master,
-            showBalance: true,
+            showBalance: false,
             showValueReadouts: true,
           })}
 
@@ -96,21 +100,6 @@ export const topbarView = ({ stores, actions }) => {
             idR: 'meterOutR',
             getStyleL: () => scaleXMeterStyle(telemetry.meters.value[2]),
             getStyleR: () => scaleXMeterStyle(telemetry.meters.value[3]),
-          })}
-
-          ${watch(() => {
-            const mp = sources.masterPauseModel.value;
-            return html`
-              <button
-                id="masterPauseBtn"
-                type="button"
-                class="btn btn-master-pause${mp.cls ? ` ${mp.cls}` : ''}"
-                title="Pause or resume all active audio sources (Synth, 808/909 Drums, Sample)"
-                @click=${() => actions.toggleMasterPause()}
-              >
-                ${mp.text}
-              </button>
-            `;
           })}
 
           <button

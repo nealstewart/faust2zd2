@@ -478,12 +478,12 @@ export function createSourcesStore(initial = {}) {
 
   const masterPauseModel = computed(() => {
     if (isAnyPlaying.value) {
-      return { text: '⏸ PAUSE ALL', cls: 'is-playing' };
+      return { text: '⏸ Pause', cls: 'is-playing' };
     }
     if (lastPausedSources.value) {
-      return { text: '▶ RESUME ALL', cls: 'is-paused' };
+      return { text: '▶ Resume', cls: 'is-paused' };
     }
-    return { text: '▶ PLAY ALL', cls: '' };
+    return { text: '▶ Play', cls: '' };
   });
 
   return {

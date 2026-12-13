@@ -115,10 +115,20 @@ describe('Auditioner reactive AudioWorklet delta effects & action methods', () =
 
       await actions.boot();
       assertEqual(stores.chain.slots.value.length, 2);
+      assertEqual(stores.chain.chainBudget.value.slotCount, 2);
+      assertEqual(stores.chain.activeChainIdentity.value.kind, 'preset');
+      assertEqual(stores.chain.activeChainIdentity.value.dirty, false);
+
+      // Editing a parameter marks the active chain dirty
+      const firstSlot = stores.chain.slots.value[0];
+      stores.chain.setSlotParam(firstSlot.id, 0, firstSlot.values[0] + 1);
+      assertEqual(stores.chain.activeChainIdentity.value.dirty, true);
 
       // Save current chain & recall it after clearing
       actions.saveChain();
       assertEqual(stores.chain.activeSavedChainName.value, 'My Custom Dub');
+      assertEqual(stores.chain.activeChainIdentity.value.kind, 'saved');
+      assertEqual(stores.chain.activeChainIdentity.value.dirty, false);
       assertEqual(stores.chain.savedChains.value.length, 1);
 
       stores.chain.clearChain();

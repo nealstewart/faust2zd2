@@ -595,6 +595,13 @@ def main() -> int:
     }
     out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"\nBuilt {len(catalog)} WASM effects + {len(samples_meta)} dry samples -> {out_json}")
+
+    try:
+        from build_studio_docs import build_studio_docs
+        build_studio_docs()
+        print("Built Studio static docs & agent spec (llms.txt, llms-full.txt, dist/studio/*)")
+    except Exception as exc:
+        print(f"Warning: could not build studio docs: {exc}", file=sys.stderr)
     return 0
 
 

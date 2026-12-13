@@ -1,0 +1,14 @@
+# Zoom Faust FX
+
+> Write custom audio effects for Zoom MS-70CDR+ (and compatible MS Plus pedals) in Faust DSP, audition them live in the browser via WebAssembly, and compile bare-metal TI C674x `.ZD2` modules with the `zoom-faust-fx` CLI.
+
+## Web Surfaces
+- [WebAssembly Pedalboard Auditioner](./index.html): Multi-effect pedalboard auditioner (up to 6 chained effects, phase-locked synth & 808/909 drums, samples, live mic).
+- [Zoom Faust FX Studio](./studio.html): Browser Faust DSP editor & live auditioner (paste `.dsp` code directly into the editor box, run browser DSP checks, draw 1-bit OLED icons, and export for hardware build).
+- [Faust Reference & Allowlist](./reference.html): Searchable guide to supported/blocked Faust modules, `pedal.lib` helpers, and C674x hardware constraints.
+
+## Agent Authoring Documentation (Start Here to Write `.dsp` Effects)
+- [Full Faust Authoring Manual (Single-Fetch)](./llms-full.txt): Complete specification, required `declare` headers, knob syntax, unity gain-staging rules, `pedal.lib` signatures, hardware limits, and verified starter templates.
+- [Structured Faust Spec (JSON)](./dist/studio/faust-spec.json): Machine-readable schema of headers, knob tags, allowlist, blocked constructs, hardware caps, and starter templates.
+- [Zoom Faust Library (`pedal.lib`)](./dist/studio/pedal.lib): Exact importable Faust helper library (`import("pedal.lib");`).
+- [Starter Templates (JSON)](./dist/studio/templates.json): Verified starter `.dsp` templates ready to paste into Studio.

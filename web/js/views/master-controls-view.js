@@ -29,6 +29,27 @@ export const meterPairView = ({ tag, title, idL, idR, getStyleL, getStyleR }) =>
   </div>
 `;
 
+export const synthDrumBalanceView = ({
+  master,
+  showValueReadouts = true,
+}) => html`
+  <label class="mini-slider" title="Balance between Test Synth (left) and 808/909 Drums (right); double-click to center">
+    <span>SYN/DRM</span>
+    <input
+      id="synthDrumBalSlider"
+      type="range"
+      min="0"
+      max="100"
+      .value=${watch(() => String(master.synthDrumBalance.value))}
+      @input=${(e) => master.setSynthDrumBalance(Number(e.target.value))}
+      @dblclick=${() => master.resetSynthDrumBalance()}
+    />
+    ${showValueReadouts
+      ? html`<span id="synthDrumBalVal" class="mono">${watch(master.balanceLabel)}</span>`
+      : null}
+  </label>
+`;
+
 export const masterSlidersView = ({
   master,
   showBalance = true,
@@ -49,25 +70,7 @@ export const masterSlidersView = ({
       : null}
   </label>
 
-  ${showBalance
-    ? html`
-        <label class="mini-slider" title="Balance between Test Synth (left) and 808/909 Drums (right); double-click to center">
-          <span>SYN/DRM</span>
-          <input
-            id="synthDrumBalSlider"
-            type="range"
-            min="0"
-            max="100"
-            .value=${watch(() => String(master.synthDrumBalance.value))}
-            @input=${(e) => master.setSynthDrumBalance(Number(e.target.value))}
-            @dblclick=${() => master.resetSynthDrumBalance()}
-          />
-          ${showValueReadouts
-            ? html`<span id="synthDrumBalVal" class="mono">${watch(master.balanceLabel)}</span>`
-            : null}
-        </label>
-      `
-    : null}
+  ${showBalance ? synthDrumBalanceView({ master, showValueReadouts }) : null}
 
   <label class="mini-slider" title="Master Wet/Dry Mix">
     <span>WET</span>
