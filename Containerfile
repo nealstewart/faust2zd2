@@ -54,6 +54,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     STOMPHACKS_PROFILE=podman
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
     faust \
     libasound2t64 \
     && rm -rf \
@@ -99,6 +101,14 @@ COPY tests /app/tests
 COPY effects /app/effects
 COPY web /app/web
 
+# Pre-build the 52-effect WebAssembly Auditioner catalog & Studio reference docs
+# and ensure the entrypoint script has LF line endings + execute permission.
+RUN sed -i 's/\r$//' /app/tools/container_entrypoint.sh && \
+    chmod +x /app/tools/container_entrypoint.sh && \
+    python web/build_wasm.py && \
+    python web/build_studio_docs.py
+
 EXPOSE 8000
 
+ENTRYPOINT ["/app/tools/container_entrypoint.sh"]
 CMD ["uvicorn", "zoom_faust_fx.server.app:app", "--host", "0.0.0.0", "--port", "8000"]
