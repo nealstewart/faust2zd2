@@ -40,12 +40,10 @@ auditioning and compiled into bare-metal TI TMS320C674x `.ZD2` modules for Zoom 
 - **No `hbargraph`/`vbargraph`**, **no raw C FFI (`ffunction`/`fvariable`/`fconstant`)**, and **no external imports** beyond `stdfaust.lib` and `pedal.lib`.
 
 ## 5. Supported Modules & `pedal.lib` Helpers
-- `pd_freeverb(room, damp, width)` [Allowed]: Zoom-sized stereo reverb (`dspload=8.86`, SDRAM).
-- `pd_svf_lp / pd_svf_hp / pd_svf_peak` [Allowed]: Standard SVF filters (`dspload=4.86–5.67`).
-- `pd_osc / pd_osccos` [Allowed]: Wavetable-free sine/cosine oscillators (`0 KB` SDRAM, `dspload=4.33`).
-- `pd_ms2samp(ms)` [Allowed]: Milliseconds to samples at `ma.SR` (`44100 Hz`).
-- `pd_delay / pd_fdelay / pd_fdelay1..3` [Verified]: 4096-sample SDRAM ring buffers with L1D skew.
-- `pd_ema / pd_allpass1 / pd_soft_clip / pd_quant12 / pd_sat16 / pd_tukey20` [Verified]: Zoom-calibrated filters, saturators, and grain windows.
+- `pd_osc, pd_osccos, pd_oscp, pd_quadosc, pd_triosc, pd_osc_spread, pd_quad4, pd_lf_saw*, pd_lf_triangle*, pd_lf_squarewave*, pd_lf_sh` [Verified]: Q31 LFOs hoisted into Loop 1 on C674x (`0 KB` SDRAM, shared phase accumulators, `ctx[9..10]` tempo ramp on `lfo_sync`).
+- `pd_bpm, pd_bpm_ms, pd_time_sync_ms, pd_time_sync32_ms, pd_lfo_sync_hz, pd_fsw_active, pd_is_unlatch` [Verified]: Live pedal BPM, single-knob ms/note sync, and trailing-bypass / momentary footswitch hooks.
+- `pd_delay, pd_fdelay, pd_fdelay1..3, pd_freeverb` [Verified]: Pre-sized 4096-sample SDRAM ring buffers (with L1D skew) and Zoom-budget stereo reverb; auto-widened/scaled in `check aliasing`.
+- `pd_ema, pd_allpass1, pd_decim4_butter, pd_bbd_attack_st, pd_soft_clip, pd_soft_clip_adaa, pd_quant12, pd_sat16, pd_tukey20, pd_ms2samp, pd_svf_*` [Verified]: Division-free, bus-calibrated (`0.25 RMS`) filters, 4x Butterworth decimation, ADAA saturation, and `ma.SR`-safe time helpers.
 - `ro.cross, ro.hadamard, ro.interleave, ro.butterfly` [Allowed]: Pure routing, `16 B` state, `~2` dspload (of 270).
 - `sp.panner, sp.stereoize, sp.spat` [Allowed]: Stereo panning/width, `16 B` state, `~2` dspload (of 270).
 - `en.ar, en.asr, en.adsr, en.smoothEnvelope, en.dx7envelope` [Allowed]: Envelopes, `24–48 B` state, `~2.9–6.6` dspload (of 270).
@@ -60,15 +58,15 @@ auditioning and compiled into bare-metal TI TMS320C674x `.ZD2` modules for Zoom 
 - `fi.lowpass, fi.highpass, fi.dcblocker, fi.allpass_comb, fi.tf1, fi.svf.*` [Allowed]: Standard IIR/FIR/SVF filters (`fi.*`).
 - `ma.SR, ma.tanh, ma.frac, ma.PI` [Allowed]: Math constants & inlined functions (`ma.*`).
 - `no.noise, no.pink_noise, no.lfnoise` [Allowed]: Noise generators (`no.*`).
-- `os.phasor, os.osc, os.osccos` [Allowed]: Wavetable-free (`os.osc`/`os.osccos` auto-rewritten to `sin`/`cos` + `os.phasor`, `dspload=4.33`).
+- `os.phasor, os.osc, os.osccos` [Allowed]: Stay in the main float loop (`os.osc`/`os.osccos` auto-rewritten wavetable-free). Prefer `pd_osc*` / `pd_lf_*` for Q31 Loop 1.
 - `si.smoo, si.smooth` [Allowed]: Parameter smoothing (`si.*`). Always smooth knobs.
 
 ## 6. Blocked / Unsupported Constructs (NEVER USE)
 - `re.stereo_freeverb, re.mono_freeverb, re.zita_rev1_stereo, re.jpverb, re.satrev, re.kb_rom_rev1` [Hard Limit]: Exceeds `188 B` `instance[2]` / `529,200 B` SDRAM caps or uses static globals. Use `re.dattorro_rev`, `re.jcrev`, or `pd_freeverb`.
 - `hbargraph(...), vbargraph(...)` [Blocked]: Zoom MS Plus hardware has no output meter/bargraph channel.
 - `co.RMS_FBFFcompressor_N_chan / meter-taking co.*` [Unsupported]: Requires `hbargraph` meter output or invalid signature.
-- `ffunction, fvariable, fconstant` [Blocked]: User DSPs cannot inject raw C FFI.
-- `import("...") other than stdfaust.lib / pedal.lib` [Blocked]: Arbitrary external libraries are disallowed.
+- `ffunction, fvariable, fconstant` [Blocked]: Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `zoom-faust-fx build`.
+- `import("...") other than stdfaust.lib / pedal.lib / local helpers.lib` [Blocked]: Arbitrary external libraries are disallowed.
 - `pm.* (physmodels.lib)` [Blocked]: Physical-modeling instrument waveguides/tables fail cl6x and are not stereo pedal effects.
 - `ho.* (hoa.lib)` [Blocked]: High-order Ambisonics surround buses; Zoom MS Plus is strictly stereo I/O.
 - `sy.* (synths.lib)` [Blocked]: Gate/pitch-driven synth generators rather than audio-in effects.

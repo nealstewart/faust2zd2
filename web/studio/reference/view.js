@@ -1,5 +1,5 @@
 /**
- * Fine-Grained Signals + `lit-html` view and mount for the Faust Allowlist Reference page.
+ * Fine-Grained Signals + `lit-html` view and mount for the Faust Allowlist & `pedal.lib` Reference page.
  */
 
 import { html } from '../../vendor/lit-html/lit-html.js';
@@ -14,7 +14,7 @@ export const referenceAppView = (store) => html`
         <div class="brand-logo">FX</div>
         <div>
           <h1>ZOOM FAUST FX REFERENCE <span class="badge-wasm">ALLOWLIST</span></h1>
-          <div class="subtitle">Supported &amp; Unsupported Faust Modules, Functions, and Hardware Constraints</div>
+          <div class="subtitle">Supported &amp; Unsupported Faust Modules, <code>pedal.lib</code> Helpers, and Hardware Constraints</div>
         </div>
       </div>
       <div class="studio-header-actions">
@@ -46,7 +46,7 @@ export const referenceAppView = (store) => html`
             <input
               id="refSearch"
               type="search"
-              placeholder="Filter by function, module, or note (e.g. freeverb, compressor, svf, hbargraph)..."
+              placeholder="Filter by function, module, replacement, or note (e.g. pd_osc, freeverb, adaa, hbargraph)..."
               ${syncValue(store.query.value)}
               @input=${(e) => store.setQuery(e.target.value)}
             />
@@ -54,6 +54,36 @@ export const referenceAppView = (store) => html`
           <span id="refCount" class="status-pill">${watch(store.countLabel)}</span>
         </div>
       </div>
+
+      <section class="studio-card">
+        <div class="card-head">
+          <h2><code>pedal.lib</code> Helper Reference (41 Functions)</h2>
+          <span class="status-pill ok">import("pedal.lib");</span>
+        </div>
+        <p class="muted" style="margin:0;font-size:12.5px;line-height:1.5;">
+          Portable standard Faust in <code>effects/pedal.lib</code>, shadowed on C674x builds by
+          <code>lib_c674x/pedal.lib</code> to hoist Q31 LFOs into Loop 1 and bind live pedal BPM/footswitch hooks.
+          Time, delay, and runtime helpers are also automatically scaled and widened at 2x/8x sample rates by
+          <code>zoom-faust-fx check aliasing</code>.
+        </p>
+        <table class="ref-table">
+          <thead>
+            <tr><th>Category</th><th>Function</th><th>Use Instead Of</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            ${watch(() =>
+              store.pedalLib.value.map((r) => html`
+                <tr class="ref-row">
+                  <td class="muted">${r.category}</td>
+                  <td><code>${r.fn}</code></td>
+                  <td><code>${r.insteadOf}</code></td>
+                  <td>${r.notes}</td>
+                </tr>
+              `)
+            )}
+          </tbody>
+        </table>
+      </section>
 
       <div class="ref-grid">
         <section class="studio-card">

@@ -4,7 +4,7 @@
 
 ## Why Standard Faust C Is Slow on C674x
 
-Standard `faust -lang c` targets desktop CPUs with out-of-order execution, large caches, hardware math instructions, and megabytes of RAM. The TI TMS320C674x inside Zoom MS Plus pedals is an in-order VLIW DSP with strict hardware limits:
+Standard `faust -lang c` emits generic hosted C99 code. It assumes a C math library (`<math.h>`), runtime sample-rate setup, and ample registers and memory. The TI TMS320C674x inside Zoom MS Plus pedals is a bare-metal in-order VLIW DSP with strict hardware limits:
 
 - **Innermost-loop `SPLOOP` limit**: TI `cl6x` can software-pipeline only the innermost loop. Inner loops, deep branches, or too many live variables prevent `SPLOOP`.
 - **Register limits**: The C674x has `64` general-purpose registers (split across sides A and B) and `6` predicate registers. Extra live variables spill to the stack (`LDW`/`STW` on `B15`) inside the `16`-sample loop.

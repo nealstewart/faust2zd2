@@ -34,12 +34,10 @@ PEDAL_LIB_PATH = (
 )
 
 ALLOWED_ROWS: list[dict[str, str]] = [
-    {"fn": "pd_freeverb(room, damp, width)", "status": "Allowed", "notes": "Zoom-sized stereo reverb (`dspload=8.86`, SDRAM)."},
-    {"fn": "pd_svf_lp / pd_svf_hp / pd_svf_peak", "status": "Allowed", "notes": "Standard SVF filters (`dspload=4.86–5.67`)."},
-    {"fn": "pd_osc / pd_osccos", "status": "Allowed", "notes": "Wavetable-free sine/cosine oscillators (`0 KB` SDRAM, `dspload=4.33`)."},
-    {"fn": "pd_ms2samp(ms)", "status": "Allowed", "notes": "Milliseconds to samples at `ma.SR` (`44100 Hz`)."},
-    {"fn": "pd_delay / pd_fdelay / pd_fdelay1..3", "status": "Verified", "notes": "4096-sample SDRAM ring buffers with L1D skew."},
-    {"fn": "pd_ema / pd_allpass1 / pd_soft_clip / pd_quant12 / pd_sat16 / pd_tukey20", "status": "Verified", "notes": "Zoom-calibrated filters, saturators, and grain windows."},
+    {"fn": "pd_osc, pd_osccos, pd_oscp, pd_quadosc, pd_triosc, pd_osc_spread, pd_quad4, pd_lf_saw*, pd_lf_triangle*, pd_lf_squarewave*, pd_lf_sh", "status": "Verified", "notes": "Q31 LFOs hoisted into Loop 1 on C674x (`0 KB` SDRAM, shared phase accumulators, `ctx[9..10]` tempo ramp on `lfo_sync`)."},
+    {"fn": "pd_bpm, pd_bpm_ms, pd_time_sync_ms, pd_time_sync32_ms, pd_lfo_sync_hz, pd_fsw_active, pd_is_unlatch", "status": "Verified", "notes": "Live pedal BPM, single-knob ms/note sync, and trailing-bypass / momentary footswitch hooks."},
+    {"fn": "pd_delay, pd_fdelay, pd_fdelay1..3, pd_freeverb", "status": "Verified", "notes": "Pre-sized 4096-sample SDRAM ring buffers (with L1D skew) and Zoom-budget stereo reverb; auto-widened/scaled in `check aliasing`."},
+    {"fn": "pd_ema, pd_allpass1, pd_decim4_butter, pd_bbd_attack_st, pd_soft_clip, pd_soft_clip_adaa, pd_quant12, pd_sat16, pd_tukey20, pd_ms2samp, pd_svf_*", "status": "Verified", "notes": "Division-free, bus-calibrated (`0.25 RMS`) filters, 4x Butterworth decimation, ADAA saturation, and `ma.SR`-safe time helpers."},
     {"fn": "ro.cross, ro.hadamard, ro.interleave, ro.butterfly", "status": "Allowed", "notes": "Pure routing, `16 B` state, `~2` dspload (of 270)."},
     {"fn": "sp.panner, sp.stereoize, sp.spat", "status": "Allowed", "notes": "Stereo panning/width, `16 B` state, `~2` dspload (of 270)."},
     {"fn": "en.ar, en.asr, en.adsr, en.smoothEnvelope, en.dx7envelope", "status": "Allowed", "notes": "Envelopes, `24–48 B` state, `~2.9–6.6` dspload (of 270)."},
@@ -54,7 +52,7 @@ ALLOWED_ROWS: list[dict[str, str]] = [
     {"fn": "fi.lowpass, fi.highpass, fi.dcblocker, fi.allpass_comb, fi.tf1, fi.svf.*", "status": "Allowed", "notes": "Standard IIR/FIR/SVF filters (`fi.*`)."},
     {"fn": "ma.SR, ma.tanh, ma.frac, ma.PI", "status": "Allowed", "notes": "Math constants & inlined functions (`ma.*`)."},
     {"fn": "no.noise, no.pink_noise, no.lfnoise", "status": "Allowed", "notes": "Noise generators (`no.*`)."},
-    {"fn": "os.phasor, os.osc, os.osccos", "status": "Allowed", "notes": "Wavetable-free (`os.osc`/`os.osccos` auto-rewritten to `sin`/`cos` + `os.phasor`, `dspload=4.33`)."},
+    {"fn": "os.phasor, os.osc, os.osccos", "status": "Allowed", "notes": "Stay in the main float loop (`os.osc`/`os.osccos` auto-rewritten wavetable-free). Prefer `pd_osc*` / `pd_lf_*` for Q31 Loop 1."},
     {"fn": "si.smoo, si.smooth", "status": "Allowed", "notes": "Parameter smoothing (`si.*`). Always smooth knobs."},
 ]
 
@@ -62,8 +60,8 @@ BLOCKED_ROWS: list[dict[str, str]] = [
     {"fn": "re.stereo_freeverb, re.mono_freeverb, re.zita_rev1_stereo, re.jpverb, re.satrev, re.kb_rom_rev1", "status": "Hard Limit", "notes": "Exceeds `188 B` `instance[2]` / `529,200 B` SDRAM caps or uses static globals. Use `re.dattorro_rev`, `re.jcrev`, or `pd_freeverb`."},
     {"fn": "hbargraph(...), vbargraph(...)", "status": "Blocked", "notes": "Zoom MS Plus hardware has no output meter/bargraph channel."},
     {"fn": "co.RMS_FBFFcompressor_N_chan / meter-taking co.*", "status": "Unsupported", "notes": "Requires `hbargraph` meter output or invalid signature."},
-    {"fn": "ffunction, fvariable, fconstant", "status": "Blocked", "notes": "User DSPs cannot inject raw C FFI."},
-    {"fn": 'import("...") other than stdfaust.lib / pedal.lib', "status": "Blocked", "notes": "Arbitrary external libraries are disallowed."},
+    {"fn": "ffunction, fvariable, fconstant", "status": "Blocked", "notes": "Disallowed in `.dsp` files and serverless Studio; `ffunction` is allowed only in a co-located `helpers.lib` + `helpers.h` for native `zoom-faust-fx build`."},
+    {"fn": 'import("...") other than stdfaust.lib / pedal.lib / local helpers.lib', "status": "Blocked", "notes": "Arbitrary external libraries are disallowed."},
     {"fn": "pm.* (physmodels.lib)", "status": "Blocked", "notes": "Physical-modeling instrument waveguides/tables fail cl6x and are not stereo pedal effects."},
     {"fn": "ho.* (hoa.lib)", "status": "Blocked", "notes": "High-order Ambisonics surround buses; Zoom MS Plus is strictly stereo I/O."},
     {"fn": "sy.* (synths.lib)", "status": "Blocked", "notes": "Gate/pitch-driven synth generators rather than audio-in effects."},
