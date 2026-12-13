@@ -1,6 +1,6 @@
 # zoom-faust-fx
 
-> **[Try the Live WebAssembly Browser Auditioner →](https://nealstewart.github.io/zoom-faust-fx/)**
+> **[Try the Live WebAssembly Auditioner →](https://nealstewart.github.io/zoom-faust-fx/)** · **[Open Browser Faust Studio →](https://nealstewart.github.io/zoom-faust-fx/studio.html)**
 
 > [!WARNING]
 > **Experimental software — use at your own risk.** This project compiles and loads unofficial bare-metal DSP binaries onto physical Zoom MultiStomp Plus pedals. Not all generated effects or compiler paths have been exhaustively validated on hardware, and bugs could crash, freeze, or otherwise affect your pedal. Always back up your pedal first (see `vendor/stomphacks/SAFETY.md`) and use this project strictly at your own risk.
@@ -83,45 +83,113 @@ If none of these are present, a default stompbox icon is generated automatically
 
 ---
 
-## Compiling & Testing (`zoom-faust-fx` CLI & Library)
+## Installation
 
-`zoom-faust-fx` is packaged as a standard Python package (`pyproject.toml`) providing both the `zoom-faust-fx` CLI and the reusable `zoom_faust_fx` library, connecting to a checked-out `stomphacks` repository via `--stomphacks-dir`, `STOMPHACKS_DIR`, or automatic current-directory/sibling detection. See [docs/cli.md](docs/cli.md) for the complete CLI reference (all subcommands, flags, output formats, and exit codes).
+### 1. Install `zoom-faust-fx` (Python 3.12+)
 
-### 1. Build a `.dsp` file or effect directory into `.ZD2` + `.ZIC`
+Clone the repository and install the package (add `[server]` to include FastAPI/Uvicorn for the local **Zoom Faust FX Studio** server, or `[dev]` for `pytest` and `clang-format`):
 
 ```bash
-export STOMPHACKS_DIR=/path/to/stomphacks
+git clone --recurse-submodules https://github.com/nealstewart/zoom-faust-fx.git
+cd zoom-faust-fx
 
-# Build a standalone .dsp file (runs C674x VLIW benchmark to populate manifest.json dspload)
-zoom-faust-fx build effects/svfflt/svfflt.dsp
+# Standard CLI & library install
+pip install -e .
 
-# Build an effect directory (outputs to effects/svfflt/build/ or --out <dir>)
-zoom-faust-fx build effects/svfflt
-
-# Skip the C674x VLIW benchmark step
-zoom-faust-fx build effects/svfflt --no-benchmark
+# Or include the local Studio IDE server + dev tools
+pip install -e ".[server,dev]"
 ```
 
-### 2. Benchmark, Calibrate, Check Aliasing, Verify Offline, and Install Safely
+You can also install directly from GitHub (or via `pipx`):
 
 ```bash
-# Run standalone C674x VLIW & memory-hierarchy benchmark (supports --json)
-zoom-faust-fx benchmark effects/svfflt/svfflt.dsp
-zoom-faust-fx benchmark effects/ --json
+pip install "git+https://github.com/nealstewart/zoom-faust-fx.git"
+```
 
-# Run native C-kernel signal calibration (Guitar / 808+909+303 profiles)
-zoom-faust-fx calibrate --guitar --808 rotgnaw luxtape
-zoom-faust-fx calibrate --all --no-aliasing
+### 2. Install Faust (`faust` CLI)
 
-# Run 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks
-zoom-faust-fx aliasing --heavy effects/rotgnaw/rotgnaw.dsp
-zoom-faust-fx aliasing --heavy --min-intentional-alias -40
+Required for compiling `.dsp` files to C:
 
-# Verify CRC32, round-trip, container envelope, stock catalog, ZIC, and REPORT.md offline
-zoom-faust-fx check effects/svfflt/build/XXSVFFLT.ZD2
+- **Linux (Debian/Ubuntu):** `sudo apt-get install faust`
+- **macOS (Homebrew):** `brew install faust`
+- **Windows (PowerShell — downloads & runs the official `grame-cncm/faust` `win64.exe` installer):**
+  ```powershell
+  $asset = (Invoke-RestMethod "https://api.github.com/repos/grame-cncm/faust/releases/latest").assets | Where-Object { $_.name -match "win64\.exe$" } | Select-Object -First 1
+  Invoke-WebRequest $asset.browser_download_url -OutFile "$env:TEMP\$($asset.name)"
+  Start-Process "$env:TEMP\$($asset.name)" -Wait
+  ```
+  Then add `C:\Program Files\Faust\bin` to your `PATH` and verify with `faust --version`.
 
-# Install safely via stomphacks/tools-pedal/pedal_diy.py
-zoom-faust-fx install effects/svfflt/build/XXSVFFLT.ZD2 --dry-run
+### 3. Set Up `stomphacks`
+
+`zoom-faust-fx` uses [`nealstewart/stomphacks`](https://github.com/nealstewart/stomphacks) (`minimal-fixes` branch, with its `zoom-zt2` submodule initialized). If you didn't initialize `vendor/stomphacks`, clone it as a sibling folder and point `STOMPHACKS_DIR` at it (or pass `--stomphacks-dir`):
+
+```bash
+git clone -b minimal-fixes --recurse-submodules https://github.com/nealstewart/stomphacks.git
+export STOMPHACKS_DIR=/path/to/stomphacks
+```
+
+### 4. Install TI C6000 CGT `8.5.0.LTS` (for `.ZD2` Hardware Builds)
+
+Download **TI Code Generation Tools for C6000 `8.5.0.LTS`** from Texas Instruments and set `ZOOM_TI_CGT` to its install directory (or place it at `<stomphacks_dir>/.tools/ti-cgt-c6000_8.5.0.LTS`):
+
+```bash
+export ZOOM_TI_CGT=/path/to/ti-cgt-c6000_8.5.0.LTS
+```
+
+### 5. Verify Your Setup
+
+```bash
+zoom-faust-fx --version
+faust --version
+zoom-faust-fx check fresh
+```
+
+*(Optional: **Podman** can run the containerized `linux/amd64` Studio server via `podman compose up`.)*
+
+---
+
+## Compiling & Testing (`zoom-faust-fx` CLI & Library)
+
+`zoom-faust-fx` is organized into four command pillars — `build`, `check`, `web`, and `pedal` — with universal target resolution (bare slugs like `svfflt`, effect dirs, `.dsp` files, `.ZD2` files, or `--all`) and backwards-compatible root shortcuts (`benchmark`, `calibrate`, `aliasing`, `install`, `studio`). See [docs/cli.md](docs/cli.md) for the complete CLI reference.
+
+### 1. Build a `.dsp` or Effect into `.ZD2` + `.ZIC` (or WASM)
+
+```bash
+# Build by slug, effect directory, or .dsp path (shorthand for `build zd2`)
+zoom-faust-fx build svfflt
+zoom-faust-fx build effects/svfflt/svfflt.dsp --no-benchmark
+
+# Compile all committed kernels into the WebAssembly Auditioner catalog
+zoom-faust-fx build wasm
+```
+
+### 2. Verify, Benchmark, Calibrate, Check Aliasing & Install Safely
+
+```bash
+# Verify .ZD2 CRC32, round-trip, envelope, stock catalog, ZIC, and REPORT.md offline
+zoom-faust-fx check svfflt
+
+# Verify committed gen/*.c kernels match .dsp + pedal.lib (or --stamp comment-only edits)
+zoom-faust-fx check fresh
+zoom-faust-fx check fresh --stamp <slug>
+
+# C674x VLIW cycle, memory-hierarchy & gain-staging benchmark (supports --json, --strict)
+zoom-faust-fx check benchmark svfflt
+zoom-faust-fx check benchmark --all --json
+
+# Native C-kernel signal calibration (Guitar / 808+909+303 profiles & --matrix knob grids)
+zoom-faust-fx check calibrate --guitar --808 rotgnaw luxtape
+zoom-faust-fx check calibrate --all --no-aliasing
+
+# 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks
+zoom-faust-fx check aliasing --heavy rotgnaw
+zoom-faust-fx check aliasing --heavy --min-intentional-alias -40
+
+# Physical pedal operations (wrapping stomphacks/tools-pedal/)
+zoom-faust-fx pedal ports
+zoom-faust-fx pedal backup --out backup/
+zoom-faust-fx pedal install svfflt --dry-run
 ```
 
 ### 3. Python Library API
@@ -139,15 +207,18 @@ for event in builder.build_steps(spec, run_benchmark=True):
 assert result.report_passed, result.report_summary
 ```
 
-### 4. Tests & Browser Auditioner
+### 4. Tests & Local Web Surfaces
 
 ```bash
 # Run unit and integration tests
 pixi run test
 
-# Compile all effects to WebAssembly and launch the browser auditioner
-pixi run web-build
-pixi run web
+# Build WASM catalog & serve the WebAssembly Pedalboard Auditioner (http://127.0.0.1:8765/)
+zoom-faust-fx build wasm
+zoom-faust-fx web serve --open
+
+# Launch the local FastAPI Zoom Faust FX Studio IDE (http://127.0.0.1:8000/studio.html)
+zoom-faust-fx web studio --open
 ```
 
 ### 5. Commit Regenerated Kernels
@@ -155,39 +226,11 @@ pixi run web
 The live auditioner and CI compile the **committed** `effects/<slug>/gen/<slug>.c`, not the `.dsp`. After editing a `.dsp` (or `pedal.lib`), rebuild the effect and commit `gen/` too. Each build stamps a `source_sha256` fingerprint of the `.dsp` + `pedal.lib` inputs into `gen/manifest.json`, and CI (`.github/workflows/check-gen.yml`, also gating the Pages deploy) fails when it no longer matches:
 
 ```bash
-pixi run check-gen                                # same check CI runs
-python tools/check_gen_fresh.py --stamp <slug>    # comment-only .dsp edit: re-stamp without rebuilding
+zoom-faust-fx check fresh                  # same check CI runs
+zoom-faust-fx check fresh --stamp <slug>   # comment-only .dsp edit: re-stamp without rebuilding
 ```
 
 Generated kernels are normalized with `clang-format` (pinned in the `dev` extras; override the binary with `CLANG_FORMAT`). Without it, builds still succeed but print a warning.
-
----
-
-## Setup
-
-### Dependencies
-
-- **Python 3.12+** (`pip install -e ".[server]"` to include FastAPI & Uvicorn for **Zoom Faust FX Studio**)
-- **[Faust](https://faust.grame.fr/) (`faust` CLI)** — required for `.dsp` → C compilation:
-  - **Linux (Debian/Ubuntu):** `sudo apt-get install faust`
-  - **macOS (Homebrew):** `brew install faust`
-  - **Windows (PowerShell — downloads & runs the latest official `grame-cncm/faust` `win64.exe` installer):**
-    ```powershell
-    $asset = (Invoke-RestMethod "https://api.github.com/repos/grame-cncm/faust/releases/latest").assets | Where-Object { $_.name -match "win64\.exe$" } | Select-Object -First 1
-    Invoke-WebRequest $asset.browser_download_url -OutFile "$env:TEMP\$($asset.name)"
-    Start-Process "$env:TEMP\$($asset.name)" -Wait
-    ```
-    Then add `C:\Program Files\Faust\bin` to your `PATH` and verify with `faust --version`.
-- **`stomphacks`** checkout (with `zoom-zt2` initialized) — currently requires the [`nealstewart/stomphacks`](https://github.com/nealstewart/stomphacks) fork (`minimal-fixes` branch) for some fixes; set `STOMPHACKS_DIR=/path/to/stomphacks` (or pass `--stomphacks-dir`).
-- **TI C6000 CGT `8.5.0.LTS`** — set `ZOOM_TI_CGT` to its install directory (or place it at `<stomphacks_dir>/.tools/ti-cgt-c6000_8.5.0.LTS`).
-- **Podman** (optional, for running the containerized `linux/amd64` Studio server via `podman compose up`).
-
-```bash
-# Install zoom-faust-fx in editable mode (or via pipx)
-pip install -e /path/to/zoom-faust-fx
-# or directly from GitHub:
-pip install "git+https://github.com/nealstewart/zoom-faust-fx.git"
-```
 
 ---
 
