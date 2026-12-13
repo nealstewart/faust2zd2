@@ -91,8 +91,9 @@ fmt_drv_scale = ba.selectn(6, fmt_i, 0.90, 1.00, 1.12, 1.22, 1.35, 1.40);
 fmt_asym = ba.selectn(6, fmt_i, 0.85, 1.00, 1.15, 1.10, 1.35, 1.40);
 fmt_trim = ba.selectn(6, fmt_i, 1.18, 1.00, 0.78, 0.58, 0.44, 0.42);
 
-// Playhead gap/spacing FIR, HF bandwidth ceiling (Hz), and DC/LF high-pass cutoff (Hz)
-fmt_fir_max = ba.selectn(6, fmt_i, 0.16, 0.24, 0.28, 0.32, 0.36, 0.38);
+// Playhead gap/spacing FIR (h1 > 0.25 creates physical head-gap sinc null below Nyquist),
+// HF bandwidth ceiling (Hz), and DC/LF high-pass cutoff (Hz)
+fmt_fir_max = ba.selectn(6, fmt_i, 0.16, 0.24, 0.30, 0.34, 0.38, 0.42);
 fmt_fir_tscale = 0.88;
 fmt_bw_hz = ba.selectn(6, fmt_i, 20000.0, 20000.0, 12035.0, 7572.0, 4865.0, 3823.0);
 fmt_bw_lp_a = ba.if(fmt_i<=1, 1.0, ema_hz(fmt_bw_hz));
@@ -113,12 +114,12 @@ fmt_mod_scale = ba.selectn(6, fmt_i, 0.65, 1.00, 1.20, 1.45, 1.80, 1.95);
 fmt_hiss_max = ba.selectn(6, fmt_i, 0.0040, 0.0060, 0.0140, 0.0500, 0.1100, 0.1600);
 fmt_hiss_lvl = fmt_hiss_max*hiss_kn*hiss_kn;
 
-// Narrow-track stereo crosstalk & R azimuth skew (active on linear VHS)
-fmt_xtalk = ba.if(fmt_i==5, 1.0, 0.0);
+// Format-scaled stereo crosstalk & R azimuth phase skew (subtle on mastering reel -> full on VHS)
+fmt_xtalk = ba.selectn(6, fmt_i, 0.06, 0.10, 0.18, 0.28, 0.40, 1.00);
 
 // ---- 1. Physical AC Bias Parameters & 4x-Oversampled Jiles-Atherton Hysteresis ----
 // Constants from J. Chowdhury (DAFx-19 / CHOW Tape Model):
-//   - Fixed coercivity/pinning k = 0.47875, inter-domain coupling alpha = 0.0016
+//   - Fixed coercivity/pinning k = 0.47875, inter-domain coupling alpha = 0.06 (in helpers.h)
 //   - Reversibility c increases with Bias (low Bias = wide irreversible loop & natural
 //     magnetic zero-crossing deadzone; high Bias = linearized reversible curve + HF self-erasure)
 over_bias = max(0.0, bias-0.5)*2.0;
@@ -130,7 +131,7 @@ ja_k = 0.47875;
 ja_c = 0.30+0.60*sqrt(bias);
 ja_1mc = 1.0-ja_c;
 ja_1mc_inv_k = ja_1mc/max(0.04, ja_1mc*ja_k);
-ja_9c_inv_a = 9.0*ja_c*ja_inv_a;
+ja_c_inv_a = ja_c*ja_inv_a;
 
 // 4x oversampled (176.4 kHz) midpoint hysteresis via compile-time-inlined `pd_ja_hyst2_step`:
 //   - Runs 2 pairs of Jiles-Atherton quarter-steps (4x rate, 75.6 ms DC leak)
@@ -141,8 +142,8 @@ ja_step_4x(h_prev, h_curr, m_prev) = m3, y0, y1
     with {
         stp = 0.25*(h_curr-h_prev);
         h2 = h_prev+2.0*stp;
-        m1 = pd_ja_hyst2_step(m_prev, h_prev, stp, ja_inv_a, ja_9c_inv_a, ja_1mc_inv_k, ja_leak2);
-        m3 = pd_ja_hyst2_step(m1, h2, stp, ja_inv_a, ja_9c_inv_a, ja_1mc_inv_k, ja_leak2);
+        m1 = pd_ja_hyst2_step(m_prev, h_prev, stp, ja_inv_a, ja_c_inv_a, ja_1mc_inv_k, ja_leak2);
+        m3 = pd_ja_hyst2_step(m1, h2, stp, ja_inv_a, ja_c_inv_a, ja_1mc_inv_k, ja_leak2);
         y0 = pd_soft_clip(1.45*m1);
         y1 = pd_soft_clip(1.45*m3);
     };
@@ -167,10 +168,14 @@ playhead_fir_dyn(h1, x) = h1*(x+x'')+(1.0-2.0*h1)*x';
 // Cassette/tape HF bandwidth ceiling (exact pass-through on 30IPS/REEL where fmt_bw_lp_a == 1.0)
 bw_ceiling(x) = lp1(fmt_bw_lp_a, x);
 
-// Format-tuned head-bump biquad resonator with dynamic reproduce-head / output-transformer
-// soft-knee saturation on the resonant low-end body (keeps pushed 40-125 Hz fat & glued
-// without adding 1x HF cubic aliasing to highs).
-head_bump_sat(x) = x+pd_soft_clip(hb_res*0.90)*1.1111111
+// Format-tuned head-bump SVF resonator + stateful output-transformer LF magnetic core hysteresis
+// (lagging magnetic flux integrator with asymmetric core saturation; 1 state word/ch).
+xfmr_a = ema_hz(140.0);
+xfmr_core(u) = (step~_)
+    with {
+        step(b_prev) = b_prev+xfmr_a*(pd_soft_clip((u+0.12*b_prev)*0.92+0.04*u*u)-b_prev);
+    };
+head_bump_sat(x) = x+xfmr_core(hb_res)*1.1111111
     with {
         hb_res = (bump*hb_gain)*fi.svf.bp(fmt_hb_hz, fmt_hb_q, x);
     };
@@ -181,7 +186,7 @@ env_ar(att, rel, x) = (step(abs(x))~_)
         step(v, prev) = prev+ba.if(v>prev, att, rel)*(v-prev);
     };
 
-// Stereo-decorrelated band-limited oxide noise & Brownian transport drift (pure integer LCG, 0 SPTRUNC)
+// Stereo-decorrelated band-limited oxide noise & shared pinch-roller Brownian transport drift
 n_raw = no.noises(2, 0);
 n_raw_r = no.noises(2, 1);
 alpha_hiss = ema_hz(3823.0);
@@ -189,9 +194,9 @@ alpha_drift = ema_hz(3.16);
 // Warmer oxide grain profile (injected pre-dc_block so dc_block removes sub-LF, 1 state word/ch)
 hiss_shape(n) = lp1(alpha_hiss, n);
 
-// Heavily low-passed Brownian pinch-roller drift (2 state words total)
+// Shared pinch-roller Brownian drift (1 state word; single pinch roller moves both stereo tracks)
 drift_l = aa.clip(-1.0, 1.0, lp1(alpha_drift, n_raw)*32.0);
-drift_r = aa.clip(-1.0, 1.0, lp1(alpha_drift, n_raw_r)*32.0);
+drift_r = aa.clip(-1.0, 1.0, 0.85*drift_l+0.15*flt_r);
 
 // ---- 4. Organic Wow, Flutter, Brownian Drift, Capstan Drag & FM-to-AM Dropouts ----
 wow_l = pd_osc(wow_hz);
