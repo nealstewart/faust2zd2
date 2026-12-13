@@ -40,7 +40,7 @@ import("stdfaust.lib");
 drive = hslider("Drive[1][tooltip:Pre-filter saturation (0..100).]", 40, 0, 100, 1) : si.smoo;
 freq  = hslider("Freq[2][unit:Hz][tooltip:Low-pass cutoff (180..7500 Hz).]", 1400, 180, 7500, 1) : si.smoo;
 res   = hslider("Res[3][tooltip:Filter resonance Q (0.7..10).]", 3.0, 0.7, 10.0, 0.1) : si.smoo;
-level = hslider("Level[4][curve:stock_vol][tooltip:Output level (80 is unity).]", 80, 0, 100, 1) : si.smoo;
+level = hslider("Level[4][curve:stock_vol][tooltip:Output level (80 is unity).]", 80, 0, 100, 1) : /(80.0) : si.smoo;
 
 // Unity-calibrated saturation for the MS Plus nominal bus (~0.25 RMS)
 drive_gain  = 1.0 + drive * 0.12;
@@ -50,12 +50,12 @@ saturate(x) = ma.tanh(x * drive_gain) * makeup;
 process(x) = x
     : fi.highpass(1, 95.0)
     : saturate
-    : fi.svf_lp(freq, res)
+    : fi.svf.lp(freq, res)
     : fi.dcblocker
     : *(level);
 ```
 
-See [docs/writing-effects.md](docs/writing-effects.md) for the complete authoring guide, hardware limits, custom 1-bit pedal icon instructions, and repository examples.
+See [docs/writing-effects.md](docs/writing-effects.md) for the complete authoring guide, hardware limits, custom 1-bit pedal icon instructions, and repository examples, and [docs/pedal-lib.md](docs/pedal-lib.md) for the `pedal.lib` helper reference. For more details about how `zoom-faust-fx` adapts Faust-compiled C99 to C674x, look in [docs/static-analysis.md](docs/static-analysis.md), [docs/c674x-adaptation.md](docs/c674x-adaptation.md), and [docs/optimizations.md](docs/optimizations.md).
 
 ---
 
@@ -212,10 +212,9 @@ Generated kernels are normalized with `clang-format` (pinned in the `dev` extras
 
 ## Tested Effects
 
-Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `37` effects in `zoom-faust-fx` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic/sine sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
+Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `52` effects in `zoom-faust-fx` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic chord sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
 
-- **Verified working on hardware (`37/37`):** `superchp`, `burrowdly`, `busglue`, `bussat`, `cdskip`, `datdesk`, `deskdrv`, `disruptor`, `firecho`, `gnaw`, `graindly`, `uknow`, `luxadly`, `luxhall`, `luxtape`, `dreamvb`, `octring`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `ringvrb`, `sunnyens`, `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `orchchr`, `tzflng`, `vocalfe`, `wavefold`, `wtdelay`, `playchr`, `playdly`, `playvrb`, `playchp`, `megachp`
-- **Not yet tested on device:** `baddesk`, `luxtdly`, `rotsaw`, `rotgnaw` *(compiled & verified in C674x/WASM/native harnesses; pending physical MS-70CDR+ hardware QA)*
+- **Verified working on hardware (`52/52`):** `badbus`, `badcodec`, `baddesk`, `badsamp`, `badchip`, `majormoot`, `taxidrv`, `superchp`, `burrowdly`, `busglue`, `bussat`, `cdskip`, `datdesk`, `deadram`, `deskdrv`, `disruptor`, `firecho`, `gnaw`, `graindly`, `harmtrm`, `jnglcmp`, `uknow`, `luxadly`, `luxhall`, `luxtape`, `luxtdly`, `dreamvb`, `octring`, `peaklim`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `rotsaw`, `90ssamp`, `ringvrb`, `rotgnaw`, `sunnyens`, `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `orchchr`, `tzflng`, `vocalfe`, `wavefold`, `wtdelay`, `playchr`, `playdly`, `playvrb`, `playchp`, `megachp`
 
 ---
 

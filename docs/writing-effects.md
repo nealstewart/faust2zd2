@@ -1,6 +1,6 @@
 # Write Faust Effects for Zoom MS Plus
 
-This guide gives the rules and procedures to write custom Faust DSP effects for Zoom MS Plus pedals.
+This guide gives the rules and procedures to write custom Faust DSP effects for Zoom MS Plus pedals. For more details about how `zoom-faust-fx` adapts Faust-compiled C99 to C674x, look in [docs/static-analysis.md](static-analysis.md), [docs/c674x-adaptation.md](c674x-adaptation.md), and [docs/optimizations.md](optimizations.md).
 
 ---
 
@@ -59,18 +59,62 @@ Smooth every continuous knob with `: si.smoo` to prevent clicks during parameter
 
 Zoom MS Plus pedals run bare-metal TI TMS320C674x DSP code at `44100 Hz` in `16`-sample blocks. Follow these rules so your effect compiles and passes safety checks:
 
-1. Import only `stdfaust.lib` and optionally `pedal.lib` ([effects/pedal.lib](../effects/pedal.lib)).
+1. Import only `stdfaust.lib`, `pedal.lib` ([effects/pedal.lib](../effects/pedal.lib)), and an optional local `helpers.lib` in the same effect folder.
 2. Write `process(x) = ...;` for mono effects (expanded to stereo) or `process(l, r) = ..., ...;` for stereo effects.
 3. Calibrate unity gain near the `0.25 RMS` nominal pedal bus level.
 4. Add `fi.dcblocker` after asymmetric saturation or waveshaper stages.
 5. Use power-of-two buffer sizes (`512`, `1024`, `2048`, `4096`, `8192`, `16384`, `32768`) for `de.delay` and `de.fdelay`. Non-power-of-two sizes emit integer modulo calls (`CALLP`) that fail verification.
 6. Keep fast state (`instance[2]`) at or below `188` bytes and external SDRAM (`instance[3]`) at or below `529,200` bytes.
-7. Do not use `hbargraph`, `vbargraph`, or raw C FFI (`ffunction`, `fvariable`, `fconstant`).
+7. Do not use `hbargraph` or `vbargraph`. Use `ffunction` only inside a local `helpers.lib` file paired with `helpers.h` (see Section 6).
 8. Do not use blocked modules (`pm.*`, `ho.*`, `sy.*`, `dx.*`, `wd.*`, `wa.*`, `ve.klonCentaur`, `re.stereo_freeverb`, `re.zita_rev1_stereo`, `re.jpverb`). Use `re.dattorro_rev`, `re.jcrev`, or `pd_freeverb` from `pedal.lib`.
+9. Use `pedal.lib` LFO helpers instead of standard `os.*` oscillators for modulation LFOs (see Section 5).
 
 ---
 
-## 5. Add a Custom Pedal Icon (Optional)
+## 5. Use `pedal.lib` Helpers
+
+Import `pedal.lib` ([effects/pedal.lib](../effects/pedal.lib)) alongside `stdfaust.lib` (see [docs/pedal-lib.md](pedal-lib.md) for the complete 41-function API reference):
+
+```faust
+import("stdfaust.lib");
+import("pedal.lib");
+```
+
+**Why use `pedal.lib` instead of writing everything from `stdfaust.lib`?**
+- **Portable + hardware-native**: [effects/pedal.lib](../effects/pedal.lib) is pure standard Faust, so your `.dsp` still compiles in desktop Faust and browser Studio. During C674x builds, [faust_bridge.py](../zoom_faust_fx/faust_bridge.py) shadows it with [lib_c674x/pedal.lib](../zoom_faust_fx/lib_c674x/pedal.lib) to hook into Zoom MS Plus hardware features (Q31 LFO Loop 1, live Tap Tempo BPM, and footswitch/bypass state) that standard Faust cannot express.
+- **Built for C674x limits**: Helpers are division-free, branchless, calibrated for the `0.25 RMS` pedal bus, and sized to fit the `188 B` fast-state and `529 KB` SDRAM budgets.
+- **Automatic aliasing & `SR_DRIFT` checks**: Using the `pedal.lib` time, delay, and runtime helpers (`pd_ms2samp`, `pd_time_sync*`, `pd_delay`/`pd_fdelay*`, `pd_freeverb`, `pd_bbd_attack_st`, `pd_fsw_active`) lets `zoom-faust-fx check aliasing` automatically scale sample rates, widen buffers, and stomp momentary loopers at `2x` and `8x` sample rates (see [docs/pedal-lib.md](pedal-lib.md)).
+
+| Category | Helpers | Why Use Them |
+|---|---|---|
+| Q31 LFOs | `pd_osc`, `pd_osccos`, `pd_oscp`, `pd_quadosc`, `pd_triosc`, `pd_osc_spread`, `pd_quad4`, `pd_lf_saw*`, `pd_lf_triangle*`, `pd_lf_squarewave*`, `pd_lf_sh` | Lower into the Q31 Loop 1 pre-pass (zero wavetable SDRAM, shared phase accumulators, hardware `ctx[9..10]` tempo ramp for `lfo_sync`). Standard `os.*` oscillators stay in the main float loop. |
+| Pedal runtime & sync | `pd_bpm`, `pd_bpm_ms`, `pd_time_sync_ms`, `pd_time_sync32_ms`, `pd_lfo_sync_hz`, `pd_fsw_active`, `pd_is_unlatch` | Read live pedal BPM, implement single-knob ms + note-subdivision sync, and support trailing bypass or momentary footswitch modes. |
+| Saturators & quantizers | `pd_soft_clip`, `pd_soft_clip_adaa`, `pd_quant12`, `pd_sat16` | Division-free, branchless saturation and 1st-order ADAA calibrated for the `0.25 RMS` pedal bus. |
+| Filters & oversampling | `pd_ema`, `pd_allpass1`, `pd_decim4_butter`, `pd_bbd_attack_st`, `pd_tukey20` | Zero-division filters, 4x Butterworth TPT decimation, BBD transient softening, and branchless grain windowing. |
+| SDRAM delays & reverb | `pd_delay`, `pd_fdelay1`–`pd_fdelay3`, `pd_freeverb` | Pre-sized 4096-sample power-of-two SDRAM ring buffers (with shared-signal buffer reuse) and a Zoom-budget stereo reverb replacing blocked `re.stereo_freeverb`. |
+
+---
+
+## 6. Write Inline C Helpers (`helpers.h` and `helpers.lib`, Optional)
+
+Use `helpers.h` and `helpers.lib` in the effect folder when part of your DSP needs hand-tuned C674x math, tight oversampling, or custom stateful cores. `zoom-faust-fx build` inlines `helpers.h` directly into `gen/<slug>.c` and tracks both files in `source_sha256`.
+
+1. **Write `effects/<slug>/helpers.h`**:
+   - Mark every function `static inline` and add `#pragma FUNC_ALWAYS_INLINE(<fn>)` under `#ifdef __TI_COMPILER_VERSION__` so TI `cl6x` emits zero `CALLP` instructions.
+   - For stateful helpers, define `SH_EXTRA_STATE_WORDS`, `sh_extra_state_t`, `sh_extra_state_init`, and `sh_extra_state_scrub`, and pass `&pstate->extra` via a wrapper macro so persistent state lives safely inside `instance[2]`.
+2. **Bind in `effects/<slug>/helpers.lib`**: Declare each C function or macro with `ffunction(...)`.
+3. **Import in `effects/<slug>/<slug>.dsp`**: Add `import("helpers.lib");` and call the helper in `process`.
+
+Examples in the repository:
+- **Stateless C helper**: [effects/gnaw/helpers.h](../effects/gnaw/helpers.h) · [helpers.lib](../effects/gnaw/helpers.lib)
+- **Stateful C helper (`sh_extra_state_t`)**: [effects/svfflt/helpers.h](../effects/svfflt/helpers.h) · [helpers.lib](../effects/svfflt/helpers.lib)
+
+> [!NOTE]
+> Effects that use `helpers.h` compile with `zoom-faust-fx build` (native C674x and WebAssembly Auditioner), but not in browser-only serverless Studio because `helpers.h` requires the C compiler.
+
+---
+
+## 7. Add a Custom Pedal Icon (Optional)
 
 Zoom MS Plus `.ZIC` icon files contain two 1-bit monochrome frames (black ink on white LCD):
 
@@ -101,23 +145,34 @@ If you provide no custom icon, the builder generates a default stompbox icon aut
 
 ---
 
-## 6. Study Repository Examples
+## 8. Study Repository Examples
 
-Use these verified effects in `effects/` as references:
+Start from the simplest verified effects in `effects/`:
 
 | Pattern | Example File | Highlights |
 |---|---|---|
-| Resonant filter | [effects/svfflt/svfflt.dsp](../effects/svfflt/svfflt.dsp) | Compact SVF filter with clean knob mapping. |
-| Stereo tape saturator | [effects/luxtape/luxtape.dsp](../effects/luxtape/luxtape.dsp) | Multi-mode selector (`[style:menu{...}]`), saturation, and `[curve:stock_vol]`. |
+| Minimal pure-Faust stereo FX | [effects/vocalfe/vocalfe.dsp](../effects/vocalfe/vocalfe.dsp) | 88-line pure Faust stereo chain (HPF, gate, de-esser, soft clip). |
+| Flanger + custom icon | [effects/tzflng/tzflng.dsp](../effects/tzflng/tzflng.dsp) · [icon.py](../effects/tzflng/icon.py) | 87-line pure Faust flanger with SDRAM delays and a programmatic 1-bit icon. |
+| Mode selector + `pedal.lib` LFOs | [effects/playchr/playchr.dsp](../effects/playchr/playchr.dsp) | 104-line stereo chorus using `[style:menu{...}]` and `pd_*` LFO helpers. |
 | Tempo-synced delay | [effects/playdly/playdly.dsp](../effects/playdly/playdly.dsp) | Power-of-two SDRAM delay buffers and tempo sync. |
 | Stereo reverb | [effects/luxhall/luxhall.dsp](../effects/luxhall/luxhall.dsp) | Stereo reverb tank tuned for the MS Plus DSP budget. |
-| Flanger + custom icon | [effects/tzflng/tzflng.dsp](../effects/tzflng/tzflng.dsp) · [icon.py](../effects/tzflng/icon.py) | Through-zero flanger with a programmatic 1-bit icon. |
 | Intentional aliasing | [effects/datdesk/datdesk.dsp](../effects/datdesk/datdesk.dsp) · [cdskip.dsp](../effects/cdskip/cdskip.dsp) | Uses `declare zd2_intentional_aliasing "true";`. |
-| Shared DSP helpers | [effects/pedal.lib](../effects/pedal.lib) | Zoom-tuned filters, oscillators, delays, and `pd_freeverb`. |
+| Shared DSP helpers | [effects/pedal.lib](../effects/pedal.lib) · [docs/pedal-lib.md](pedal-lib.md) | Zoom-tuned filters, Q31 LFOs, delays, and `pd_freeverb`. |
 
 ---
 
-## 7. Procedure: Build, Test, and Commit an Effect
+## 9. Calibrate Gain Staging and Check Aliasing
+
+After you build `gen/<slug>.c`, run the native host checks before loading the effect onto a pedal (see [docs/cli.md](cli.md) for all flags and status definitions):
+
+- **Signal calibration (`zoom-faust-fx check calibrate --guitar --808 <slug>`)**: Runs guitar and 808/909/303 sweeps (add `--matrix` for knob-interaction grids) to check unity gain at `0.25 RMS`, headroom, DC offset, and voicing.
+- **Aliasing and sample-rate invariance (`zoom-faust-fx check aliasing --heavy <slug>`)**: Checks 1x-vs-8x chirp aliasing and 1x-vs-2x `SR_DRIFT`.
+  - If a clean effect reports `WARN` or `ALIAS`, add oversampling or ADAA (`pd_soft_clip_adaa` or `helpers.h`), or set `declare zd2_intentional_aliasing "true";` if aliasing is by design.
+  - If it reports `SR_DRIFT`, replace hardcoded `44100` constants with `ma.SR`-derived expressions.
+
+---
+
+## 10. Procedure: Build, Test, and Commit an Effect
 
 1. Build the effect into `gen/`, `.ZD2`, `.ZIC`, and `REPORT.md`:
    ```bash
