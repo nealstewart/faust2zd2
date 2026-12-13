@@ -170,6 +170,9 @@ After you build `gen/<slug>.c`, run the native host checks before loading the ef
   - If a clean effect reports `WARN` or `ALIAS`, add oversampling or ADAA (`pd_soft_clip_adaa` or `helpers.h`), or set `declare zd2_intentional_aliasing "true";` if aliasing is by design.
   - If it reports `SR_DRIFT`, replace hardcoded `44100` constants with `ma.SR`-derived expressions.
 
+> [!NOTE]
+> Use `pedal.lib` helpers for sample-rate-based calculations (`pd_ms2samp`, `pd_time_sync*`, `pd_delay`/`pd_fdelay*`, `pd_freeverb`, `pd_bbd_attack_st`). `check aliasing` runs your `.dsp` at `2x` and `8x` sample rates and automatically scales `pedal.lib` buffers and coefficients at test time (see [docs/pedal-lib.md](pedal-lib.md)).
+
 ---
 
 ## 10. Procedure: Build, Test, and Commit an Effect
