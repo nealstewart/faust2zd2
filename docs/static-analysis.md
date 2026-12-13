@@ -53,19 +53,19 @@ After TI `cl6x` compiles the kernel, [benchmark.py](../zoom_faust_fx/benchmark.p
 
 ### Step 3: Loop Classification and Block VLIW Cycles
 
-The analyzer classifies the audio function into one of three loop shapes:
+The analyzer identifies all non-overlapping active loops (`SPLOOP` blocks and backward branches) before the main function return (`B`/`BNOP` to `B3`/`A1`), excluding cold fail-closed/bypass loops placed after the main return. It sums every active loop's cycles plus the straight-line prologue and epilogue, and labels the function by its highest-cost primary loop:
 
-| Loop Type | Detection Rule | Block VLIW Cycles Formula |
+| Loop Type | Detection Rule | Per-Loop VLIW Cycles Formula |
 |---|---|---|
-| `SPLOOP(II=N)` | `SPLOOP` / `SPLOOPD` / `SPLOOPW <II>` through `SPKERNEL` | `prologue + (16 * II + body_cyc) + 12` |
-| `SW-Pipelined` / `Scalar-VLIW` | Largest backward branch (`B` / `BNOP` to `$C$L*` + 5-cycle delay slot), excluding unreachable forward-skipped paths | `prologue + iter_cyc * trip_count + epilogue` (`trip_count = 13` if `SUB ..., 0x4` prologue is found, else `16`) |
+| `SPLOOP(II=N)` | `SPLOOP` / `SPLOOPD` / `SPLOOPW <II>` through `SPKERNEL` | `16 * II + body_cyc` |
+| `SW-Pipelined` / `Scalar-VLIW` | Backward branch (`B` / `BNOP` to `$C$L*` + 5-cycle delay slot), excluding unreachable forward-skipped paths | `iter_cyc * trip_count` (`trip_count = 13` if `SUB ..., 0x4` prologue is found, else `16`) |
 | `Flat` | No loop found | Straight-line packet count |
 
 ### Step 4: Memory-Hierarchy Stall Model
 
-The analyzer estimates cache and external SDRAM stalls from memory load instructions (`LDW`, `LDNDW`, `LDDW`):
-- `uses_sdram`: True if the disassembly loads `instance[3]` (`*[+]?[AB]\d+\[3\]`).
-- `non_stack_loads = max(0, mem_loads - total_spills)`.
+The analyzer estimates cache and external SDRAM stalls from static non-stack memory loads (`LDW`, `LDNDW`, `LDDW` not referencing `B15`) in the active function body (matching C674x's 64-byte / 16-float L1D cache lines):
+- `uses_sdram`: True if the active disassembly loads `instance[3]` (`*[+]?[AB]\d+\[3\]`).
+- `non_stack_loads`: Count of static `LDW`/`LDNDW`/`LDDW` instructions without `B15` (`count_non_stack_loads`).
 - `l1d_l2_stall`: `min(non_stack_loads, 8) * 4` without SDRAM, or `non_stack_loads * 6` with SDRAM.
 - `sdram_stall`: `max(1, non_stack_loads // 4) * 75` when `uses_sdram` is true, otherwise `0`.
 

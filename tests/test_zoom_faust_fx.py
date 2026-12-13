@@ -103,6 +103,62 @@ Fx_SFX_Delay:
             self.assertTrue(m.uses_sdram)
             self.assertGreater(m.sdram_stall_cycles, 0)
 
+    def test_non_stack_loads_not_zeroed_by_loop_spills(self) -> None:
+        spill_sdram_dis = """
+Fx_SFX_SpillDelay:
+    LDW.D1T1 *+A4[3],A5
+    LDW.D1T1 *+A4[2],A6
+    LDW.D1T1 *+A4[1],A7
+    LDW.D1T1 *+B4[1],B5
+    LDW.D1T1 *+A5[0],A8
+    LDW.D1T1 *+A5[1],A9
+    LDW.D1T1 *+A5[2],A10
+    LDW.D1T1 *+A5[3],A11
+    NOP 4
+    SPLOOP 4
+    LDW.D2T2 *+B15[1],B6
+    STW.D2T2 B6,*+B15[2]
+    LDW.D1T1 *A5++,A12
+    SPKERNEL 1,0
+    B.S2 B3
+    NOP 5
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            dis_p = Path(tmp) / "spill.audio.dis"
+            dis_p.write_text(spill_sdram_dis, encoding="utf-8")
+            m = benchmark.analyze_dis_file(dis_p, eff_name="SpillDelay")
+            self.assertTrue(m.uses_sdram)
+            self.assertGreater(m.total_spills_per_block, 16)
+            # 9 non-stack loads -> l1d_l2_stall = 9 * 6 = 54, sdram_stall = (9 // 4) * 75 = 150
+            self.assertEqual(m.l1d_l2_stall_cycles, 54)
+            self.assertEqual(m.sdram_stall_cycles, 150)
+
+    def test_multi_loop_counts_active_loops_and_ignores_cold_bypass(self) -> None:
+        multi_dis = """
+Fx_SFX_Multi:
+    LDW.D1T1 *+A4[2],A5
+    SPLOOP 2
+    ADD.L1 A5,1,A5
+    SPKERNEL 1,0
+    SPLOOP 6
+    MPYSP.M1 A5,A5,A5
+    SPKERNEL 1,0
+    B.S2 B3
+    NOP 5
+    SPLOOP 20
+    STW.D1T1 A0,*A4++[1]
+    SPKERNEL 1,0
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            dis_p = Path(tmp) / "multi.audio.dis"
+            dis_p.write_text(multi_dis, encoding="utf-8")
+            m = benchmark.analyze_dis_file(dis_p, eff_name="Multi")
+            # Primary loop is SPLOOP(II=6); active SPLOOP(II=2) is also counted,
+            # while cold SPLOOP(II=20) after `B.S2 B3` is excluded.
+            self.assertEqual(m.loop_type, "SPLOOP(II=6)")
+            self.assertLess(m.vliw_cycles, 250)
+            self.assertGreater(m.vliw_cycles, 120)
+
     def test_gain_staging_probe(self) -> None:
         manifest = {
             "name": "UnityProbe",

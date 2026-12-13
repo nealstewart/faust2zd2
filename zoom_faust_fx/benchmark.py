@@ -134,6 +134,42 @@ def count_vliw_cycles_in_lines(lines: list[str]) -> tuple[int, int, int]:
     return cycles, insts, stack_ops
 
 
+def count_non_stack_loads(lines: list[str]) -> int:
+    """Count static non-stack memory loads (`LDW`/`LDNDW`/`LDDW` not referencing `B15`)."""
+    loads = 0
+    for raw in lines:
+        line = clean_dis6x_line(raw)
+        if not line or line.startswith(";") or line.startswith(".fphead"):
+            continue
+        line_body = re.sub(r"^\|\|\^?\s*", "", line) if line.startswith("||") else line
+        if "B15" not in line_body and re.search(r"\bLD(?:W|NDW|DW)\b", line_body):
+            loads += 1
+    return loads
+
+
+def _effective_bwd_loop_cycles(loop_lines: list[str]) -> tuple[int, int, int]:
+    """Compute effective per-iteration cycles, instruction count, and spills for a backward loop."""
+    _, loop_inst, loop_spills = count_vliw_cycles_in_lines(loop_lines)
+    skipped_mask = [False] * len(loop_lines)
+    i = 0
+    while i < len(loop_lines):
+        s = loop_lines[i]
+        if not skipped_mask[i] and not s.startswith("[") and not re.match(r"^\|\|\s*\[", s):
+            m_fwd = re.search(r"\bB(?:NOP)?\.S[12]\s+(\$C\$L\d+)", s)
+            if m_fwd:
+                target_lbl = m_fwd.group(1)
+                for j in range(i + 1, len(loop_lines)):
+                    if loop_lines[j] == f"{target_lbl}:":
+                        for k in range(i + 2, j):
+                            skipped_mask[k] = True
+                        break
+        i += 1
+
+    effective_lines = [line for k, line in enumerate(loop_lines) if not skipped_mask[k]]
+    effective_iter_cyc, _, _ = count_vliw_cycles_in_lines(effective_lines)
+    return max(1, effective_iter_cyc), loop_inst, loop_spills
+
+
 def analyze_dis_file(dis_path: Path, eff_name: str = "", *, strict: bool = True) -> BenchmarkMetrics:
     """Analyze a `.audio.dis` disassembly to compute VLIW, memory, and dspload metrics."""
     raw_lines = [
@@ -153,7 +189,9 @@ def analyze_dis_file(dis_path: Path, eff_name: str = "", *, strict: bool = True)
         if m:
             labels[m.group(1)] = idx
 
-    backward_loops: list[tuple[str, int, int]] = []
+    # Collect all candidate backward loops and hardware SPLOOP blocks.
+    candidates: list[dict] = []
+
     for idx, s in enumerate(raw_lines):
         m = re.search(r"\bB(?:NOP)?\.S[12]\s+(\$C\$L\d+)\b", s)
         if m:
@@ -172,9 +210,27 @@ def analyze_dis_file(dis_path: Path, eff_name: str = "", *, strict: bool = True)
                         m_n = re.match(r"^NOP\s+(\d+)", nxt)
                         pkt_after += int(m_n.group(1)) if m_n else 1
                     end_idx += 1
-                backward_loops.append((lbl, labels[lbl], end_idx))
+                start_idx = labels[lbl]
+                iter_cyc, l_inst, l_spills = _effective_bwd_loop_cycles(raw_lines[start_idx:end_idx])
+                pre_window = raw_lines[max(0, start_idx - 40) : start_idx]
+                is_sw_pipelined = any(
+                    re.search(r"\bSUB\.[A-Za-z0-9]+\s+[AB]\d+,\s*0x4,", pl) for pl in pre_window
+                )
+                trip = 13 if is_sw_pipelined else 16
+                candidates.append(
+                    {
+                        "kind": "bwd",
+                        "start": start_idx,
+                        "end": end_idx,
+                        "trip": trip,
+                        "iter_cyc": iter_cyc,
+                        "loop_cyc": iter_cyc * trip,
+                        "insts": l_inst,
+                        "spills_per_iter": l_spills,
+                        "loop_type": "SW-Pipelined" if is_sw_pipelined else "Scalar-VLIW",
+                    }
+                )
 
-    sploops: list[tuple[int, int, int]] = []
     for idx, s in enumerate(raw_lines):
         s_clean = re.sub(r"^\|\|\^?\s*", "", s)
         m = re.match(r"^SPLOOP(?:D|W)?\s+(\d+)", s_clean)
@@ -183,63 +239,87 @@ def analyze_dis_file(dis_path: Path, eff_name: str = "", *, strict: bool = True)
             k_idx = idx + 1
             while k_idx < len(raw_lines) and "SPKERNEL" not in raw_lines[k_idx]:
                 k_idx += 1
-            sploops.append((ii, idx, min(len(raw_lines), k_idx + 2)))
+            end_idx = min(len(raw_lines), k_idx + 1)
+            body_cyc, l_inst, l_spills = count_vliw_cycles_in_lines(raw_lines[idx:end_idx])
+            candidates.append(
+                {
+                    "kind": "sploop",
+                    "start": idx,
+                    "end": end_idx,
+                    "trip": 16,
+                    "iter_cyc": ii,
+                    "loop_cyc": 16 * ii + body_cyc,
+                    "insts": l_inst,
+                    "spills_per_iter": l_spills,
+                    "loop_type": f"SPLOOP(II={ii})",
+                }
+            )
 
-    if backward_loops:
-        backward_loops.sort(key=lambda x: x[2] - x[1], reverse=True)
-        _, loop_start, loop_end = backward_loops[0]
-        loop_lines = raw_lines[loop_start:loop_end]
-        loop_cyc, loop_inst, loop_spills = count_vliw_cycles_in_lines(loop_lines)
-
-        skipped_mask = [False] * len(loop_lines)
-        i = 0
-        while i < len(loop_lines):
-            s = loop_lines[i]
-            if not skipped_mask[i] and not s.startswith("[") and not re.match(r"^\|\|\s*\[", s):
-                m_fwd = re.search(r"\bB(?:NOP)?\.S[12]\s+(\$C\$L\d+)", s)
-                if m_fwd:
-                    target_lbl = m_fwd.group(1)
-                    for j in range(i + 1, len(loop_lines)):
-                        if loop_lines[j] == f"{target_lbl}:":
-                            for k in range(i + 2, j):
-                                skipped_mask[k] = True
-                            break
-            i += 1
-
-        effective_lines = [line for k, line in enumerate(loop_lines) if not skipped_mask[k]]
-        effective_iter_cyc, _, _ = count_vliw_cycles_in_lines(effective_lines)
-        effective_iter_cyc = max(1, effective_iter_cyc)
-        pre_lines = raw_lines[:loop_start]
-        trip_count = 16
-        is_sw_pipelined = False
-        for pl in pre_lines[-40:]:
-            if re.search(r"\bSUB\.[A-Za-z0-9]+\s+[AB]\d+,\s*0x4,", pl):
-                trip_count = 13
-                is_sw_pipelined = True
+    if candidates:
+        # Find the first function return (`B/BNOP.S2 B3` or `A1`) after the earliest loop
+        # so cold fail-closed/bypass loops placed after the main epilogue are excluded.
+        first_loop_end = min(c["end"] for c in candidates)
+        epilogue_end = len(raw_lines)
+        for idx in range(first_loop_end, len(raw_lines)):
+            m_ret = re.search(r"\bB(NOP)?\.S2X?\s+(?:B3|A1)(?:,\s*(\d+))?\b", raw_lines[idx])
+            if m_ret:
+                bnop_n = int(m_ret.group(2)) if m_ret.group(2) else 0
+                needed = max(0, 5 - bnop_n)
+                end_i = idx + 1
+                cyc_after = 0
+                while end_i < len(raw_lines) and cyc_after < needed:
+                    nxt = raw_lines[end_i]
+                    if re.match(r"^\$C\$L\d+:$", nxt) or re.match(r"^(?:\|\|\^?\s*)?SPLOOP", nxt):
+                        break
+                    if nxt and not nxt.startswith(".fphead") and not nxt.startswith("||"):
+                        m_n = re.match(r"^NOP\s+(\d+)", nxt)
+                        cyc_after += int(m_n.group(1)) if m_n else 1
+                    end_i += 1
+                epilogue_end = end_i
                 break
 
-        prologue_cyc, _, prologue_spills = count_vliw_cycles_in_lines(pre_lines)
-        epilogue_end = loop_end
-        for idx in range(loop_end, len(raw_lines)):
-            if re.search(r"\bB(?:NOP)?\.S2\s+B3\b", raw_lines[idx]):
-                epilogue_end = min(len(raw_lines), idx + 6)
-                break
-        epilogue_cyc, _, epilogue_spills = count_vliw_cycles_in_lines(raw_lines[loop_end:epilogue_end])
-        total_vliw_cyc = prologue_cyc + effective_iter_cyc * trip_count + epilogue_cyc
-        loop_type = "SW-Pipelined" if is_sw_pipelined else "Scalar-VLIW"
-        total_spills = prologue_spills + loop_spills * trip_count + epilogue_spills
-    elif sploops:
-        sploops.sort(key=lambda x: x[0], reverse=True)
-        ii, sp_start, sp_end = sploops[0]
-        prologue_cyc, _, prologue_spills = count_vliw_cycles_in_lines(raw_lines[: min(56, sp_start)])
-        body_cyc, loop_inst, loop_spills = count_vliw_cycles_in_lines(raw_lines[sp_start:sp_end])
-        loop_total = 16 * ii + body_cyc
-        epilogue_cyc = 12
-        total_vliw_cyc = prologue_cyc + loop_total + epilogue_cyc
-        loop_type = f"SPLOOP(II={ii})"
-        trip_count = 16
-        effective_iter_cyc = ii
-        total_spills = prologue_spills + loop_spills * 16
+        # Keep all non-overlapping loops inside the active region `[0..epilogue_end]`.
+        active_loops: list[dict] = []
+        for cand in sorted(candidates, key=lambda c: (-(c["end"] - c["start"]), c["start"])):
+            if cand["start"] >= epilogue_end:
+                continue
+            if any(not (cand["end"] <= ex["start"] or cand["start"] >= ex["end"]) for ex in active_loops):
+                continue
+            active_loops.append(cand)
+        active_loops.sort(key=lambda c: c["start"])
+
+        # Re-select primary among active loops (in case primary was selected normally).
+        primary = max(active_loops, key=lambda c: (c["loop_cyc"], c["end"] - c["start"]))
+
+        # Sum straight-line prologue/inter-loop/epilogue regions outside active loops.
+        non_loop_prologue_lines: list[str] = []
+        non_loop_epilogue_lines: list[str] = []
+        cursor = 0
+        for lp in active_loops:
+            seg = raw_lines[cursor : lp["start"]]
+            if lp["start"] <= primary["start"]:
+                non_loop_prologue_lines.extend(seg)
+            else:
+                non_loop_epilogue_lines.extend(seg)
+            cursor = max(cursor, lp["end"])
+        non_loop_epilogue_lines.extend(raw_lines[cursor:epilogue_end])
+
+        prologue_cyc, _, prologue_spills = count_vliw_cycles_in_lines(non_loop_prologue_lines)
+        epilogue_cyc, _, epilogue_spills = count_vliw_cycles_in_lines(non_loop_epilogue_lines)
+        if primary["kind"] == "sploop" and epilogue_cyc == 0:
+            epilogue_cyc = 12
+
+        total_loop_cyc = sum(lp["loop_cyc"] for lp in active_loops)
+        total_loop_spills = sum(lp["spills_per_iter"] * lp["trip"] for lp in active_loops)
+
+        total_vliw_cyc = prologue_cyc + total_loop_cyc + epilogue_cyc
+        total_spills = prologue_spills + total_loop_spills + epilogue_spills
+        loop_type = primary["loop_type"]
+        trip_count = primary["trip"]
+        effective_iter_cyc = primary["iter_cyc"]
+        loop_inst = primary["insts"]
+        loop_spills = primary["spills_per_iter"]
+        active_lines = raw_lines[:epilogue_end]
     else:
         cyc, loop_inst, total_spills = count_vliw_cycles_in_lines(raw_lines)
         loop_type = "Flat"
@@ -249,14 +329,14 @@ def analyze_dis_file(dis_path: Path, eff_name: str = "", *, strict: bool = True)
         epilogue_cyc = 0
         total_vliw_cyc = cyc
         loop_spills = 0
+        active_lines = raw_lines
 
-    # Memory hierarchy model (docs/c6745-memory-hierarchy.md):
-    # - L1D miss -> L2 hit: ~10 cycles
-    # - Stack spills stay in L1D (0 miss if warm, ~1 cycle contention)
-    # - SDRAM access via instance[3]: detect descriptor load *+A4[3] / *+B4[3] or many non-stack LDW
-    uses_sdram = bool(re.search(r"\*[+]?[AB]\d+\[3\]", joined_dis))
-    mem_loads = len(re.findall(r"\bLD(?:W|NDW|DW)\b", joined_dis))
-    non_stack_loads = max(0, mem_loads - total_spills)
+    # Memory hierarchy model (C674x 64-byte L1D lines = 16 floats/line):
+    # Count static non-stack loads (`LDW`/`LDNDW`/`LDDW` without `B15`) in the active
+    # function body so each distinct memory stream is modeled once per 16-sample block,
+    # rather than subtracting dynamic `total_spills` from static `mem_loads`.
+    uses_sdram = bool(re.search(r"\*[+]?[AB]\d+\[3\]", "\n".join(active_lines)))
+    non_stack_loads = count_non_stack_loads(active_lines)
     l1d_l2_stall = min(non_stack_loads, 8) * 4 if not uses_sdram else non_stack_loads * 6
     sdram_stall = (max(1, non_stack_loads // 4) * 75) if uses_sdram else 0
 
