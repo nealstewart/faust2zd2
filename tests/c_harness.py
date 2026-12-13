@@ -145,6 +145,30 @@ def compile_c_to_dll(
         res_l = subprocess.run(cmd_link, capture_output=True, text=True)
         if res_l.returncode != 0:
             raise RuntimeError(f"zig lld-link failed:\n{res_l.stderr}\n{res_l.stdout}")
+    elif zig_exe is not None:
+        ext = ".so"
+        dll_file = work_dir / f"module{ext}"
+        cmd = [
+            str(zig_exe),
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wno-unused-value",
+            "-Wno-parentheses-equality",
+        ]
+        for inc in inc_Paths:
+            cmd.extend(["-I", inc])
+        for d in defs:
+            cmd.append(f"-D{d}")
+        cmd.extend([str(c_file), "-o", str(dll_file)])
+        zig_env = dict(os.environ)
+        cache_dir = str(work_dir / "zig-cache")
+        zig_env.setdefault("ZIG_GLOBAL_CACHE_DIR", cache_dir)
+        zig_env.setdefault("ZIG_LOCAL_CACHE_DIR", cache_dir)
+        res = subprocess.run(cmd, capture_output=True, text=True, env=zig_env)
+        if res.returncode != 0:
+            raise RuntimeError(f"zig cc failed:\n{res.stderr}\n{res.stdout}")
     else:
         ext = ".dll" if os.name == "nt" else ".so"
         dll_file = work_dir / f"module{ext}"
@@ -197,12 +221,24 @@ class Low4GBBuffer:
             if not self.base_addr:
                 raise RuntimeError("VirtualAlloc failed to allocate buffer in low 4 GB address space.")
         else:
-            # On POSIX, try mmap with MAP_32BIT (0x40 on Linux x86_64) or low hint address
-            self._buf_fallback = (ctypes.c_uint8 * self.size_bytes)()
-            addr = ctypes.addressof(self._buf_fallback)
-            if addr >= 0x100000000:
-                raise RuntimeError("Fallback buffer address exceeds 32-bit range on non-Windows host.")
-            self.base_addr = addr
+            # On POSIX (Linux x86_64), use libc mmap with MAP_32BIT (0x40)
+            libc = ctypes.CDLL("libc.so.6")
+            libc.mmap.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_size_t,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_long,
+            ]
+            libc.mmap.restype = ctypes.c_void_p
+            PROT_READ_WRITE = 0x1 | 0x2
+            MAP_PRIVATE_ANON_32BIT = 0x02 | 0x20 | 0x40
+            ptr = libc.mmap(None, self.size_bytes, PROT_READ_WRITE, MAP_PRIVATE_ANON_32BIT, -1, 0)
+            if not ptr or ptr == ctypes.c_void_p(-1).value or int(ptr) >= 0x100000000:
+                raise RuntimeError("libc.mmap(MAP_32BIT) failed to allocate buffer in low 4 GB address space.")
+            self._libc = libc
+            self.base_addr = int(ptr)
 
     def zero(self) -> None:
         if self.base_addr:
@@ -219,6 +255,13 @@ class Low4GBBuffer:
             k32.VirtualFree.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32]
             k32.VirtualFree.restype = ctypes.c_int
             k32.VirtualFree(self.base_addr, 0, 0x8000)
+            self.base_addr = 0
+        elif os.name != "nt" and self.base_addr:
+            libc = getattr(self, "_libc", None)
+            if libc is not None:
+                libc.munmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+                libc.munmap.restype = ctypes.c_int
+                libc.munmap(ctypes.c_void_p(self.base_addr), self.size_bytes)
             self.base_addr = 0
 
     def __enter__(self) -> "Low4GBBuffer":
@@ -342,7 +385,8 @@ class KernelHarness:
         sh_params_h = synthesize_sh_params_h(manifest)
         # Inline sh_params.h directly and export the audio entry point
         patched_c = kernel_c_source.replace('#include "sh_params.h"', sh_params_h)
-        patched_c += f"\n__declspec(dllexport) void run_kernel(void **instance, void **ctx) {{ {self.fn_name}(instance, ctx); }}\n"
+        export_attr = '__declspec(dllexport)' if os.name == 'nt' else '__attribute__((visibility("default")))'
+        patched_c += f"\n{export_attr} void run_kernel(void **instance, void **ctx) {{ {self.fn_name}(instance, ctx); }}\n"
 
         self.lib = compile_c_to_dll(patched_c)
         self._run_fn = self.lib.run_kernel

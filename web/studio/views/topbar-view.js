@@ -1,14 +1,18 @@
 /**
- * Fine-Grained Signals + `lit-html` view for Studio Rescue Banner, Top Project Toolbar,
- * and 4-Step Progress Rail.
+ * Fine-Grained Signals + `lit-html` views for:
+ *  1. `studioTopbarView`: Rescue Banner + shared `topbarView` (App Switcher + Master Scope/Meters/Bypass)
+ *  2. `studioStepperView`: Studio Effect Project Bar (Load Effect / Starter Template / Import / Save / Toolchain)
+ *     + 4-Stage Authoring Workflow Rail, grouped together at the top of the Effect Workbench.
  */
 
 import { html } from '../../vendor/lit-html/lit-html.js';
 import { watch } from '../../js/views/signal-directives.js';
+import { topbarView } from '../../js/views/topbar-view.js';
 import { STUDIO_STEPS } from '../stores/nav-store.js';
 
-export const studioTopbarView = ({ stores, actions }) => {
-  const { nav, pedal, project, preview, tests, build } = stores;
+export const studioTopbarView = (ctx) => {
+  const { stores, actions } = ctx;
+  const { pedal } = stores;
 
   return html`
     ${watch(() => {
@@ -32,131 +36,200 @@ export const studioTopbarView = ({ stores, actions }) => {
       `;
     })}
 
-    <header class="topbar studio-topbar">
-      <div class="brand">
-        <div class="brand-logo">FX</div>
-        <div>
-          <h1>ZOOM FAUST FX STUDIO <span class="badge-wasm">KERNEL IDE</span></h1>
-          <div class="subtitle">Faust DSP → Exact C674x Kernel WASM → Native Tests → .ZD2/.ZIC → Safe Pedal Install</div>
-        </div>
-      </div>
+    ${topbarView({
+      ...ctx,
+      activeApp: 'studio',
+      subtitle: 'Faust DSP → C674x Kernel WASM → .ZD2/.ZIC → Safe Pedal Install',
+      showHealthLatch: true,
+      bypassBtnId: 'abBypassBtn',
+    })}
+  `;
+};
 
+export const studioStepperView = ({ stores, actions }) => {
+  const { nav, project, preview, tests, build, pedal } = stores;
+
+  return html`
+    <div class="workbench-header">
+      <!-- Optional Dismissible Orientation Strip (at top of workbench so EFFECT + WORKFLOW stay joined) -->
+      ${watch(() => {
+        if (!nav.introVisible.value) return null;
+        return html`
+          <aside id="studioIntroBar" class="studio-intro-bar" aria-label="About Zoom Faust FX Studio">
+            <div class="studio-intro-copy">
+              <strong>Faust → Zoom MS Plus Workbench.</strong>
+              Audition live audio from the compact transport bar above, then work through the 4 stages below:
+              <strong>1.</strong> draft &amp; audition in WASM (<code>Ctrl+S</code>),
+              <strong>2.</strong> verify headroom, time constants, aliasing &amp; C674x VLIW DSP load,
+              <strong>3.</strong> set metadata, draw the 1-bit LCD icon &amp; build <code>.ZD2</code>, and
+              <strong>4.</strong> safely copy to your pedal.
+              <a href="./reference.html" class="studio-intro-link">See pedal.lib &amp; hardware rules →</a>
+            </div>
+            <button
+              id="dismissIntroBtn"
+              type="button"
+              class="studio-intro-close"
+              title="Dismiss guide (reopen anytime with ? Guide)"
+              aria-label="Dismiss guide"
+              @click=${() => nav.dismissIntro()}
+            >×</button>
+          </aside>
+        `;
+      })}
+
+      <!-- Row 1: Effect Project Controls (left-aligned inside the authoring workbench) -->
       ${watch(() => {
         const curSlug = project.slug.value;
         const effectsList = project.effects.value;
         const templatesList = project.templates.value;
         const badge = project.draftBadge.value;
+        const cap = pedal.capabilities.value;
+        const introOpen = nav.introVisible.value;
 
         return html`
-          <div class="project-toolbar">
-            <select
-              id="effectSelect"
-              class="select-input"
-              title="Load an existing effect from effects/*"
-              .value=${curSlug}
-              @change=${(e) => {
-                const slug = e.target.value;
-                if (slug) actions.loadEffect(slug);
-              }}
-            >
-              <option value="">Load Effect…</option>
-              ${effectsList.map((eff) => html`
-                <option
-                  value=${eff.slug}
-                  ?disabled=${!eff.has_dsp}
-                  .selected=${curSlug === eff.slug}
-                >${eff.name} (${eff.slug})${eff.has_dsp ? '' : ' [C only]'}</option>
-              `)}
-            </select>
+          <div class="project-bar" aria-label="Effect Project Controls">
+            <div class="project-toolbar">
+              <span class="workflow-rail-label">EFFECT</span>
 
-            <select
-              id="templateSelect"
-              class="select-input"
-              title="Load a C674x-safe starter template"
-              .value=${''}
-              @change=${(e) => {
-                const tid = e.target.value;
-                if (tid) actions.selectTemplate(tid);
-                e.target.value = '';
-              }}
-            >
-              <option value="">Templates…</option>
-              ${templatesList.map((tpl) => html`
-                <option value=${tpl.id}>${tpl.name}</option>
-              `)}
-            </select>
+              <select
+                id="effectSelect"
+                class="select-input select-sm"
+                title="Load an existing effect from effects/*"
+                .value=${curSlug}
+                @change=${(e) => {
+                  const slug = e.target.value;
+                  if (slug) actions.loadEffect(slug);
+                }}
+              >
+                <option value="">Load Effect…</option>
+                ${effectsList.map((eff) => html`
+                  <option
+                    value=${eff.slug}
+                    ?disabled=${!eff.has_dsp}
+                    .selected=${curSlug === eff.slug}
+                  >${eff.name} (${eff.slug})${eff.has_dsp ? '' : ' [C only]'}</option>
+                `)}
+              </select>
 
-            <button
-              id="saveProjectBtn"
-              type="button"
-              class="btn btn-ghost btn-sm"
-              title="Save draft to effects/<slug>/ (Ctrl+Shift+S)"
-              @click=${() => actions.saveProject(false)}
-            >💾 Save</button>
+              <select
+                id="templateSelect"
+                class="select-input select-sm"
+                title="Load a C674x-safe starter template"
+                .value=${''}
+                @change=${(e) => {
+                  const tid = e.target.value;
+                  if (tid) actions.selectTemplate(tid);
+                  e.target.value = '';
+                }}
+              >
+                <option value="">Starter Template…</option>
+                ${templatesList.map((tpl) => html`
+                  <option value=${tpl.id}>${tpl.name}</option>
+                `)}
+              </select>
 
-            <button
-              id="saveAsProjectBtn"
-              type="button"
-              class="btn btn-ghost btn-sm"
-              title="Save draft under a new slug"
-              @click=${() => actions.saveProject(true)}
-            >Save As…</button>
+              <label
+                class="btn btn-ghost btn-sm"
+                title="Import a local .dsp file into the editor"
+                style="cursor:pointer;"
+              >
+                Import .dsp
+                <input
+                  id="importDspInput"
+                  type="file"
+                  accept=".dsp,text/plain"
+                  hidden
+                  @change=${(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) actions.importDspFile(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
 
-            <span
-              id="draftStateBadge"
-              class="status-pill ${badge.cls}"
-            >${badge.text}</span>
+              <button
+                id="saveProjectBtn"
+                type="button"
+                class="btn btn-ghost btn-sm"
+                title="Save draft to effects/<slug>/ (Ctrl+Shift+S)"
+                @click=${() => actions.saveProject(false)}
+              >Save</button>
+
+              <button
+                id="saveAsProjectBtn"
+                type="button"
+                class="btn btn-ghost btn-sm"
+                title="Save draft under a new slug"
+                @click=${() => actions.saveProject(true)}
+              >Save As…</button>
+
+              <span
+                id="draftStateBadge"
+                class="status-pill ${badge.cls}"
+              >${badge.text}</span>
+            </div>
+
+            <div class="project-bar-right">
+              <span
+                id="capBadge"
+                class="status-pill${cap.cls ? ` ${cap.cls}` : ''}"
+                title="Compiler toolchain availability"
+              >${cap.text}</span>
+
+              <button
+                id="toggleIntroBtn"
+                type="button"
+                class="btn btn-ghost btn-sm${introOpen ? ' active' : ''}"
+                title="Show or hide Studio overview"
+                aria-expanded=${String(introOpen)}
+                @click=${() => nav.toggleIntro()}
+              >${introOpen ? 'Hide Guide' : '? Guide'}</button>
+            </div>
           </div>
         `;
       })}
 
-      <div class="studio-header-actions">
-        ${watch(() => {
-          const cap = pedal.capabilities.value;
-          return html`
-            <span
-              id="capBadge"
-              class="status-pill${cap.cls ? ` ${cap.cls}` : ''}"
-            >${cap.text}</span>
-          `;
-        })}
-        <a href="reference.html" class="btn btn-ghost btn-sm">📚 Reference</a>
-        <a href="index.html" class="btn btn-ghost btn-sm">← Auditioner</a>
-      </div>
-    </header>
+      <!-- Row 2: 4-Stage Build Workflow Stepper -->
+      ${watch(() => {
+        const activeStep = nav.activeStep.value;
+        const isServerless = pedal.serverlessMode.value;
+        const pkgBadge =
+          !isServerless && build.job.value
+            ? build.stepBadge.value
+            : { text: project.packageStepBadge.value, cls: '' };
 
-    ${watch(() => {
-      const activeStep = nav.activeStep.value;
-      const stepBadges = {
-        draft: preview.stepBadge.value,
-        test: tests.stepBadge.value,
-        package: { text: project.packageStepBadge.value, cls: '' },
-        deploy: build.stepBadge.value,
-      };
+        const stepBadges = {
+          draft: preview.stepBadge.value,
+          test: tests.stepBadge.value,
+          package: pkgBadge,
+          deploy: pedal.stepBadge.value,
+        };
 
-      return html`
-        <nav class="stepper-rail" aria-label="Studio Workflow Steps">
-          ${STUDIO_STEPS.map((st, idx) => {
-            const badge = stepBadges[st.id];
-            return html`
-              ${idx > 0 ? html`<span class="step-arrow" aria-hidden="true">→</span>` : null}
-              <button
-                type="button"
-                class="step-pill${activeStep === st.id ? ' active' : ''}"
-                data-step=${st.id}
-                @click=${() => nav.setStep(st.id)}
-              >
-                <span class="step-num">${st.num}</span>
-                <span class="step-label">${st.label}</span>
-                <span
-                  id="stepBadge-${st.id}"
-                  class="step-badge mono${badge.cls ? ` ${badge.cls}` : ''}"
-                >${badge.text}</span>
-              </button>
-            `;
-          })}
-        </nav>
-      `;
-    })}
+        return html`
+          <nav class="stepper-rail" aria-label="Studio Workflow Steps">
+            <span class="workflow-rail-label">WORKFLOW</span>
+            ${STUDIO_STEPS.map((st, idx) => {
+              const badge = stepBadges[st.id];
+              return html`
+                ${idx > 0 ? html`<span class="step-arrow" aria-hidden="true">→</span>` : null}
+                <button
+                  type="button"
+                  class="step-pill${activeStep === st.id ? ' active' : ''}"
+                  data-step=${st.id}
+                  @click=${() => nav.setStep(st.id)}
+                >
+                  <span class="step-num">${st.num}</span>
+                  <span class="step-label">${st.label}</span>
+                  <span
+                    id="stepBadge-${st.id}"
+                    class="step-badge mono${badge.cls ? ` ${badge.cls}` : ''}"
+                  >${badge.text}</span>
+                </button>
+              `;
+            })}
+          </nav>
+        `;
+      })}
+    </div>
   `;
 };

@@ -4,23 +4,53 @@
 #   Linux (Direct ALSA USB-MIDI):     podman compose --profile linux-midi up
 
 services:
+  # One-shot volume initializer: downloads TI C6000 CGT 8.5.0 LTS into the local
+  # `ti-cgt` volume on first run so the compiler is never baked into the image.
+  ti-cgt-init:
+    image: debian:bookworm-slim
+    platform: linux/amd64
+    environment:
+      - TI_CGT_URL=${TI_CGT_URL:-https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-vqU2jj6ibH/8.5.0.LTS/ti_cgt_c6000_8.5.0.LTS_linux-x64_installer.bin}
+    volumes:
+      - ti-cgt:/opt/ti/c6000
+    command:
+      - bash
+      - -c
+      - |
+        set -euo pipefail
+        if [ -x /opt/ti/c6000/bin/cl6x ] || [ -x /opt/ti/c6000/ti-cgt-c6000_8.5.0.LTS/bin/cl6x ]; then
+          echo "TI C6000 CGT already installed in ti-cgt volume."
+          exit 0
+        fi
+        apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
+        curl -fsSL "$$TI_CGT_URL" -o /tmp/ti_cgt_installer.bin
+        chmod +x /tmp/ti_cgt_installer.bin
+        /tmp/ti_cgt_installer.bin --mode unattended --prefix /opt/ti/c6000
+        rm -f /tmp/ti_cgt_installer.bin
+        echo "TI C6000 CGT installed into ti-cgt volume."
+
   stomphacks:
     build:
       context: .
       dockerfile: Containerfile
     image: stomphacks-server:latest
     platform: linux/amd64
+    depends_on:
+      ti-cgt-init:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
     environment:
       - STOMPHACKS_DIR=/opt/stomphacks
-      - ZOOM_TI_CGT=/opt/ti/c6000
+      - ZOOM_TI_CGT=/opt/ti/c6000/ti-cgt-c6000_8.5.0.LTS
       - STOMPHACKS_PROFILE=podman
       - STOMPHACKS_WORK_DIR=/app/build/jobs
       - STOMPHACKS_SESSION_DIR=/app/session
       - STOMPHACKS_BACKUP_DIR=/app/backup
     volumes:
       - ti-cgt:/opt/ti/c6000:ro
+      - ./web:/app/web:ro
+      - ./effects:/app/effects
       - ./session:/app/session
       - ./backup:/app/backup
       - ./build:/app/build
@@ -29,13 +59,16 @@ services:
     image: stomphacks-server:latest
     platform: linux/amd64
     profiles: ["linux-midi"]
+    depends_on:
+      ti-cgt-init:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
     devices:
       - /dev/snd:/dev/snd
     environment:
       - STOMPHACKS_DIR=/opt/stomphacks
-      - ZOOM_TI_CGT=/opt/ti/c6000
+      - ZOOM_TI_CGT=/opt/ti/c6000/ti-cgt-c6000_8.5.0.LTS
       - STOMPHACKS_PROFILE=podman
       - STOMPHACKS_DIRECT_MIDI=1
       - STOMPHACKS_WORK_DIR=/app/build/jobs
@@ -43,6 +76,8 @@ services:
       - STOMPHACKS_BACKUP_DIR=/app/backup
     volumes:
       - ti-cgt:/opt/ti/c6000:ro
+      - ./web:/app/web:ro
+      - ./effects:/app/effects
       - ./session:/app/session
       - ./backup:/app/backup
       - ./build:/app/build

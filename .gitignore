@@ -7,8 +7,10 @@ __pycache__/
 
 # Local toolchains, build caches, pedal dumps, firmware, audio samples, and logs
 .tools/
+.zig-cache/
 .zig_cache_g/
 .zig_cache_l/
+*.egg-info/
 backup/
 session/
 firmware-update/

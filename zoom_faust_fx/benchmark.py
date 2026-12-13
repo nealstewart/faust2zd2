@@ -483,7 +483,7 @@ def try_host_timing(c_path: Path, manifest: dict, n_blocks: int = 50000) -> floa
         c_src = c_path.read_text(encoding="utf-8-sig", errors="replace")
         sym = re.sub(r"[^A-Za-z0-9]", "", manifest["name"])
         fn_name = f"Fx_SFX_{sym}"
-        export_attr = "__declspec(dllexport) " if sys.platform == "win32" else ""
+        export_attr = "__declspec(dllexport) " if sys.platform == "win32" else '__attribute__((visibility("default"))) '
         bench_c_addon = f"""
 {export_attr}void run_kernel_bench(void **instance, void **ctx, int n_blocks) {{
     float *eff = (float *)ctx[1];
@@ -598,7 +598,7 @@ def try_gain_staging(c_path: Path, manifest: dict) -> GainStagingMetrics | None:
         c_src = c_path.read_text(encoding="utf-8-sig", errors="replace")
         sym = re.sub(r"[^A-Za-z0-9]", "", manifest["name"])
         fn_name = f"Fx_SFX_{sym}"
-        export_attr = "__declspec(dllexport) " if sys.platform == "win32" else ""
+        export_attr = "__declspec(dllexport) " if sys.platform == "win32" else '__attribute__((visibility("default"))) '
         probe_c_addon = f"""
 {export_attr}void run_gain_probe(
     void **instance,

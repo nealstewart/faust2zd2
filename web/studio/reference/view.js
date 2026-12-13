@@ -13,13 +13,16 @@ export const referenceAppView = (store) => html`
       <div class="brand">
         <div class="brand-logo">FX</div>
         <div>
-          <h1>ZOOM FAUST FX REFERENCE <span class="badge-wasm">ALLOWLIST</span></h1>
+          <div class="brand-title-row">
+            <h1>Zoom Faust FX</h1>
+            <nav class="app-nav" aria-label="Workspace Switcher">
+              <a class="nav-ref-link" href="./index.html" title="WebAssembly Pedalboard Auditioner">Auditioner</a>
+              <a class="nav-ref-link" href="./studio.html" title="Browser Faust DSP Studio">Studio</a>
+              <a class="nav-ref-link active" href="./reference.html" aria-current="page" title="Supported &amp; unsupported Faust functions on MS Plus">Reference</a>
+            </nav>
+          </div>
           <div class="subtitle">Supported &amp; Unsupported Faust Modules, <code>pedal.lib</code> Helpers, and Hardware Constraints</div>
         </div>
-      </div>
-      <div class="studio-header-actions">
-        <a href="studio.html" class="btn btn-primary btn-sm">← Back to Studio</a>
-        <a href="index.html" class="btn btn-ghost btn-sm">WASM Auditioner</a>
       </div>
     </header>
 
@@ -28,7 +31,13 @@ export const referenceAppView = (store) => html`
         <div class="card-head">
           <h2>Authoring Guide &amp; Specification</h2>
           <div class="card-actions" style="display:flex;gap:6px;flex-wrap:wrap;">
-            <a href="./llms-full.txt" class="btn btn-primary btn-sm">Full Authoring Guide (Markdown)</a>
+            <a
+              href="https://github.com/nealstewart/zoom-faust-fx/blob/main/docs/writing-effects.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-sm"
+            >Authoring Guide (GitHub) ↗</a>
+            <a href="./llms-full.txt" class="btn btn-ghost btn-sm">llms-full.txt</a>
             <a href="./dist/studio/faust-spec.json" class="btn btn-ghost btn-sm">Spec (JSON)</a>
             <a href="./dist/studio/pedal.lib" class="btn btn-ghost btn-sm">pedal.lib</a>
           </div>

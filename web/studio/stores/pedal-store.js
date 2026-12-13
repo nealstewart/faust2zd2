@@ -37,6 +37,16 @@ export function createPedalStore(buildStore, initial = {}) {
 
   const modalCanConfirm = computed(() => isChecklistComplete(confirmModal.value.checklist));
 
+  const stepBadge = computed(() => {
+    if (rescueLocked.value) return { text: 'RESCUE!', cls: 'fail' };
+    if (serverlessMode.value) return { text: 'Local CLI', cls: '' };
+    if (connected.value && autosaveOffConfirmed.value && backupCompleted.value) {
+      return { text: 'Ready ✓', cls: 'ok' };
+    }
+    if (connected.value) return { text: 'Connected', cls: 'warn' };
+    return { text: 'Offline', cls: '' };
+  });
+
   const uiModel = computed(() => {
     const curJob = buildStore.job.value;
     const isConnected = connected.value;
@@ -95,6 +105,7 @@ export function createPedalStore(buildStore, initial = {}) {
     logs: readonly(logs),
     confirmModal: readonly(confirmModal),
     modalCanConfirm,
+    stepBadge,
     uiModel,
 
     // ---- Action Methods ----

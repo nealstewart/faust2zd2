@@ -493,9 +493,11 @@ MATH_REDIRECTS = {
     "powf": "sh_powf",
     "pow": "sh_powf",
     "fminf": "sh_minf",
+    "fmin": "sh_minf",
     "fmaxf": "sh_maxf",
-    "min": "sh_minf",
-    "max": "sh_maxf",
+    "fmax": "sh_maxf",
+    "min": "faustmini",
+    "max": "faustmaxi",
 }
 
 

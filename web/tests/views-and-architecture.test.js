@@ -199,15 +199,64 @@ describe('Auditioner, Studio IDE, and Reference full Signals + lit-html DOM cycl
       const iconCanvas0 = studioRoot.querySelector('#iconCanvas');
       assert(Boolean(iconCanvas0), 'expected #iconCanvas');
 
-      // Step navigation via stepper pill
+      // Step 1 (Draft): server mode renders all 4 code tabs (Faust DSP, Compiled C, C674x Asm, Manifest JSON)
+      assertEqual(studioRoot.querySelectorAll('#step-draft .editor-tab-btn').length, 4);
+
+      // Step 2 (Test & Debug): unified verification workbench
+      studioRoot.querySelector('.step-pill[data-step="test"]').click();
+      assertEqual(stores.nav.activeStep.value, 'test');
+      assert(studioRoot.querySelector('#step-test').classList.contains('active'));
+      assert(Boolean(studioRoot.querySelector('#runTestsBtn')), 'expected unified Run Verification button');
+
+      // Step 3 (Package & Build): declare metadata + 1-bit icon studio + .ZD2 container builder
       studioRoot.querySelector('.step-pill[data-step="package"]').click();
       assertEqual(stores.nav.activeStep.value, 'package');
       assert(studioRoot.querySelector('#step-package').classList.contains('active'));
       assert(studioRoot.querySelector('#studioBenchBar').classList.contains('compact'));
       assertEqual(studioRoot.querySelector('#iconCanvas'), iconCanvas0, '#iconCanvas node preserved');
+      assert(Boolean(studioRoot.querySelector('#fxDisplay')), 'expected synced zd2_display input');
+      assert(Boolean(studioRoot.querySelector('#fxBadge')), 'expected synced zd2_badge input');
+      assert(Boolean(studioRoot.querySelector('#buildBtn')), 'expected Build .ZD2 / .ZIC button in server mode');
+
+      // Step 4 (Copy to Pedal): dedicated hardware deployment & readiness checklist
+      studioRoot.querySelector('.step-pill[data-step="deploy"]').click();
+      assertEqual(stores.nav.activeStep.value, 'deploy');
+      assert(studioRoot.querySelector('#step-deploy').classList.contains('active'));
+      assertEqual(studioRoot.querySelectorAll('#step-deploy .readiness-item').length, 4);
+      assert(Boolean(studioRoot.querySelector('#installBtn')), 'expected Install .ZD2 button in server mode');
+
+      // Switching to Serverless Mode trims C/Asm tabs and scopes server-only panels cleanly (0 duplicated logic)
+      stores.pedal.setServerlessMode();
+      assertEqual(
+        studioRoot.querySelectorAll('#step-draft .editor-tab-btn').length,
+        2,
+        'serverless mode must trim Compiled C and C674x Asm tabs'
+      );
+      assert(
+        studioRoot.querySelector('#step-deploy .step-split-deploy').classList.contains('hidden'),
+        'serverless mode must hide browser SysEx install panel and show CLI hand-off'
+      );
+
       assert(
         studioRoot.querySelectorAll('#studioBenchBar .mini-knob-svg').length >= 6,
         'Studio bench reuses shared SVG mini rotary knobs'
+      );
+      assert(
+        Boolean(studioRoot.querySelector('#studioBenchBar #masterPauseBtn')),
+        'Studio bench reuses shared Play/Pause #masterPauseBtn from sourceBarView'
+      );
+      assert(
+        studioRoot.querySelectorAll('#studioBenchBar .tab-layer-toggle').length >= 3,
+        'Studio bench reuses shared inline ▶/■ tab layer toggles'
+      );
+      assertEqual(
+        studioRoot.querySelector('header.topbar #templateSelect'),
+        null,
+        'project/template controls must live in the workbench header rather than global topbar'
+      );
+      assert(
+        Boolean(studioRoot.querySelector('.workbench-header .project-bar #templateSelect')),
+        'template selector lives inside .workbench-header .project-bar'
       );
 
       // Reference live search

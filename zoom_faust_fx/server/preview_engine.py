@@ -1,4 +1,4 @@
-"""Fast kernel-exact WASM preview compiler and automated native C kernel test runner."""
+"""Fast kernel-exact WASM preview compiler, host DSP test suite, and unified Stage-2 verifier."""
 
 from __future__ import annotations
 
@@ -9,17 +9,19 @@ import importlib.util
 import json
 import math
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-from .. import faust_bridge
+from .. import benchmark, faust_bridge
 from ..input_loader import _deep_merge_manifest
+from ..postprocess import build_manifest_dict, parse_faust_dsp_metadata
+from . import kernel_cache
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 EFFECTS_DIR = ROOT / "effects"
@@ -61,14 +63,12 @@ def parse_dsp_error(exc: Exception, stage: str) -> dict[str, Any]:
     col: int | None = None
     suggestion: str | None = None
 
-    # Faust CLI format: "foo.dsp : 14 : ERROR : syntax error, unexpected ..."
     m_faust = re.search(r"\.dsp\s*:\s*(\d+)\s*:\s*(?:(\d+)\s*:\s*)?(?:ERROR|WARNING)\s*:\s*(.*)", raw, re.IGNORECASE)
     if m_faust:
         line = int(m_faust.group(1))
         if m_faust.group(2):
             col = int(m_faust.group(2))
     else:
-        # Generic file:line:col format (clang / faust)
         m_generic = re.search(r":(\d+):(\d+):\s*(?:error|warning)?:?\s*(.*)", raw, re.IGNORECASE)
         if m_generic:
             line = int(m_generic.group(1))
@@ -90,21 +90,16 @@ def parse_dsp_error(exc: Exception, stage: str) -> dict[str, Any]:
     }
 
 
-def _compile_dsp_to_kernel_and_manifest(
+def _merge_manifest(
+    entry: kernel_cache.KernelCacheEntry,
     dsp_code: str,
     manifest_override: dict[str, Any] | None,
     name: str,
-) -> tuple[faust_bridge.FaustCompileOutput, dict[str, Any]]:
-    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", (name or "custom_fx").strip()).strip("_") or "custom_fx"
-    with tempfile.TemporaryDirectory(prefix="zfx_preview_") as td:
-        dsp_path = Path(td) / f"{stem}.dsp"
-        dsp_path.write_text(dsp_code, encoding="utf-8")
-        faust_out = faust_bridge.compile_dsp_to_kernel(
-            dsp_path,
-            search_dirs=[Path(td), EFFECTS_DIR],
-        )
-
-    manifest = dict(faust_out.manifest)
+) -> tuple[dict[str, Any], str]:
+    """Re-derive `manifest` from fresh `declare` headers in `dsp_code` + `manifest_override`."""
+    meta, _ = parse_faust_dsp_metadata(dsp_code)
+    k_fname = entry.faust_out.manifest.get("kernel", f"{name or 'custom_fx'}.c")
+    manifest = build_manifest_dict(meta, entry.faust_out.params, k_fname, entry.state_bytes)
     if manifest_override:
         clean_ov = dict(manifest_override)
         if isinstance(clean_ov.get("id"), str) and clean_ov["id"].lower().startswith("0x"):
@@ -112,7 +107,9 @@ def _compile_dsp_to_kernel_and_manifest(
         manifest = _deep_merge_manifest(manifest, clean_ov)
 
     manifest.setdefault("name", name or "CustomFX")
-    return faust_out, manifest
+    sym = re.sub(r"[^A-Za-z0-9]", "", manifest["name"]) or "CustomFX"
+    kernel_c = re.sub(r"\bFx_SFX_[A-Za-z0-9_]+\s*\(", f"Fx_SFX_{sym}(", entry.faust_out.kernel_c, count=1)
+    return manifest, kernel_c
 
 
 def compile_preview_wasm(
@@ -122,41 +119,41 @@ def compile_preview_wasm(
     name: str = "custom_fx",
 ) -> dict[str, Any]:
     """
-    Compile Faust DSP through the real C674x postprocessor and Zig wasm32-freestanding
-    so Studio previews the exact Zoom MS Plus C kernel in 16-sample blocks.
+    Compile Faust DSP through the real C674x postprocessor (`KernelCache`) and Zig
+    wasm32-freestanding so Studio previews the exact Zoom MS Plus C kernel in 16-sample blocks.
     """
     t0 = time.perf_counter()
-    cache_key = hashlib.sha256(
-        json.dumps(
-            {"dsp": dsp_code, "manifest": manifest_override or {}, "name": name},
-            sort_keys=True,
-        ).encode("utf-8")
-    ).hexdigest()
 
+    try:
+        entry = kernel_cache.get_or_compile_kernel(dsp_code, name=name)
+        manifest, kernel_src = _merge_manifest(entry, dsp_code, manifest_override, name)
+    except Exception as exc:
+        stage = (
+            "allowlist"
+            if "Disallowed" in str(exc) or "Unsupported" in str(exc) or "power-of-two" in str(exc)
+            else "faust_codegen"
+        )
+        return parse_dsp_error(exc, stage)
+
+    cache_key = f"{entry.dsp_hash}:{json.dumps(manifest.get('params', []), sort_keys=True)}"
     with _CACHE_LOCK:
         cached = _WASM_CACHE.get(cache_key)
         if cached is not None:
             _WASM_CACHE.move_to_end(cache_key)
             out = dict(cached)
             out["cached"] = True
+            out["manifest"] = manifest
+            out["kernel_c"] = kernel_src
+            out["audio_dis_text"] = entry.audio_dis_text or ""
             out["compile_ms"] = round((time.perf_counter() - t0) * 1000.0, 1)
             return out
 
-    # Stage 1: Faust allowlist + codegen + C674x postprocess
-    try:
-        faust_out, manifest = _compile_dsp_to_kernel_and_manifest(dsp_code, manifest_override, name)
-    except Exception as exc:
-        stage = "allowlist" if "Disallowed" in str(exc) or "Unsupported" in str(exc) or "power-of-two" in str(exc) else "faust_codegen"
-        return parse_dsp_error(exc, stage)
-
-    # Stage 2: Zig wasm32-freestanding compilation
     try:
         bw = _get_build_wasm_mod()
         zig_exe = bw.find_zig_exe()
         sym = re.sub(r"[^A-Za-z0-9]", "", manifest["name"]) or "CustomFX"
         fn_name = f"Fx_SFX_{sym}"
         sh_params_h, enriched_params = bw.synthesize_sh_params_h(manifest)
-        kernel_src = faust_out.kernel_c
         needs_sdram = ("instance[3]" in kernel_src) or ("dd[0]" in kernel_src)
 
         patched_src = kernel_src.replace('#include "sh_params.h"', sh_params_h)
@@ -181,7 +178,8 @@ def compile_preview_wasm(
             cmd_cc = [
                 str(zig_exe),
                 "clang",
-                "-target", "wasm32-freestanding",
+                "-target",
+                "wasm32-freestanding",
                 "-ffreestanding",
                 "-fno-builtin",
                 "-O2",
@@ -205,7 +203,8 @@ def compile_preview_wasm(
                 "--export-dynamic",
                 "--strip-all",
                 str(obj_file),
-                "-o", str(wasm_file),
+                "-o",
+                str(wasm_file),
             ]
             res_ld = subprocess.run(cmd_ld, capture_output=True, text=True, env=env)
             if res_ld.returncode != 0:
@@ -216,28 +215,28 @@ def compile_preview_wasm(
         return parse_dsp_error(exc, "wasm_compile")
 
     compile_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-    mem_rep = None
-    if faust_out.memory_report is not None:
-        mr = faust_out.memory_report
-        mem_rep = {
-            "state_bytes": faust_out.state_bytes,
-            "sdram_bytes": getattr(mr, "sdram_bytes", 0),
-            "l2_bytes": getattr(mr, "l2_bytes", 0),
-            "warnings": list(getattr(mr, "warnings", [])),
-        }
+    mem_rep = {
+        "state_bytes": entry.state_bytes,
+        "sdram_bytes": entry.sdram_bytes,
+        "l2_bytes": entry.l2_bytes,
+        "warnings": list(entry.memory_warnings),
+    }
 
     result = {
         "ok": True,
         "cached": False,
+        "dsp_hash": entry.dsp_hash,
         "compile_ms": compile_ms,
         "wasm_base64": base64.b64encode(wasm_bytes).decode("ascii"),
         "wasm_size_bytes": len(wasm_bytes),
         "manifest": manifest,
         "params": enriched_params,
-        "state_bytes": faust_out.state_bytes,
+        "state_bytes": entry.state_bytes,
+        "sdram_bytes": entry.sdram_bytes,
         "needs_sdram": needs_sdram,
-        "mode_used": faust_out.mode_used,
-        "kernel_c": faust_out.kernel_c,
+        "mode_used": entry.faust_out.mode_used,
+        "kernel_c": kernel_src,
+        "audio_dis_text": entry.audio_dis_text or "",
         "memory_report": mem_rep,
         "warnings": [],
     }
@@ -250,33 +249,16 @@ def compile_preview_wasm(
     return result
 
 
-def _dbfs(x: float) -> float:
-    return 20.0 * math.log10(max(abs(x), 1e-9))
-
-
-def run_kernel_test_suite(
-    dsp_code: str,
-    *,
-    manifest_override: dict[str, Any] | None = None,
-    name: str = "custom_fx",
+def _run_host_checks_on_entry(
+    entry: kernel_cache.KernelCacheEntry,
+    manifest: dict[str, Any],
+    kernel_src: str,
 ) -> dict[str, Any]:
-    """
-    Compile DSP -> C kernel -> native DLL via tests/c_harness.KernelHarness and run
-    automated DSP verification checks:
-      1. Silence stability (finite, noise floor, DC offset)
-      2. Guitar-bus gain staging (RMS, gain delta, hot peaks, DAC clip %, bypass unity)
-      3. Dry-vs-wet delta (non-silent and non-passthrough)
-      4. Parameter sweep fuzzing & SH_STATE_GUARD integrity
-    """
+    """Execute host native checks (Silence, `benchmark.try_gain_staging`, Audibility, Param Sweep)."""
+    if entry.host_tests is not None:
+        return entry.host_tests
+
     t0 = time.perf_counter()
-
-    try:
-        faust_out, manifest = _compile_dsp_to_kernel_and_manifest(dsp_code, manifest_override, name)
-    except Exception as exc:
-        stage = "allowlist" if "Disallowed" in str(exc) or "Unsupported" in str(exc) else "faust_codegen"
-        return parse_dsp_error(exc, stage)
-
-    # Ensure Zig cache is set inside repo before compiling native DLL
     os.environ.setdefault("ZIG_GLOBAL_CACHE_DIR", str(ZIG_CACHE_DIR))
     os.environ.setdefault("ZIG_LOCAL_CACHE_DIR", str(ZIG_CACHE_DIR))
     ZIG_CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -293,7 +275,13 @@ def run_kernel_test_suite(
     gain_staging: dict[str, Any] = {}
 
     try:
-        with KernelHarness(faust_out.kernel_c, manifest) as h:
+        # 1. Unified Guitar-Bus Gain Staging via benchmark.try_gain_staging (single source of truth)
+        with tempfile.TemporaryDirectory(prefix="zfx_gs_") as td:
+            c_path = Path(td) / "kernel.c"
+            c_path.write_text(kernel_src, encoding="utf-8")
+            gs = benchmark.try_gain_staging(c_path, manifest)
+
+        with KernelHarness(kernel_src, manifest) as h:
             # --- Check 1: Silence Stability ---
             sil_non_finite = 0
             sil_peak = 0.0
@@ -328,108 +316,28 @@ def run_kernel_test_suite(
                 }
             )
 
-            # --- Check 2: Guitar-Bus Gain Staging & Dry/Wet Delta ---
-            h.reset()
-            is_unlatch = any(
-                (p.get("footswitch_toggle") or p.get("footswitchToggle")) and p.get("default", 0) == 1
-                for p in manifest.get("params", [])
-            )
-            n_blocks = 1000  # ~0.36 s @ 44.1 kHz
-            sr = 44100.0
-            in_l: list[float] = []
-            in_r: list[float] = []
-            for i in range(n_blocks * SH_FRAMES):
-                t = i / sr
-                # ~0.24 RMS multi-tone guitar-like chord
-                sl = 0.22 * math.sin(2.0 * math.pi * 220.0 * t) + 0.14 * math.sin(2.0 * math.pi * 329.63 * t) + 0.08 * math.sin(2.0 * math.pi * 554.37 * t)
-                sr_s = 0.22 * math.sin(2.0 * math.pi * 220.0 * t + 0.25) + 0.14 * math.sin(2.0 * math.pi * 329.63 * t + 0.1) + 0.08 * math.sin(2.0 * math.pi * 659.25 * t)
-                in_l.append(sl)
-                in_r.append(sr_s)
-
-            out_l: list[float] = []
-            out_r: list[float] = []
-            non_finite_audio = 0
-            clamp_hits = 0
-            dac_clips = 0
-            split_blk = n_blocks // 3
-            for b in range(n_blocks):
-                h.set_bypass_fade(0.0 if (is_unlatch and b < split_blk) else 1.0)
-                s0 = b * SH_FRAMES
-                s1 = s0 + SH_FRAMES
-                ol, or_ = h.run_block(in_l[s0:s1], in_r[s0:s1])
-                for vl, vr in zip(ol, or_):
-                    if not (math.isfinite(vl) and math.isfinite(vr)):
-                        non_finite_audio += 1
-                    else:
-                        if abs(vl) > 8.0 or abs(vr) > 8.0:
-                            clamp_hits += 1
-                        if abs(vl) > 1.0 or abs(vr) > 1.0:
-                            dac_clips += 1
-                out_l.extend(ol)
-                out_r.extend(or_)
-
-            tail = min(8000, len(out_l))
-            ol_t = out_l[-tail:]
-            or_t = out_r[-tail:]
-            il_t = in_l[-tail:]
-            ir_t = in_r[-tail:]
-
-            rms_in = math.sqrt(sum(x * x + y * y for x, y in zip(il_t, ir_t)) / (2.0 * tail))
-            rms_out_l = math.sqrt(sum(x * x for x in ol_t) / tail)
-            rms_out_r = math.sqrt(sum(y * y for y in or_t) / tail)
-            rms_out = math.sqrt((rms_out_l * rms_out_l + rms_out_r * rms_out_r) / 2.0)
-            diff_rms = math.sqrt(
-                sum((ol - il) ** 2 + (or_ - ir) ** 2 for ol, or_, il, ir in zip(ol_t, or_t, il_t, ir_t))
-                / (2.0 * tail)
-            )
-            peak_in = max(max(abs(x) for x in il_t), max(abs(y) for y in ir_t))
-            peak_out = max(
-                max((abs(x) for x in ol_t if math.isfinite(x)), default=0.0),
-                max((abs(y) for y in or_t if math.isfinite(y)), default=0.0),
-            )
-            dc_out = max(abs(sum(ol_t) / tail), abs(sum(or_t) / tail))
-            gain_db = _dbfs(rms_out) - _dbfs(rms_in)
-            lr_bal_db = _dbfs(rms_out_l) - _dbfs(rms_out_r)
-            dac_clip_pct = (dac_clips / float(n_blocks * SH_FRAMES)) * 100.0
-
-            # Bypass unity check
-            h.reset()
-            h.set_bypass_fade(0.0)
-            byp_out_l: list[float] = []
-            byp_out_r: list[float] = []
-            for b in range(64):
-                s0 = b * SH_FRAMES
-                s1 = s0 + SH_FRAMES
-                ol, or_ = h.run_block(in_l[s0:s1], in_r[s0:s1])
-                byp_out_l.extend(ol)
-                byp_out_r.extend(or_)
-            byp_rms = math.sqrt(sum(x * x + y * y for x, y in zip(byp_out_l[-512:], byp_out_r[-512:])) / 1024.0)
-            byp_in_rms = math.sqrt(sum(x * x + y * y for x, y in zip(in_l[512:1024], in_r[512:1024])) / 1024.0)
-            bypass_gain_db = _dbfs(byp_rms) - _dbfs(byp_in_rms)
-
-            gain_staging = {
-                "input_rms_dbfs": round(_dbfs(rms_in), 2),
-                "output_rms_dbfs": round(_dbfs(rms_out), 2),
-                "gain_db": round(gain_db, 2),
-                "peak_in": round(peak_in, 4),
-                "peak_out": round(peak_out, 4),
-                "peak_out_dbfs": round(_dbfs(peak_out), 2),
-                "dac_clip_pct": round(dac_clip_pct, 2),
-                "clamp_hits": clamp_hits,
-                "dc_offset": round(dc_out, 5),
-                "lr_balance_db": round(lr_bal_db, 2),
-                "bypass_gain_db": round(bypass_gain_db, 2),
-            }
-
-            if non_finite_audio > 0 or clamp_hits > 0:
-                gs_status = "fail"
-                gs_detail = f"non_finite={non_finite_audio}, clamp_hits(>8.0)={clamp_hits}, peak={peak_out:.3f}"
-            elif dac_clip_pct > 5.0 or abs(gain_db) > 12.0 or abs(dc_out) > 0.05:
-                gs_status = "warn"
-                gs_detail = f"gain={gain_db:+.1f} dB, peak={peak_out:.2f}, clip={dac_clip_pct:.1f}%, dc={dc_out:.4f}"
+            # --- Check 2: Gain Staging & Headroom (from benchmark.try_gain_staging) ---
+            if gs is not None:
+                gain_staging = gs.to_dict()
+                if gs.clamp_hits > 0:
+                    gs_status = "fail"
+                    gs_detail = f"clamp/NaN hits={gs.clamp_hits}, peak={gs.peak_out:.3f}"
+                elif gs.status != "OK":
+                    gs_status = "warn"
+                    notes_s = ", ".join(gs.notes) if gs.notes else gs.status
+                    gs_detail = (
+                        f"gain={gs.gain_db:+.1f} dB, peak={gs.peak_out:.2f} (hot={gs.hot_peak_out:.2f}), "
+                        f"clip={gs.dac_clip_pct:.1f}% [{notes_s}]"
+                    )
+                else:
+                    gs_status = "pass"
+                    gs_detail = (
+                        f"gain={gs.gain_db:+.1f} dB, peak={gs.peak_out:.2f} ({gs.peak_out_dbfs:.1f} dBFS), "
+                        f"hot={gs.hot_peak_out:.2f}, bypass={gs.bypass_gain_db:+.2f} dB"
+                    )
             else:
-                gs_status = "pass"
-                gs_detail = f"gain={gain_db:+.1f} dB, peak={peak_out:.2f} ({_dbfs(peak_out):.1f} dBFS), bypass={bypass_gain_db:+.2f} dB"
+                gs_status = "fail"
+                gs_detail = "Gain-staging probe failed to compile or execute."
             checks.append(
                 {
                     "id": "gain_staging",
@@ -439,7 +347,41 @@ def run_kernel_test_suite(
                 }
             )
 
-            # --- Check 3: Dry vs Wet Delta ---
+            # --- Check 3: Signal Processing & Audibility + Check 4: Parameter Sweep ---
+            is_unlatch = any(
+                (p.get("footswitch_toggle") or p.get("footswitchToggle")) and p.get("default", 0) == 1
+                for p in manifest.get("params", [])
+            )
+            n_blocks = 240
+            sr = 44100.0
+            in_l: list[float] = []
+            in_r: list[float] = []
+            for i in range(n_blocks * SH_FRAMES):
+                t = i / sr
+                sl = 0.22 * math.sin(2.0 * math.pi * 220.0 * t) + 0.14 * math.sin(2.0 * math.pi * 329.63 * t)
+                sr_s = 0.22 * math.sin(2.0 * math.pi * 220.0 * t + 0.25) + 0.14 * math.sin(2.0 * math.pi * 329.63 * t + 0.1)
+                in_l.append(sl)
+                in_r.append(sr_s)
+
+            h.reset()
+            out_l: list[float] = []
+            out_r: list[float] = []
+            split_blk = n_blocks // 3
+            for b in range(n_blocks):
+                h.set_bypass_fade(0.0 if (is_unlatch and b < split_blk) else 1.0)
+                s0 = b * SH_FRAMES
+                ol, or_ = h.run_block(in_l[s0 : s0 + SH_FRAMES], in_r[s0 : s0 + SH_FRAMES])
+                out_l.extend(ol)
+                out_r.extend(or_)
+
+            tail = min(2048, len(out_l))
+            ol_t, or_t = out_l[-tail:], out_r[-tail:]
+            il_t, ir_t = in_l[-tail:], in_r[-tail:]
+            rms_out = math.sqrt(sum(x * x + y * y for x, y in zip(ol_t, or_t)) / (2.0 * tail))
+            diff_rms = math.sqrt(
+                sum((ol - il) ** 2 + (or_ - ir) ** 2 for ol, or_, il, ir in zip(ol_t, or_t, il_t, ir_t))
+                / (2.0 * tail)
+            )
             if rms_out < 1e-4:
                 dw_status = "fail"
                 dw_detail = f"Output is silent (rms={rms_out:.6f}). Check routing or default parameter values."
@@ -470,7 +412,7 @@ def run_kernel_test_suite(
                 for v in test_vals:
                     h.coef[slot] = v
                     for _ in range(8):
-                        s0 = (blk_idx % 200) * SH_FRAMES
+                        s0 = (blk_idx % n_blocks) * SH_FRAMES
                         ol, or_ = h.run_block(in_l[s0 : s0 + SH_FRAMES], in_r[s0 : s0 + SH_FRAMES])
                         blk_idx += 1
                         for vl, vr in zip(ol, or_):
@@ -478,12 +420,11 @@ def run_kernel_test_suite(
                                 fuzz_non_finite += 1
                             else:
                                 fuzz_max_peak = max(fuzz_max_peak, abs(vl), abs(vr))
-            # Also test all-zero and all-max corners
             for corner in (0.0, 1.0):
                 for _pname, slot in param_list:
                     h.coef[slot] = corner
                 for _ in range(16):
-                    s0 = (blk_idx % 200) * SH_FRAMES
+                    s0 = (blk_idx % n_blocks) * SH_FRAMES
                     ol, or_ = h.run_block(in_l[s0 : s0 + SH_FRAMES], in_r[s0 : s0 + SH_FRAMES])
                     blk_idx += 1
                     for vl, vr in zip(ol, or_):
@@ -495,7 +436,10 @@ def run_kernel_test_suite(
             guard_ok = int(h.state_words[h.guard_word]) == SH_STATE_GUARD
             if not guard_ok:
                 fuzz_status = "fail"
-                fuzz_detail = f"SH_STATE_GUARD corrupted (expected 0x{SH_STATE_GUARD:08X}, got 0x{int(h.state_words[h.guard_word]):08X}) — state buffer overrun!"
+                fuzz_detail = (
+                    f"SH_STATE_GUARD corrupted (expected 0x{SH_STATE_GUARD:08X}, "
+                    f"got 0x{int(h.state_words[h.guard_word]):08X}) — state buffer overrun!"
+                )
             elif fuzz_non_finite > 0 or fuzz_max_peak > 8.0:
                 fuzz_status = "fail"
                 fuzz_detail = f"Parameter sweep unstable: non_finite={fuzz_non_finite}, max_peak={fuzz_max_peak:.3f}"
@@ -518,12 +462,150 @@ def run_kernel_test_suite(
     summary = "FAIL" if has_fail else ("PASS (with warnings)" if has_warn else "PASS")
     duration_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
-    return {
+    res = {
         "ok": True,
         "passed": not has_fail,
+        "status": "fail" if has_fail else ("warn" if has_warn else "pass"),
         "summary": summary,
         "checks": checks,
         "gain_staging": gain_staging,
-        "state_bytes": faust_out.state_bytes,
+        "state_bytes": entry.state_bytes,
+        "sdram_bytes": entry.sdram_bytes,
         "duration_ms": duration_ms,
     }
+    entry.host_tests = res
+    return res
+
+
+def run_kernel_test_suite(
+    dsp_code: str,
+    *,
+    manifest_override: dict[str, Any] | None = None,
+    name: str = "custom_fx",
+) -> dict[str, Any]:
+    """Backwards-compatible host test suite entrypoint (`/api/debug/test`)."""
+    try:
+        entry = kernel_cache.get_or_compile_kernel(dsp_code, name=name)
+        manifest, kernel_src = _merge_manifest(entry, dsp_code, manifest_override, name)
+    except Exception as exc:
+        stage = "allowlist" if "Disallowed" in str(exc) or "Unsupported" in str(exc) else "faust_codegen"
+        return parse_dsp_error(exc, stage)
+    return _run_host_checks_on_entry(entry, manifest, kernel_src)
+
+
+def iter_verification_events(
+    dsp_code: str,
+    *,
+    manifest_override: dict[str, Any] | None = None,
+    name: str = "custom_fx",
+    include_heavy_aliasing: bool = False,
+    stomphacks_dir: Path | None = None,
+) -> Iterator[dict[str, Any]]:
+    """
+    Stream unified Stage-2 verification sub-stages:
+      1. `kernel`    — Faust + C674x postprocess (`state_bytes`, `sdram_bytes`, `kernel_c`)
+      2. `audio`     — Host audio checks & unified `benchmark.try_gain_staging`
+      3. `benchmark` — TI `cl6x` + `dis6x` VLIW cycles, `% DSP` budget, `SAFE-DSP`, `audio_dis_text`
+      4. `aliasing`  — Multi-rate 1x/2x `SR_DRIFT` and 1x/8x oversampled chirp aliasing
+      5. `complete`  — Combined verification summary
+    """
+    t0 = time.perf_counter()
+
+    try:
+        entry = kernel_cache.get_or_compile_kernel(dsp_code, name=name)
+        manifest, kernel_src = _merge_manifest(entry, dsp_code, manifest_override, name)
+    except Exception as exc:
+        stage = "allowlist" if "Disallowed" in str(exc) or "Unsupported" in str(exc) else "faust_codegen"
+        err = parse_dsp_error(exc, stage)
+        yield {"type": "error", **err}
+        return
+
+    yield {
+        "type": "kernel",
+        "dsp_hash": entry.dsp_hash,
+        "state_bytes": entry.state_bytes,
+        "sdram_bytes": entry.sdram_bytes,
+        "l2_bytes": entry.l2_bytes,
+        "memory_warnings": list(entry.memory_warnings),
+        "kernel_c": kernel_src,
+        "manifest": manifest,
+    }
+
+    audio_res = _run_host_checks_on_entry(entry, manifest, kernel_src)
+    yield {"type": "audio", "audio": audio_res}
+
+    try:
+        bench_res = kernel_cache.get_or_run_c674x_benchmark(
+            entry,
+            manifest,
+            stomphacks_dir=stomphacks_dir,
+        )
+    except Exception as exc:
+        bench_res = {"available": True, "passed": False, "status": "fail", "error": str(exc)}
+    yield {"type": "benchmark", "benchmark": bench_res}
+
+    try:
+        alias_res = kernel_cache.get_or_run_aliasing(
+            entry,
+            dsp_code,
+            name=manifest.get("name") or name,
+            heavy=include_heavy_aliasing,
+        )
+    except Exception as exc:
+        alias_res = {"available": False, "reason": str(exc)}
+    yield {"type": "aliasing", "aliasing": alias_res}
+
+    # Aggregate overall status
+    sub_statuses = [audio_res.get("status", "fail") if audio_res.get("ok") else "fail"]
+    if bench_res.get("available"):
+        sub_statuses.append(bench_res.get("status", "fail"))
+    if alias_res.get("available"):
+        sub_statuses.append(alias_res.get("status", "fail"))
+
+    overall = "fail" if "fail" in sub_statuses else ("warn" if "warn" in sub_statuses else "pass")
+    duration_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+    yield {
+        "type": "complete",
+        "ok": True,
+        "dsp_hash": entry.dsp_hash,
+        "passed": overall != "fail",
+        "status": overall,
+        "duration_ms": duration_ms,
+        "state_bytes": entry.state_bytes,
+        "sdram_bytes": entry.sdram_bytes,
+        "audio": audio_res,
+        "benchmark": bench_res,
+        "aliasing": alias_res,
+        "kernel_c": kernel_src,
+        "audio_dis_text": entry.audio_dis_text or "",
+        "manifest": manifest,
+    }
+
+
+def run_verification_suite(
+    dsp_code: str,
+    *,
+    manifest_override: dict[str, Any] | None = None,
+    name: str = "custom_fx",
+    include_heavy_aliasing: bool = False,
+    stomphacks_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Run all Stage-2 verification engines and return the final combined JSON payload."""
+    last: dict[str, Any] = {"ok": False, "stage": "verify", "message": "Verification produced no result."}
+    for ev in iter_verification_events(
+        dsp_code,
+        manifest_override=manifest_override,
+        name=name,
+        include_heavy_aliasing=include_heavy_aliasing,
+        stomphacks_dir=stomphacks_dir,
+    ):
+        if ev.get("type") == "error":
+            out = dict(ev)
+            out.pop("type", None)
+            return out
+        if ev.get("type") == "complete":
+            out = dict(ev)
+            out.pop("type", None)
+            last = out
+    return last

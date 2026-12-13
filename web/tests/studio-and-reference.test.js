@@ -20,6 +20,10 @@ import {
   createStudioActions,
   createStudioStores,
 } from '../studio/stores/studio-stores.js';
+import {
+  computeDspBodyHash,
+  parseDspDeclares,
+} from '../studio/stores/project-store.js';
 import { createReferenceStore } from '../studio/reference/store.js';
 import { highlightC, highlightC674xAsm, highlightFaust } from '../studio/highlighter.js';
 import { parseBuildReport } from '../studio/report-parser.js';
@@ -90,13 +94,39 @@ describe('Studio isolated signal stores (project, preview, tests, icon, build, p
       assertEqual(iconEffectRuns, 1);
       assertEqual(masterEffectRuns, 1);
 
-      // Edit DSP & metadata -> marks project dirty while leaving icon & master subscribers untouched
+      // Edit DSP & metadata -> syncs declare lines bidirectionally while leaving icon & master untouched
+      const hBefore = computeDspBodyHash('import("stdfaust.lib");\nprocess = _, _;\n');
       project.updateField({
         filename: 'XXWARMFL',
+        display: 'WARM FLT',
+        badge: 'WF',
         dspCode: 'import("stdfaust.lib");\nprocess = _, _;\n',
       });
       assertEqual(project.dirty.value, true);
       assertEqual(project.packageStepBadge.value, 'XXWARMFL');
+      assert(
+        project.dspCode.value.includes('declare zd2_filename "XXWARMFL";'),
+        'updating metadata fields must patch declare headers into dspCode'
+      );
+      assert(project.dspCode.value.includes('declare zd2_display "WARM FLT";'));
+      assert(project.dspCode.value.includes('declare zd2_badge "WF";'));
+      assertEqual(
+        project.dspBodyHash.value,
+        hBefore,
+        'cosmetic declare lines must not alter dspBodyHash'
+      );
+
+      // Editing declare directly inside dspCode updates structured project signals automatically
+      project.updateField({
+        dspCode:
+          'declare name "CrystalVerb";\ndeclare zd2_filename "XXCRYSTL";\ndeclare zd2_display "CRYSTAL";\ndeclare zd2_badge "CV";\ndeclare zd2_intentional_aliasing "true";\nimport("stdfaust.lib");\nprocess = _, _;\n',
+      });
+      assertEqual(project.name.value, 'CrystalVerb');
+      assertEqual(project.filename.value, 'XXCRYSTL');
+      assertEqual(project.display.value, 'CRYSTAL');
+      assertEqual(project.badge.value, 'CV');
+      assertEqual(project.intentionalAliasing.value, true);
+      assertEqual(parseDspDeclares(project.dspCode.value).intentionalAliasing, true);
       assertEqual(iconEffectRuns, 1, 'unrelated icon store must not notify');
       assertEqual(masterEffectRuns, 1, 'unrelated master store must not notify');
 
@@ -115,19 +145,89 @@ describe('Studio isolated signal stores (project, preview, tests, icon, build, p
       assertEqual(preview.paramValues.value.Gain, 50);
       assertEqual(preview.stepBadge.value.text, 'Live ✓');
 
-      // Separate testsStore & buildStore
+      // Unified Stage-2 Verification Store (streaming sub-events + staleness tracking)
       tests.startSuite();
       assertEqual(tests.running.value, true);
-      tests.finishSuiteSuccess({
-        passed: true,
-        summary: '4/4 checks passed',
-        duration_ms: 19,
-        state_bytes: 32,
-        gain_staging: { gain_db: 0, peak_out: 0.5, dac_clip_pct: 0, dc_offset: 0, bypass_gain_db: 0 },
-        checks: [{ name: 'Silence Stability', status: 'ok', detail: 'Clean' }],
+      tests.applyStreamEvent({
+        type: 'benchmark',
+        benchmark: {
+          available: true,
+          status: 'pass',
+          passed: true,
+          dspload_pct: 14.2,
+          dspload: 38.3,
+          loop_type: 'SW-Pipelined',
+          vliw_cycles: 19,
+          safe_dsp: { passed: true, status: 'pass', errors: [], warnings: [] },
+        },
       });
-      assertEqual(tests.stepBadge.value.text, 'PASS ✓');
+      tests.applyStreamEvent({
+        type: 'aliasing',
+        aliasing: {
+          available: true,
+          status: 'pass',
+          passed: true,
+          statuses: ['CLEAN'],
+          sr_drift_db: -62.0,
+          mean_alias_db: -84.0,
+          peak_alias_db: -70.0,
+          peak_freq_hz: 5200,
+          summary: 'CLEAN · drift -62.0 dB · alias -84.0 dB',
+        },
+      });
+      tests.applyVerificationComplete(
+        {
+          ok: true,
+          passed: true,
+          status: 'pass',
+          duration_ms: 210,
+          state_bytes: 32,
+          sdram_bytes: 0,
+          audio: {
+            ok: true,
+            passed: true,
+            status: 'pass',
+            summary: 'PASS',
+            checks: [{ id: 'silence_stability', name: 'Silence Stability', status: 'pass', detail: 'Clean' }],
+            gain_staging: { gain_db: 0, peak_out: 0.5, dac_clip_pct: 0, dc_offset: 0, bypass_gain_db: 0 },
+          },
+          benchmark: tests.benchmark.value,
+          aliasing: tests.aliasing.value,
+        },
+        project.dspBodyHash.value
+      );
+      assertEqual(tests.stepBadge.value.text, '14% DSP ✓');
+      assertEqual(tests.isStale.value, false);
       assertEqual(build.building.value, false, 'testsStore and buildStore stay decoupled');
+
+      // Stage-3 build staleness vs Stage-4 pedal readiness badges
+      stores.updateBuildJob(
+        {
+          build_id: 'b-init',
+          status: 'completed',
+          report_passed: true,
+          installable: true,
+          zd2_filename: 'XXCRYSTL.ZD2',
+          zic_filename: 'XXCRYSTL.ZIC',
+        },
+        true
+      );
+      assertEqual(build.stepBadge.value.text, 'Built ✓');
+      assertEqual(build.isStale.value, false);
+      assertEqual(pedal.stepBadge.value.text, 'Offline');
+      pedal.patchState({ connected: true });
+      assertEqual(pedal.stepBadge.value.text, 'Connected');
+      pedal.patchState({ autosave_off_confirmed: true, backup_completed: true });
+      assertEqual(pedal.stepBadge.value.text, 'Ready ✓');
+
+      // Changing a cosmetic icon pixel marks Stage-3 build stale WITHOUT marking Stage-2 DSP tests stale!
+      icon.pushUndo();
+      icon.drawPixel(2, 2, 1);
+      assertEqual(tests.isStale.value, false, 'icon edit must not mark DSP verification stale');
+      assertEqual(build.isStale.value, true, 'icon edit must mark packaged .ZD2 build stale');
+      assertEqual(build.stepBadge.value.text, 'Stale');
+      icon.undo();
+      assertEqual(build.isStale.value, false);
 
       // Icon draw + undo + redo
       assertEqual(icon.bitmap.value[10][10], 0);

@@ -1,12 +1,16 @@
 /**
- * Fine-Grained Signals + `lit-html` view for Studio Step 3: Effect Metadata & 32x32 1-Bit OLED Icon Editor.
- * Both `#iconCanvas` and `#iconPreviewCanvas` bind directly to `icon.activeBitmap` via `paintSignal()`,
- * so 60 fps pixel drawing repaints ONLY the two canvases without re-rendering the form or toolbar!
+ * Fine-Grained Signals + `lit-html` view for Studio Stage 3: Package & Build.
+ *
+ * Combines:
+ *   1. Bidirectionally synced `.dsp` `declare` Metadata Form
+ *   2. 48x32 1-Bit Pedal LCD Icon Studio (with 60 fps `paintSignal` & `72x97` Zoom tile preview)
+ *   3. Single-pass `.ZD2` / `.ZIC` Container Build, `REPORT.md` Gate, Workspace Save & Artifact Downloads
+ *      (or `.dsp` + 1-Bit Icon PNG bundle export in Serverless Mode)
  */
 
 import { html } from '../../vendor/lit-html/lit-html.js';
 import { clamp } from '../../js/core/fp.js';
-import { syncValue } from '../../js/views/paint-directive.js';
+import { setInnerHtml, syncValue } from '../../js/views/paint-directive.js';
 import { paintSignal, watch } from '../../js/views/signal-directives.js';
 import {
   ICON_HEIGHT,
@@ -37,7 +41,7 @@ function canvasCoords(canvas, evt) {
 }
 
 export const packageStepView = ({ stores, actions }) => {
-  const { nav, project, icon } = stores;
+  const { nav, project, icon, build, pedal } = stores;
 
   const onCanvasPointerDown = (e) => {
     e.preventDefault();
@@ -103,13 +107,17 @@ export const packageStepView = ({ stores, actions }) => {
       id="step-package"
       class=${watch(() => `step-view${nav.activeStep.value === 'package' ? ' active' : ''}`)}
     >
-      <div class="step-centered">
+      <div class="step-centered" style="gap:14px;">
+        <!-- Top Row: Synced Metadata Form + 48x32 1-Bit LCD Icon Studio -->
         <div class="step-split-package">
           ${watch(() => html`
             <div class="studio-card">
               <div class="card-head">
-                <h2>Effect Metadata &amp; Manifest</h2>
+                <h2>Effect Metadata (<code>declare</code> Sync)</h2>
               </div>
+              <p class="step-lead">
+                Reads and updates the <code>declare</code> headers at the top of your <code>.dsp</code> file directly.
+              </p>
               <div class="form-grid">
                 <label>Effect Name
                   <input
@@ -140,13 +148,17 @@ export const packageStepView = ({ stores, actions }) => {
                       ${syncValue(project.id.value)}
                       @input=${(e) => project.updateField({ id: e.target.value })}
                     />
-                    <button
-                      id="nextIdBtn"
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      title="Assign next free DIY ID"
-                      @click=${() => actions.allocateNextId()}
-                    >Next Free</button>
+                    ${pedal.serverlessMode.value
+                      ? null
+                      : html`
+                          <button
+                            id="nextIdBtn"
+                            type="button"
+                            class="btn btn-ghost btn-sm"
+                            title="Assign next free DIY ID"
+                            @click=${() => actions.allocateNextId()}
+                          >Next Free</button>
+                        `}
                   </div>
                 </label>
                 <label>Version
@@ -158,6 +170,24 @@ export const packageStepView = ({ stores, actions }) => {
                     @input=${(e) => project.updateField({ version: e.target.value })}
                   />
                 </label>
+                <label>Pedal LCD Title
+                  <input
+                    id="fxDisplay"
+                    type="text"
+                    maxlength="11"
+                    ${syncValue(project.display.value)}
+                    @input=${(e) => project.updateField({ display: e.target.value })}
+                  />
+                </label>
+                <label>2-Char Badge
+                  <input
+                    id="fxBadge"
+                    type="text"
+                    maxlength="2"
+                    ${syncValue(project.badge.value)}
+                    @input=${(e) => project.updateField({ badge: e.target.value })}
+                  />
+                </label>
               </div>
               <label class="full-label">Description
                 <input
@@ -167,21 +197,6 @@ export const packageStepView = ({ stores, actions }) => {
                   @input=${(e) => project.updateField({ description: e.target.value })}
                 />
               </label>
-
-              <div class="step-footer" style="margin-top:auto;">
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  data-goto-step="test"
-                  @click=${() => nav.setStep('test')}
-                >← Back to Test</button>
-                <button
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  data-goto-step="deploy"
-                  @click=${() => nav.setStep('deploy')}
-                >Continue: Build &amp; Pedal →</button>
-              </div>
             </div>
           `)}
 
@@ -195,9 +210,9 @@ export const packageStepView = ({ stores, actions }) => {
                 })}
               </span>
             </div>
+            <p class="step-lead">Drawn inside the safe bottom artwork zone of the MS Plus 72×97 tile, below the OS-rendered 4-knob overlay.</p>
 
             <div class="icon-studio-grid">
-              <!-- Left Rail: Grouped Tools, Waves & Starter Stamps -->
               ${watch(() => {
                 const curTool = icon.tool.value;
                 const drawTools = ICON_TOOLS.filter((t) => t.group === 'draw');
@@ -245,7 +260,6 @@ export const packageStepView = ({ stores, actions }) => {
                 `;
               })}
 
-              <!-- Center: 48x32 Pixel Canvas -->
               <div class="icon-canvas-col">
                 <canvas
                   id="iconCanvas"
@@ -267,7 +281,6 @@ export const packageStepView = ({ stores, actions }) => {
                 ></canvas>
               </div>
 
-              <!-- Right Rail: Live 72x97 Zoom LCD Tile Preview, Transforms & PNG I/O -->
               <div class="icon-preview-rail">
                 <div class="icon-rail-label">Zoom LCD Preview (72×97)</div>
                 <div class="icon-stompbox-wrap" title="Live 1:1 Zoom MS Plus browser tile preview">
@@ -278,7 +291,7 @@ export const packageStepView = ({ stores, actions }) => {
                     class="icon-stompbox-canvas"
                     ${paintSignal(drawStompboxTilePreview, () => ({
                       bitmap: icon.activeBitmap.value,
-                      label: project.name.value || 'EFFECT',
+                      label: project.display.value || project.name.value || 'EFFECT',
                     }))}
                   ></canvas>
                 </div>
@@ -344,7 +357,7 @@ export const packageStepView = ({ stores, actions }) => {
                     <div class="icon-rail-label">Image I/O</div>
                     <div class="icon-tool-grid">
                       <label class="btn btn-ghost btn-sm file-upload-btn" title="Import PNG as 1-bit icon">
-                        📂 Import
+                        Import
                         <input
                           id="iconImportInput"
                           type="file"
@@ -363,7 +376,7 @@ export const packageStepView = ({ stores, actions }) => {
                         class="btn btn-ghost btn-sm"
                         title="Download 72x97 and 102x128 PNG icons"
                         @click=${() => actions.downloadIconPngs()}
-                      >⬇ PNG</button>
+                      >↓ PNG</button>
                     </div>
                   `;
                 })}
@@ -371,6 +384,156 @@ export const packageStepView = ({ stores, actions }) => {
             </div>
           </div>
         </div>
+
+        <!-- Bottom Row: Build .ZD2 / .ZIC Container (Server Mode) OR Export Effect Bundle (Serverless Mode) -->
+        ${watch(() => {
+          const isServerless = pedal.serverlessMode.value;
+          const rawSlug =
+            project.slug.value ||
+            (project.name.value.trim() || 'custom_fx').toLowerCase().replace(/[^a-z0-9_-]+/g, '') ||
+            'custom_fx';
+
+          if (isServerless) {
+            return html`
+              <div class="studio-card">
+                <div class="card-head">
+                  <div>
+                    <h2>Export Effect Bundle (Serverless Mode)</h2>
+                    <p class="step-lead" style="margin:4px 0 0;">
+                      Download your synced <code>${rawSlug}.dsp</code> and 1-bit pedal icons to build a hardware <code>.ZD2</code> locally or with Podman.
+                    </p>
+                  </div>
+                  <span class="status-pill ok">Browser WASM</span>
+                </div>
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button
+                    id="exportDspBtn"
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    @click=${() => actions.downloadDspFile()}
+                  >↓ Download ${rawSlug}.dsp</button>
+                  <button
+                    id="exportIconsBtn"
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    @click=${() => actions.downloadIconPngs()}
+                  >↓ Download Icon PNGs (72×97 &amp; 102×128)</button>
+                </div>
+
+                <div class="step-footer">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    data-goto-step="test"
+                    @click=${() => nav.setStep('test')}
+                  >← Back to Test &amp; Debug</button>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    data-goto-step="deploy"
+                    @click=${() => nav.setStep('deploy')}
+                  >Continue: Copy to Pedal →</button>
+                </div>
+              </div>
+            `;
+          }
+
+          const gateCls = build.gateCls.value;
+          const gateText = build.gateText.value;
+          const building = build.building.value;
+          const isStale = build.isStale.value;
+          const stages = build.stages.value;
+          const curJob = build.job.value;
+          const artifacts = curJob?.artifacts || [];
+          const reportHtml = build.reportHtml.value;
+
+          return html`
+            <div class="studio-card">
+              <div class="card-head">
+                <div>
+                  <h2>Build &amp; Verify <code>.ZD2</code> / <code>.ZIC</code> Container</h2>
+                  <p class="step-lead" style="margin:4px 0 0;">
+                    Packs the compiled C674x ELF, metadata, and 1-bit icon into a signed Zoom module and verifies CRC32, envelope invariants, and <code>REPORT.md</code>.
+                  </p>
+                </div>
+                <div class="card-actions">
+                  ${isStale && !building
+                    ? html`<span class="status-pill warn" title="DSP, metadata, or icon changed since last .ZD2 build">Needs Rebuild</span>`
+                    : null}
+                  <span
+                    id="buildGateBadge"
+                    class="status-pill${gateCls ? ` ${gateCls}` : ''}"
+                  >${gateText}</span>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    title="Save .dsp and icon to effects/<slug>/"
+                    @click=${() => actions.saveProject(false)}
+                  >Save to Workspace</button>
+                  <button
+                    id="buildBtn"
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    ?disabled=${building}
+                    @click=${() => actions.startBuild()}
+                  >Build .ZD2 / .ZIC</button>
+                </div>
+              </div>
+
+              ${stages.length > 0
+                ? html`
+                    <div id="stageList" class="stage-list mono">
+                      ${stages.map((line) => html`<div>${line}</div>`)}
+                    </div>
+                  `
+                : html`<div id="stageList" class="stage-list mono hidden"></div>`}
+
+              ${artifacts.length > 0
+                ? html`
+                    <div id="artifactLinks" class="artifact-links">
+                      ${artifacts.map((fname) => html`
+                        <a
+                          href="/api/build/${curJob.build_id}/artifacts/${encodeURIComponent(fname)}"
+                          class="btn btn-ghost btn-sm"
+                          download=${fname}
+                        >↓ ${fname}</a>
+                      `)}
+                    </div>
+                  `
+                : html`<div id="artifactLinks" class="artifact-links hidden"></div>`}
+
+              <div
+                id="reportViewer"
+                class="parsed-report-box"
+                ${setInnerHtml(reportHtml)}
+              ></div>
+
+              <div class="step-footer">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  data-goto-step="test"
+                  @click=${() => nav.setStep('test')}
+                >← Back to Test &amp; Debug</button>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button
+                    id="viewAsmShortcutBtn"
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    @click=${() => nav.inspectAsmShortcut()}
+                  >Inspect C674x Asm</button>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    data-goto-step="deploy"
+                    @click=${() => nav.setStep('deploy')}
+                  >Continue: Copy to Pedal →</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })}
       </div>
     </section>
   `;

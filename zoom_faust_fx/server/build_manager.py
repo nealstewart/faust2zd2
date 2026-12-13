@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .. import builder, find_stomphacks_dir, find_ti_cgt_dir, input_loader, safety
+from . import kernel_cache
 
 
 @dataclass
@@ -227,7 +228,13 @@ class BuildManager:
         icon_file = input_dir / "icon.png"
 
         try:
+            cache_entry: kernel_cache.KernelCacheEntry | None = None
             if dsp_files:
+                dsp_text = dsp_files[0].read_text(encoding="utf-8")
+                try:
+                    cache_entry = kernel_cache.get_or_compile_kernel(dsp_text, name=dsp_files[0].stem)
+                except Exception:
+                    cache_entry = None
                 spec = input_loader.load(
                     dsp_files[0],
                     stomphacks_dir=sh_dir,
@@ -246,7 +253,12 @@ class BuildManager:
                 )
 
             result: builder.BuildResult | None = None
-            for ev in builder.build_steps(spec, run_benchmark=run_benchmark):
+            for ev in builder.build_steps(
+                spec,
+                run_benchmark=run_benchmark,
+                precomputed_faust=cache_entry.faust_out if cache_entry is not None else None,
+                precomputed_dspload=cache_entry.dspload_estimate if cache_entry is not None else None,
+            ):
                 ev_dict = {
                     "type": "stage",
                     "build_id": build_id,
@@ -289,6 +301,12 @@ class BuildManager:
                             job.kernel_c_text = kpath.read_text(encoding="utf-8", errors="replace")
                 except Exception:
                     pass
+
+            if cache_entry is not None:
+                if job.audio_dis_text and not cache_entry.audio_dis_text:
+                    cache_entry.audio_dis_text = job.audio_dis_text
+                if job.dspload is not None and cache_entry.dspload_estimate is None:
+                    cache_entry.dspload_estimate = round(float(job.dspload), 2)
 
             # Hard gate: both REPORT.md and offline safety.check_zd2 must pass.
             if result.report_passed and result.zd2_path and result.zd2_path.is_file():

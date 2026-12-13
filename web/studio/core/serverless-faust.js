@@ -7,10 +7,11 @@
  *  - Client-side `.dsp` and 1-bit PNG icon download helpers
  */
 
+// Keep in sync with Containerfile's Debian Trixie `faust` (2.79.3).
 const FAUSTWASM_CDN_ESM =
-  'https://cdn.jsdelivr.net/npm/@grame/faustwasm@0.12.2/dist/esm/index.js';
+  'https://cdn.jsdelivr.net/npm/@grame/faustwasm@0.10.0/dist/esm/index.js';
 const FAUSTWASM_CDN_LIB =
-  'https://cdn.jsdelivr.net/npm/@grame/faustwasm@0.12.2/libfaust-wasm/libfaust-wasm.js';
+  'https://cdn.jsdelivr.net/npm/@grame/faustwasm@0.10.0/libfaust-wasm/libfaust-wasm.js';
 
 let faustRuntimePromise = null;
 

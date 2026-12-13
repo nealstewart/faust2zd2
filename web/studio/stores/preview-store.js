@@ -39,7 +39,7 @@ export function createPreviewStore(initial = {}) {
       gutter: buildLineGutter(asm || '1'),
       highlightedHtml: asm
         ? highlightC674xAsm(asm)
-        : 'Run ⚙ Build .ZD2 / .ZIC (Step 4) to inspect the compiled TI C674x VLIW disassembly (*.audio.dis).',
+        : 'Run Verification (Step 2) or Build .ZD2 / .ZIC (Step 3) to inspect the compiled TI C674x VLIW disassembly (*.audio.dis).',
     };
   });
 
@@ -98,7 +98,10 @@ export function createPreviewStore(initial = {}) {
         params.value = nextParams;
         paramValues.value = nextVals;
         kernelC.value = data.kernel_c || '';
-        kernelMeta.value = `(${data.state_bytes} B${data.needs_sdram ? ' · SDRAM' : ''})`;
+        kernelMeta.value = data.state_bytes ? `(${data.state_bytes} B${data.needs_sdram ? ' · SDRAM' : ''})` : '';
+        if (data.audio_dis_text) {
+          asmText.value = data.audio_dis_text;
+        }
         if (data.manifest) manifestObj.value = data.manifest;
         statusText.value = `Active (${data.compile_ms} ms${data.cached ? ' cached' : ''} · ${data.state_bytes} B state · ${kb} KB WASM). Play any source above to audition.`;
         stepBadge.value = { text: 'Live ✓', cls: 'ok' };

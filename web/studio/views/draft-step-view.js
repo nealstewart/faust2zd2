@@ -4,11 +4,12 @@
  */
 
 import { html } from '../../vendor/lit-html/lit-html.js';
+import { pedalKnobView } from '../../js/views/knob-view.js';
 import { setInnerHtml, syncValue } from '../../js/views/paint-directive.js';
 import { watch } from '../../js/views/signal-directives.js';
 
 export const draftStepView = ({ stores, actions }) => {
-  const { nav, project, preview, copyBtnModel } = stores;
+  const { nav, project, preview, pedal, tempo, copyBtnModel } = stores;
 
   const onEditorScroll = (e) => {
     const ta = e.currentTarget;
@@ -55,24 +56,6 @@ export const draftStepView = ({ stores, actions }) => {
             <h2>Faust DSP &amp; Generated Code</h2>
             ${watch(() => html`
               <div class="card-actions">
-                <label
-                  class="btn btn-ghost btn-sm"
-                  title="Import a local .dsp file into the editor"
-                  style="cursor:pointer;"
-                >
-                  📂 Import .dsp
-                  <input
-                    id="importDspInput"
-                    type="file"
-                    accept=".dsp,text/plain"
-                    hidden
-                    @change=${(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) actions.importDspFile(f);
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
                 <button
                   id="wasmPreviewBtn"
                   type="button"
@@ -120,7 +103,9 @@ export const draftStepView = ({ stores, actions }) => {
           })}
 
           ${watch(() => {
-            const tab = nav.activeEditorTab.value;
+            const isServerless = pedal.serverlessMode.value;
+            const rawTab = nav.activeEditorTab.value;
+            const tab = isServerless && (rawTab === 'c' || rawTab === 'asm') ? 'dsp' : rawTab;
             const copyBtn = copyBtnModel.value;
             return html`
               <div class="editor-tabs" role="tablist">
@@ -130,22 +115,26 @@ export const draftStepView = ({ stores, actions }) => {
                   data-editor-tab="dsp"
                   @click=${() => nav.setEditorTab('dsp')}
                 >Faust DSP</button>
-                <button
-                  type="button"
-                  class="editor-tab-btn${tab === 'c' ? ' active' : ''}"
-                  data-editor-tab="c"
-                  @click=${() => nav.setEditorTab('c')}
-                >
-                  Compiled C <span id="kernelMetaSummary" class="tab-meta mono">${preview.kernelMeta.value}</span>
-                </button>
-                <button
-                  type="button"
-                  class="editor-tab-btn${tab === 'asm' ? ' active' : ''}"
-                  data-editor-tab="asm"
-                  @click=${() => nav.setEditorTab('asm')}
-                >
-                  C674x Asm <span id="asmMetaSummary" class="tab-meta mono">${preview.asmMeta.value}</span>
-                </button>
+                ${isServerless
+                  ? null
+                  : html`
+                      <button
+                        type="button"
+                        class="editor-tab-btn${tab === 'c' ? ' active' : ''}"
+                        data-editor-tab="c"
+                        @click=${() => nav.setEditorTab('c')}
+                      >
+                        Compiled C <span id="kernelMetaSummary" class="tab-meta mono">${preview.kernelMeta.value}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="editor-tab-btn${tab === 'asm' ? ' active' : ''}"
+                        data-editor-tab="asm"
+                        @click=${() => nav.setEditorTab('asm')}
+                      >
+                        C674x Asm <span id="asmMetaSummary" class="tab-meta mono">${preview.asmMeta.value}</span>
+                      </button>
+                    `}
                 <button
                   type="button"
                   class="editor-tab-btn${tab === 'manifest' ? ' active' : ''}"
@@ -155,7 +144,7 @@ export const draftStepView = ({ stores, actions }) => {
                 <button
                   id="copyCompiledCBtn"
                   type="button"
-                  class="btn btn-ghost btn-sm editor-tab-copy${copyBtn.visible ? '' : ' hidden'}"
+                  class="btn btn-ghost btn-sm editor-tab-copy${!isServerless && copyBtn.visible ? '' : ' hidden'}"
                   title="Copy tab contents to clipboard"
                   @click=${() => actions.copyEditorTab()}
                 >${copyBtn.label}</button>
@@ -166,7 +155,9 @@ export const draftStepView = ({ stores, actions }) => {
           ${watch(() => {
             const dspModel = project.dspEditorModel.value;
             const code = project.dspCode.value;
-            const active = nav.activeEditorTab.value === 'dsp';
+            const rawTab = nav.activeEditorTab.value;
+            const isServerless = pedal.serverlessMode.value;
+            const active = rawTab === 'dsp' || (isServerless && (rawTab === 'c' || rawTab === 'asm'));
             return html`
               <div id="editorPane-dsp" class="editor-tab-pane${active ? ' active' : ''}">
                 <div class="editor-wrap editor-wrap-tall">
@@ -196,7 +187,7 @@ export const draftStepView = ({ stores, actions }) => {
 
           ${watch(() => {
             const cModel = preview.compiledCModel.value;
-            const active = nav.activeEditorTab.value === 'c';
+            const active = !pedal.serverlessMode.value && nav.activeEditorTab.value === 'c';
             return html`
               <div id="editorPane-c" class="editor-tab-pane${active ? ' active' : ''}">
                 <div class="editor-wrap editor-wrap-tall">
@@ -217,7 +208,7 @@ export const draftStepView = ({ stores, actions }) => {
 
           ${watch(() => {
             const asm = preview.asmModel.value;
-            const active = nav.activeEditorTab.value === 'asm';
+            const active = !pedal.serverlessMode.value && nav.activeEditorTab.value === 'asm';
             return html`
               <div id="editorPane-asm" class="editor-tab-pane${active ? ' active' : ''}">
                 <div class="editor-wrap editor-wrap-tall">
@@ -255,95 +246,109 @@ export const draftStepView = ({ stores, actions }) => {
           <div id="wasmStatus" class="status-line muted">${watch(preview.statusText)}</div>
         </div>
 
-        <!-- Right: Live Kernel Knobs -->
+        <!-- Right: Live Zoom MS-70CDR+ Stompbox Preview -->
         ${watch(() => {
           const params = preview.params.value || [];
           const paramValues = preview.paramValues.value;
+          const bpm = tempo.bpm.value;
+          const fxTitle = (project.name.value || project.slug.value || 'UNTITLED FX').trim();
 
           return html`
-            <div class="studio-card">
-              <div class="card-head">
-                <h2>Live Effect Knobs</h2>
-                <div class="card-actions">
-                  <span id="faustKnobCount" class="muted mono" style="font-size:12px;">
-                    ${params.length} ${params.length === 1 ? 'knob' : 'knobs'}
-                  </span>
-                  <button
-                    id="resetKnobsBtn"
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    title="Reset knobs to defaults"
-                    @click=${() => preview.resetParams()}
-                  >Reset</button>
-                  <button
-                    id="randKnobsBtn"
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    title="Randomize knobs"
-                    @click=${() => actions.randomizePreviewParams()}
-                  >🎲</button>
+            <div class="studio-pedal-col">
+              <div class="studio-pedal-card">
+                <div class="studio-pedal-head">
+                  <h2>Live Effect Unit</h2>
+                  <div class="card-actions">
+                    <button
+                      id="resetKnobsBtn"
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      title="Reset knobs to defaults"
+                      @click=${() => preview.resetParams()}
+                    >Reset</button>
+                    <button
+                      id="randKnobsBtn"
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      title="Randomize knobs"
+                      @click=${() => actions.randomizePreviewParams()}
+                    >Rand</button>
+                  </div>
                 </div>
-              </div>
 
-              <div id="faustKnobsContainer" class="faust-knobs-grid" style="flex:1;align-content:start;">
-                ${params.length === 0
-                  ? html`<div class="muted" style="font-size:12px;">Compile Preview to bind kernel parameters.</div>`
-                  : params.map((p) => {
-                      const cur = paramValues[p.name] ?? p.default;
-                      const fmtVal =
-                        Array.isArray(p.values) && p.values[cur] !== undefined
-                          ? String(p.values[cur])
-                          : String(cur);
+                <div class="studio-pedal-lcd">
+                  <span class="studio-pedal-lcd-title">${fxTitle.toUpperCase()}</span>
+                  <span id="faustKnobCount" class="studio-pedal-lcd-meta">
+                    ${params.length} ${params.length === 1 ? 'KNOB' : 'KNOBS'}
+                  </span>
+                </div>
 
-                      return html`
-                        <div class="faust-knob-card">
-                          <div class="faust-knob-top">
-                            <span
-                              class="faust-knob-name"
+                <div id="faustKnobsContainer" class="studio-pedal-params">
+                  ${params.length === 0
+                    ? html`<div class="studio-pedal-empty">Click <strong>Compile &amp; Preview</strong> (or press <code>Ctrl+S</code>) to compile your Faust DSP to WebAssembly and bind live pedal knobs here.</div>`
+                    : params.map((p) => {
+                        const cur = paramValues[p.name] ?? p.default ?? 0;
+                        const isEnum = Array.isArray(p.values) && p.values.length > 0;
+                        if (isEnum) {
+                          return html`
+                            <div
+                              class="param-cell wide"
                               title="${p.name} (slot ${p.slot}, curve=${p.curve || 'linear'})"
-                            >${p.name}</span>
-                            <span class="faust-knob-val mono">${fmtVal}</span>
-                          </div>
-                          ${Array.isArray(p.values) && p.values.length > 0
-                            ? html`
-                                <select
-                                  class="select-input"
-                                  style="font-size:11px;padding:2px 4px;"
-                                  .value=${String(cur)}
-                                  @change=${(e) =>
-                                    preview.setParam(p.name, parseInt(e.target.value, 10))}
-                                >
-                                  ${p.values.map((lbl, idx) => html`
-                                    <option value=${String(idx)} .selected=${idx === cur}>${lbl}</option>
-                                  `)}
-                                </select>
-                              `
-                            : html`
-                                <input
-                                  type="range"
-                                  min=${String(p.min ?? 0)}
-                                  max=${String(p.max ?? 100)}
-                                  step="1"
-                                  .value=${String(cur)}
-                                  @input=${(e) =>
-                                    preview.setParam(p.name, parseFloat(e.target.value))}
-                                />
-                              `}
-                        </div>
-                      `;
-                    })}
-              </div>
+                            >
+                              <div class="param-label">${p.name}</div>
+                              ${p.values.length <= 6
+                                ? html`
+                                    <div class="seg-group">
+                                      ${p.values.map((lbl, idx) => html`
+                                        <button
+                                          type="button"
+                                          class="seg-btn${idx === cur ? ' active' : ''}"
+                                          @click=${() => preview.setParam(p.name, idx)}
+                                        >${lbl}</button>
+                                      `)}
+                                    </div>
+                                  `
+                                : html`
+                                    <select
+                                      class="select-input select-sm"
+                                      .value=${String(cur)}
+                                      @change=${(e) =>
+                                        preview.setParam(p.name, parseInt(e.target.value, 10))}
+                                    >
+                                      ${p.values.map((lbl, idx) => html`
+                                        <option value=${String(idx)} .selected=${idx === cur}>${lbl}</option>
+                                      `)}
+                                    </select>
+                                  `}
+                            </div>
+                          `;
+                        }
+                        return pedalKnobView({
+                          param: {
+                            ...p,
+                            min: p.min ?? 0,
+                            max: p.max ?? 100,
+                            default: p.default ?? 0,
+                            explanation: `${p.name} (slot ${p.slot}, curve=${p.curve || 'linear'})`,
+                          },
+                          value: cur,
+                          bpm,
+                          onChange: (nextVal) => preview.setParam(p.name, nextVal),
+                        });
+                      })}
+                </div>
 
-              <div class="step-footer">
-                <span class="muted" style="font-size:11.5px;">
-                  Tip: <code>Ctrl+S</code> hot-swaps WASM · <code>Space</code> toggles A/B bypass
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  data-goto-step="test"
-                  @click=${() => nav.setStep('test')}
-                >Continue: Test &amp; Debug →</button>
+                <div class="studio-pedal-footer">
+                  <div class="studio-pedal-tip">
+                    <code>Ctrl+S</code> hot-swaps WASM · <code>Space</code> A/B bypass · Drag/scroll knobs (double-click resets)
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    data-goto-step="test"
+                    @click=${() => nav.setStep('test')}
+                  >Continue: Test &amp; Debug →</button>
+                </div>
               </div>
             </div>
           `;

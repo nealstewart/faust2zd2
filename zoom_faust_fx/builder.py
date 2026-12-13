@@ -89,6 +89,8 @@ def build_steps(
     spec: BuildSpec,
     *,
     run_benchmark: bool = True,
+    precomputed_faust: faust_bridge.FaustCompileOutput | None = None,
+    precomputed_dspload: float | None = None,
 ) -> Iterator[BuildEvent]:
     """Execute the full build pipeline, yielding structured stage events."""
     sh_dir = spec.stomphacks_dir
@@ -116,10 +118,36 @@ def build_steps(
                 stale_manifest.unlink()
         yield BuildEvent("faust_codegen", "running", f"Compiling Faust DSP: {spec.dsp_path.name}")
         try:
-            faust_out = faust_bridge.compile_dsp_to_kernel(
-                spec.dsp_path,
-                search_dirs=[spec.dsp_path.parent, spec.dsp_path.parent.parent],
-            )
+            if precomputed_faust is not None:
+                from .postprocess import build_manifest_dict, parse_faust_dsp_metadata
+
+                dsp_text = spec.dsp_path.read_text(encoding="utf-8")
+                meta, _ = parse_faust_dsp_metadata(dsp_text)
+                k_fname = f"{spec.dsp_path.stem}.c"
+                fresh_manifest = build_manifest_dict(meta, precomputed_faust.params, k_fname, precomputed_faust.state_bytes)
+                sym = "".join(ch for ch in (fresh_manifest.get("name") or "CustomFX") if ch.isalnum()) or "CustomFX"
+                import re as _re
+
+                patched_c = _re.sub(
+                    r"\bFx_SFX_[A-Za-z0-9_]+\s*\(",
+                    f"Fx_SFX_{sym}(",
+                    precomputed_faust.kernel_c,
+                    count=1,
+                )
+                faust_out = faust_bridge.FaustCompileOutput(
+                    kernel_c=patched_c,
+                    state_bytes=precomputed_faust.state_bytes,
+                    params=precomputed_faust.params,
+                    meta=meta,
+                    manifest=fresh_manifest,
+                    mode_used=f"{precomputed_faust.mode_used} [cached]",
+                    memory_report=precomputed_faust.memory_report,
+                )
+            else:
+                faust_out = faust_bridge.compile_dsp_to_kernel(
+                    spec.dsp_path,
+                    search_dirs=[spec.dsp_path.parent, spec.dsp_path.parent.parent],
+                )
         except Exception as exc:
             yield BuildEvent("faust_codegen", "failed", f"Faust compilation failed: {exc}")
             raise
@@ -133,6 +161,8 @@ def build_steps(
         manifest_data = dict(faust_out.manifest)
         if spec.manifest_override:
             manifest_data = _deep_merge_manifest(manifest_data, spec.manifest_override)
+        if precomputed_dspload is not None:
+            manifest_data["dspload"] = round(float(precomputed_dspload), 2)
         if spec.no_strip:
             manifest_data["strip"] = False
 
@@ -218,9 +248,14 @@ def build_steps(
                 "warning",
                 f"Gain staging {gain_staging.status}: {notes_str}",
             )
-        # Populate dspload into manifest.json and re-pack so .ZD2 INFO.dspload & REPORT.md match
-        if manifest_data.get("dspload") != dspload_val:
-            manifest_data["dspload"] = dspload_val
+        # Populate dspload into manifest.json and re-pack ONLY if it wasn't already precomputed
+        prev_dspload = manifest_data.get("dspload")
+        needs_repack = (
+            prev_dspload is None
+            or abs(float(prev_dspload) - float(dspload_val)) > 0.02
+        )
+        if needs_repack:
+            manifest_data["dspload"] = round(float(dspload_val), 2)
             manifest_path.write_text(json.dumps(manifest_data, indent=2) + "\n", encoding="utf-8")
             proc2 = _run_zd2_make_effect(
                 manifest_path,

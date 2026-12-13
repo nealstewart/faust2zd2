@@ -57,10 +57,10 @@ export function drawStudioScope(
   const w = canvas.width || 180;
   const h = canvas.height || 40;
 
-  ctx.fillStyle = '#080b10';
+  ctx.fillStyle = '#12f094';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = '#223047';
+  ctx.strokeStyle = 'rgba(4, 59, 36, 0.24)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, h / 2);
@@ -70,8 +70,8 @@ export function drawStudioScope(
   if (!running) return;
 
   if (mode === 'scope' && timeData && timeData.length > 0) {
-    ctx.strokeStyle = globalBypass ? '#7d8da6' : '#56d6ff';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = globalBypass ? 'rgba(4, 59, 36, 0.45)' : '#043b24';
+    ctx.lineWidth = 1.65;
     ctx.beginPath();
     const step = w / timeData.length;
     for (let i = 0; i < timeData.length; i++) {
@@ -86,8 +86,8 @@ export function drawStudioScope(
     const bw = w / bars;
     for (let i = 0; i < bars; i++) {
       const v = (freqData[i * binStep] || 0) / 255;
-      const bh = v * h;
-      ctx.fillStyle = v > 0.85 ? '#ff6b7d' : '#7ee2a8';
+      const bh = v * (h - 3);
+      ctx.fillStyle = v > 0.85 ? '#991b1b' : '#043b24';
       ctx.fillRect(i * bw, h - bh, Math.max(1, bw - 1), bh);
     }
   }

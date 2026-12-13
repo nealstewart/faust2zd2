@@ -25,12 +25,18 @@
     }
     .ref-search-bar input {
       flex: 1;
-      background: #0b0e14;
-      color: #e7ecf4;
-      border: 1px solid #2a3448;
+      background: var(--bg-0);
+      color: var(--text);
+      border: 1.5px solid var(--border-hi);
       border-radius: 6px;
       padding: 8px 12px;
-      font-size: 13.5px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .ref-search-bar input:focus {
+      border-color: var(--accent);
+      background: var(--bg-2);
     }
     .ref-grid {
       display: grid;
@@ -40,26 +46,31 @@
     .ref-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .ref-table th,
     .ref-table td {
       text-align: left;
       padding: 7px 8px;
-      border-bottom: 1px solid #222b3b;
+      border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
     .ref-table th {
-      color: #9aa8be;
-      font-weight: 600;
+      color: var(--text-dim);
+      font-weight: 700;
     }
     .tag-ok {
-      color: #7ee2a8;
-      font-weight: 600;
+      color: #065f46;
+      font-weight: 700;
     }
     .tag-no {
-      color: #ff94a0;
-      font-weight: 600;
+      color: #991b1b;
+      font-weight: 700;
+    }
+    @media (max-width: 960px) {
+      .ref-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>

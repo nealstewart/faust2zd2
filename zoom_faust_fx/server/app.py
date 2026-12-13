@@ -6,9 +6,10 @@ import asyncio
 import json
 import os
 from pathlib import Path
+import threading
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +33,14 @@ class PreviewWasmRequest(BaseModel):
     dsp_code: str
     manifest: dict[str, Any] | None = None
     name: str = "custom_fx"
+
+
+class VerifyRequest(BaseModel):
+    dsp_code: str
+    manifest: dict[str, Any] | None = None
+    name: str = "custom_fx"
+    include_heavy_aliasing: bool = False
+    stream: bool = False
 
 
 class SaveEffectRequest(BaseModel):
@@ -127,6 +136,14 @@ def create_app(
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def _no_stale_static_es_modules(request: Request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        if not path.startswith("/api/") and not path.startswith("/samples/"):
+            response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
     bm = build_manager or BuildManager()
     pm = pedal_manager or PedalSessionManager()
     app.state.build_manager = bm
@@ -217,6 +234,54 @@ def create_app(
             req.dsp_code,
             manifest_override=req.manifest,
             name=req.name,
+        )
+
+    @app.post("/api/verify")
+    async def api_verify(req: VerifyRequest, request: Request) -> Any:
+        accept = request.headers.get("accept", "")
+        if req.stream or "text/event-stream" in accept:
+            loop = asyncio.get_running_loop()
+            queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+            def _producer() -> None:
+                try:
+                    sh_dir = bm._resolve_stomphacks()
+                except Exception:
+                    sh_dir = None
+                try:
+                    for ev in preview_engine.iter_verification_events(
+                        req.dsp_code,
+                        manifest_override=req.manifest,
+                        name=req.name,
+                        include_heavy_aliasing=req.include_heavy_aliasing,
+                        stomphacks_dir=sh_dir,
+                    ):
+                        loop.call_soon_threadsafe(queue.put_nowait, ev)
+                finally:
+                    loop.call_soon_threadsafe(queue.put_nowait, None)
+
+            threading.Thread(target=_producer, daemon=True).start()
+
+            async def _sse_gen():
+                while True:
+                    ev = await queue.get()
+                    if ev is None:
+                        break
+                    yield f"data: {json.dumps(ev)}\n\n"
+
+            return StreamingResponse(_sse_gen(), media_type="text/event-stream")
+
+        try:
+            sh_dir = bm._resolve_stomphacks()
+        except Exception:
+            sh_dir = None
+        return await asyncio.to_thread(
+            preview_engine.run_verification_suite,
+            req.dsp_code,
+            manifest_override=req.manifest,
+            name=req.name,
+            include_heavy_aliasing=req.include_heavy_aliasing,
+            stomphacks_dir=sh_dir,
         )
 
     @app.get("/api/pedal/ports")

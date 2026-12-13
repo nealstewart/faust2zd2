@@ -8,7 +8,7 @@
  * sample playhead ticks update only their isolated DOM nodes.
  */
 
-import { html } from '../../vendor/lit-html/lit-html.js';
+import { html, nothing } from '../../vendor/lit-html/lit-html.js';
 import {
   DRUM_KIT_OPTIONS,
   DRUM_PAD_VOICES,
@@ -64,7 +64,12 @@ function getTabLayerState(tabId, sources, actions) {
   return { running: false, id: null, title: '', toggle: null, liveTone: 'green' };
 }
 
-export const sourceTabsView = ({ tabs = SOURCE_TABS, sources, actions = null }) => watch(() => {
+export const sourceTabsView = ({
+  tabs = SOURCE_TABS,
+  sources,
+  actions = null,
+  onSelectTab = null,
+}) => watch(() => {
   const activeTab = sources.activeTab.value;
   return html`
     <div class="source-tabs" role="tablist">
@@ -77,7 +82,10 @@ export const sourceTabsView = ({ tabs = SOURCE_TABS, sources, actions = null }) 
               type="button"
               class="tab-btn${isActive ? ' active' : ''}"
               data-source=${tab.id}
-              @click=${() => sources.setActiveTab(tab.id)}
+              @click=${() => {
+                if (onSelectTab) onSelectTab(tab.id, isActive);
+                else sources.setActiveTab(tab.id);
+              }}
             >
               ${!layer.toggle && layer.running ? html`<span class="layer-dot ${layer.liveTone}"></span>` : null}
               ${tab.label}
@@ -558,51 +566,100 @@ export const sourcePanelsView = ({
   `;
 };
 
-export const sourceBarView = ({ stores, actions }) => html`
-  <section class="source-bar">
-    <div class="source-bar-top">
-      <div class="transport-cluster">
-        ${watch(() => {
-          const mp = stores.sources.masterPauseModel.value;
-          return html`
-            <button
-              id="masterPauseBtn"
-              type="button"
-              class="btn btn-master-pause${mp.cls ? ` ${mp.cls}` : ''}"
-              title="Play, pause, or resume active audio sources (Synth, 808/909 Drums, Sample)"
-              @click=${() => actions.toggleMasterPause()}
-            >
-              ${mp.text}
-            </button>
-          `;
-        })}
-        ${tempoBoxView({ tempo: stores.tempo })}
-      </div>
+export const sourceBarView = ({
+  stores,
+  actions,
+  id = null,
+  extraClass = '',
+  tabs = SOURCE_TABS,
+  samplesSignal = null,
+  includeTestSignals = false,
+  compactSignal = null,
+  onToggleCompact = null,
+}) => {
+  const resolvedSamples = samplesSignal || stores.catalog?.samples;
+  const onSelectTab = compactSignal && onToggleCompact
+    ? (tabId, wasActive) => {
+        const isCompact = compactSignal.value;
+        if (isCompact) {
+          stores.sources.setActiveTab(tabId);
+          onToggleCompact(false);
+        } else if (wasActive) {
+          onToggleCompact(true);
+        } else {
+          stores.sources.setActiveTab(tabId);
+        }
+      }
+    : null;
 
-      ${sourceTabsView({ tabs: SOURCE_TABS, sources: stores.sources, actions })}
+  return html`
+    <section
+      id=${id || nothing}
+      class=${compactSignal
+        ? watch(() => `source-bar${extraClass ? ` ${extraClass}` : ''}${compactSignal.value ? ' compact' : ''}`)
+        : `source-bar${extraClass ? ` ${extraClass}` : ''}`}
+    >
+      <div class="source-bar-top">
+        <div class="transport-cluster">
+          ${watch(() => {
+            const mp = stores.sources.masterPauseModel.value;
+            return html`
+              <button
+                id="masterPauseBtn"
+                type="button"
+                class="btn btn-master-pause${mp.cls ? ` ${mp.cls}` : ''}"
+                title="Play, pause, or resume active audio sources (Synth, 808/909 Drums, Sample)"
+                @click=${() => actions.toggleMasterPause()}
+              >
+                ${mp.text}
+              </button>
+            `;
+          })}
+          ${tempoBoxView({ tempo: stores.tempo })}
+        </div>
 
-      <div class="source-bar-right">
-        ${synthDrumBalanceView({ master: stores.master, showValueReadouts: true })}
-        ${watch(() => {
-          const pill = stores.telemetry.audioPill.value;
-          return html`
-            <button
-              id="audioCtxState"
-              type="button"
-              class="status-pill status-pill-btn${pill.cls ? ` ${pill.cls}` : ''}"
-              title="Audio engine status (tap to resume if suspended)"
-              @click=${() => actions.ensureAudio()}
-            >${pill.text}</button>
-          `;
+        ${sourceTabsView({ tabs, sources: stores.sources, actions, onSelectTab })}
+
+        <div class="source-bar-right">
+          ${synthDrumBalanceView({ master: stores.master, showValueReadouts: !compactSignal })}
+          ${watch(() => {
+            const pill = stores.telemetry.audioPill.value;
+            return html`
+              <button
+                id="audioCtxState"
+                type="button"
+                class="status-pill status-pill-btn${pill.cls ? ` ${pill.cls}` : ''}"
+                title="Audio engine status (tap to resume if suspended)"
+                @click=${() => actions.ensureAudio()}
+              >${pill.text}</button>
+            `;
+          })}
+          ${compactSignal && onToggleCompact
+            ? watch(() => {
+                const isCompact = compactSignal.value;
+                return html`
+                  <button
+                    id="toggleBenchPanelBtn"
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    title=${isCompact ? 'Expand active audio source controls' : 'Collapse audio source controls'}
+                    aria-expanded=${String(!isCompact)}
+                    @click=${() => onToggleCompact(!isCompact)}
+                  >${isCompact ? '▾ Source' : '▴ Hide'}</button>
+                `;
+              })
+            : null}
+        </div>
+      </div>
+      <div id="benchSourcePanels" class="bench-source-panels">
+        ${sourcePanelsView({
+          sources: stores.sources,
+          samplesSignal: resolvedSamples,
+          actions,
+          includeTestSignals,
+          showGrooveTransport: false,
         })}
       </div>
-    </div>
-    ${sourcePanelsView({
-      sources: stores.sources,
-      samplesSignal: stores.catalog.samples,
-      actions,
-      includeTestSignals: false,
-      showGrooveTransport: false,
-    })}
-  </section>
-`;
+    </section>
+  `;
+};

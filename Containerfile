@@ -1,41 +1,37 @@
-# Podman Containerfile for Stomphacks + zoom-faust-fx Full Build & Pedal Server
+# Multi-stage Podman Containerfile for Zoom Faust FX Studio & Pedal Server.
 # Platform MUST be linux/amd64 because TI C6000 CGT 8.5.0 LTS is x86_64 Linux only.
-FROM --platform=linux/amd64 python:3.12-slim-bookworm
+#
+# Faust version sync:
+#   - Container: Debian Trixie `faust` (2.79.3)
+#   - Browser serverless fallback: `@grame/faustwasm@0.10.0` in web/studio/core/serverless-faust.js
+# Keep these in sync when upgrading Faust.
+#
+# TI C6000 CGT 8.5.0 LTS is intentionally NOT baked into this image (licensing).
+# Mount a local `ti-cgt` volume at /opt/ti/c6000:ro via compose.yaml (populated on
+# first run by the `ti-cgt-init` service).
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    STOMPHACKS_DIR=/opt/stomphacks \
-    ZOOM_TI_CGT=/opt/ti/c6000 \
-    STOMPHACKS_PROFILE=podman
+# ---- Stage 1: Fetch Zig & stage stomphacks (build-only tools stay out of final image) ----
+FROM --platform=linux/amd64 python:3.12-slim-trixie AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    bash \
-    faust \
+    curl \
     git \
-    libasound2 \
+    xz-utils \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Optional build-time TI C6000 CGT 8.5.0 LTS Linux x86_64 installer injection.
-# Place ti_cgt_c6000_8.5.0.LTS_linux-x64_installer.bin in the build context
-# to bake it into /opt/ti/c6000, or leave it absent and mount ti-cgt:/opt/ti/c6000:ro
-# at runtime via compose.yaml.
-ARG TI_CGT_INSTALLER=ti_cgt_c6000_8.5.0.LTS_linux-x64_installer.bin
-COPY . /tmp/build-ctx/
-RUN if [ -f "/tmp/build-ctx/${TI_CGT_INSTALLER}" ]; then \
-        chmod +x "/tmp/build-ctx/${TI_CGT_INSTALLER}" && \
-        "/tmp/build-ctx/${TI_CGT_INSTALLER}" --mode unattended --prefix /opt/ti/c6000 && \
-        rm -f "/tmp/build-ctx/${TI_CGT_INSTALLER}"; \
-    fi
+ARG ZIG_VERSION=0.14.0
+RUN curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-linux-x86_64-${ZIG_VERSION}.tar.xz" -o /tmp/zig.tar.xz && \
+    mkdir -p /usr/local/zig && \
+    tar -xJf /tmp/zig.tar.xz --strip-components=1 -C /usr/local/zig && \
+    rm -rf /tmp/zig.tar.xz /usr/local/zig/doc
 
-# Prepare /opt/stomphacks:
-# If vendor/stomphacks is present in the build context, seed /opt/stomphacks from it;
-# otherwise clone stomphacks and zoom-zt2 (with PR #112 fix for 12-char filenames).
 ARG STOMPHACKS_REPO=https://github.com/nealstewart/stomphacks.git
 ARG STOMPHACKS_REF=minimal-fixes
-RUN if [ -d "/tmp/build-ctx/vendor/stomphacks/tools" ]; then \
+COPY vendor /tmp/vendor
+RUN if [ -d "/tmp/vendor/stomphacks/tools" ]; then \
         mkdir -p /opt/stomphacks && \
-        cp -a /tmp/build-ctx/vendor/stomphacks/. /opt/stomphacks/; \
+        cp -a /tmp/vendor/stomphacks/. /opt/stomphacks/; \
     else \
         git clone --depth 1 --branch "${STOMPHACKS_REF}" "${STOMPHACKS_REPO}" /opt/stomphacks; \
     fi && \
@@ -45,13 +41,63 @@ RUN if [ -d "/tmp/build-ctx/vendor/stomphacks/tools" ]; then \
         git fetch origin pull/112/head:pr-112 && \
         git checkout pr-112 || true; \
     fi && \
-    rm -rf /tmp/build-ctx
+    rm -rf /opt/stomphacks/.git /opt/stomphacks/zoom-zt2/.git /tmp/vendor && \
+    sed -i 's/\r$//' /opt/stomphacks/tools/*.sh
+
+# ---- Stage 2: Minimal runtime image ----
+FROM --platform=linux/amd64 python:3.12-slim-trixie
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    STOMPHACKS_DIR=/opt/stomphacks \
+    ZOOM_TI_CGT=/opt/ti/c6000/ti-cgt-c6000_8.5.0.LTS \
+    STOMPHACKS_PROFILE=podman
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    faust \
+    libasound2t64 \
+    && rm -rf \
+        /var/lib/apt/lists/* \
+        /usr/share/doc/* \
+        /usr/share/man/* \
+        /usr/share/faust/android \
+        /usr/share/faust/bela \
+        /usr/share/faust/csound \
+        /usr/share/faust/daisy \
+        /usr/share/faust/esp32 \
+        /usr/share/faust/iOS \
+        /usr/share/faust/juce \
+        /usr/share/faust/max-msp \
+        /usr/share/faust/owl \
+        /usr/share/faust/pd \
+        /usr/share/faust/rust \
+        /usr/share/faust/sam \
+        /usr/share/faust/smartKeyboard \
+        /usr/share/faust/supercollider \
+        /usr/share/faust/teensy \
+        /usr/share/faust/unity \
+        /usr/share/faust/vcvrack \
+        /usr/share/faust/webaudio
+
+COPY --from=builder /usr/local/zig /usr/local/zig
+COPY --from=builder /opt/stomphacks /opt/stomphacks
+RUN ln -s /usr/local/zig/zig /usr/local/bin/zig
 
 WORKDIR /app
-COPY . /app
-
+COPY pyproject.toml README.md /app/
+COPY zoom_faust_fx/__init__.py /app/zoom_faust_fx/__init__.py
 RUN pip install --no-cache-dir -e ".[server]" && \
     mkdir -p /app/session /app/backup /app/build
+
+# Ordered application layers (least -> most frequently edited for fast rebuilds):
+#   1. Python backend, CLI tools & C test harness
+#   2. Faust DSP library & effects catalog
+#   3. Browser Auditioner, Studio & Reference UI
+COPY zoom_faust_fx /app/zoom_faust_fx
+COPY tools /app/tools
+COPY tests /app/tests
+COPY effects /app/effects
+COPY web /app/web
 
 EXPOSE 8000
 

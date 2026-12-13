@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from zoom_faust_fx.server import project_store
+from zoom_faust_fx.server import kernel_cache, project_store
 from zoom_faust_fx.server.app import create_app
 
 
@@ -164,6 +164,100 @@ class TestStudioApi(unittest.TestCase):
                 self.assertEqual(rt.status_code, 200)
                 dt = rt.json()
                 self.assertTrue(dt["ok"] and dt["passed"], f"Template {tpl['id']} native test failed: {dt}")
+
+    def test_kernel_cache_cosmetic_declare_hash_invariance(self) -> None:
+        h1 = kernel_cache.compute_dsp_body_hash(GAIN_DSP)
+        relabeled = (
+            'declare name "RenamedGain";\n'
+            'declare zd2_filename "XXRENAME";\n'
+            'declare zd2_id "07001999";\n'
+            'declare zd2_display "REN GAIN";\n'
+            'declare zd2_badge "RG";\n'
+            'declare description "Updated label only";\n'
+            'declare zd2_intentional_aliasing "true";\n'
+            'import("stdfaust.lib");\n'
+            'gain = hslider("Gain", 75, 0, 100, 1) : /(50.0) : si.smoo;\n'
+            'process = *(gain), *(gain);\n'
+        )
+        h2 = kernel_cache.compute_dsp_body_hash(relabeled)
+        self.assertEqual(h1, h2, "Cosmetic declare edits must not invalidate DSP kernel cache hash")
+
+        changed_math = relabeled.replace("*(gain), *(gain)", "*(gain * 0.5), *(gain * 0.5)")
+        self.assertNotEqual(h1, kernel_cache.compute_dsp_body_hash(changed_math))
+
+    def test_verify_endpoint_json_and_sse_streaming(self) -> None:
+        # 1. Batch JSON mode
+        r_json = self.client.post(
+            "/api/verify",
+            json={"dsp_code": GAIN_DSP, "name": "StudioTestGain", "stream": False},
+        )
+        self.assertEqual(r_json.status_code, 200)
+        d = r_json.json()
+        self.assertTrue(d["ok"], f"Verify JSON failed: {d}")
+        self.assertTrue(d["passed"], f"Expected GAIN_DSP to pass verify: {d}")
+        self.assertIn(d["audio"]["status"], ("pass", "warn"))
+        self.assertEqual(d["audio"]["gain_staging"]["status"], "HOT")  # default 75/50 = +3.5 dB
+        self.assertTrue(d["aliasing"]["available"])
+        self.assertIn("CLEAN", d["aliasing"]["statuses"])
+        self.assertIn("SH_AUDIO_FN", d["kernel_c"])
+
+        # 2. SSE streaming mode
+        import json as _json
+
+        r_sse = self.client.post(
+            "/api/verify",
+            json={"dsp_code": GAIN_DSP, "name": "StudioTestGain", "stream": True},
+        )
+        self.assertEqual(r_sse.status_code, 200)
+        self.assertIn("text/event-stream", r_sse.headers.get("content-type", ""))
+        events = [
+            _json.loads(line[len("data: ") :])
+            for line in r_sse.text.splitlines()
+            if line.startswith("data: ")
+        ]
+        event_types = [ev["type"] for ev in events]
+        self.assertEqual(event_types, ["kernel", "audio", "benchmark", "aliasing", "complete"])
+        self.assertTrue(events[-1]["passed"])
+
+    def test_verify_catches_aliasing_and_respects_intentional_declare(self) -> None:
+        raw_clip_dsp = (
+            'declare name "RawClip";\n'
+            'import("stdfaust.lib");\n'
+            'd = hslider("Drive", 85, 0, 100, 1);\n'
+            'process = ma.tanh(*(1.0 + d * 0.2)), ma.tanh(*(1.0 + d * 0.2));\n'
+        )
+        r_fail = self.client.post("/api/verify", json={"dsp_code": raw_clip_dsp, "name": "RawClip"})
+        self.assertEqual(r_fail.status_code, 200)
+        d_fail = r_fail.json()
+        self.assertTrue(d_fail["ok"])
+        self.assertEqual(d_fail["aliasing"]["status"], "fail")
+        self.assertIn("ALIAS", d_fail["aliasing"]["statuses"])
+
+        lofi_dsp = 'declare zd2_intentional_aliasing "true";\n' + raw_clip_dsp
+        r_intent = self.client.post("/api/verify", json={"dsp_code": lofi_dsp, "name": "RawClip"})
+        self.assertEqual(r_intent.status_code, 200)
+        d_intent = r_intent.json()
+        self.assertTrue(d_intent["ok"])
+        self.assertEqual(d_intent["aliasing"]["status"], "pass")
+        self.assertIn("INTENTIONAL", d_intent["aliasing"]["statuses"])
+
+    def test_verify_unscaled_time_blocks_aliasing_computation(self) -> None:
+        unscaled_delay_dsp = (
+            'declare name "UnscaledComb";\n'
+            'import("stdfaust.lib");\n'
+            'mix = hslider("Mix", 50, 0, 100, 1) * 0.01;\n'
+            'comb = _ <: (_ + de.delay(256, 75)) * 0.5;\n'
+            'process = ef.dryWetMixer(mix, (comb, comb));\n'
+        )
+        r = self.client.post("/api/verify", json={"dsp_code": unscaled_delay_dsp, "name": "UnscaledComb"})
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        self.assertTrue(d["ok"])
+        alias = d["aliasing"]
+        self.assertEqual(alias["status"], "fail")
+        self.assertFalse(alias["aliasing_computed"])
+        self.assertIsNone(alias["mean_alias_db"])
+        self.assertIn("Not able to compute aliasing due to unscaled time-dependent constants", alias["suggestion"])
 
 
 if __name__ == "__main__":

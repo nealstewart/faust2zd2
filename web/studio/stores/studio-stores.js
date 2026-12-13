@@ -23,7 +23,12 @@ import {
   runBrowserDspTests,
 } from '../core/serverless-faust.js';
 import { STUDIO_STEPS, createStudioNavStore } from './nav-store.js';
-import { DEFAULT_DSP, DRAFT_STORAGE_KEY, createProjectStore } from './project-store.js';
+import {
+  DEFAULT_DSP,
+  DRAFT_STORAGE_KEY,
+  createProjectStore,
+  fnv1aHex,
+} from './project-store.js';
 import { createPreviewStore } from './preview-store.js';
 import { createTestsStore } from './tests-store.js';
 import { ICON_TOOLS, createIconStore } from './icon-store.js';
@@ -65,9 +70,13 @@ export function createStudioStores(initial = {}) {
   const nav = createStudioNavStore(initial.nav);
   const project = createProjectStore(initial.project);
   const preview = createPreviewStore(initial.preview);
-  const tests = createTestsStore(initial.tests);
+  const tests = createTestsStore(initial.tests, project);
   const icon = createIconStore(initial.icon);
-  const build = createBuildStore(initial.build);
+  const packageHash = computed(() => {
+    const bmpBits = icon.bitmap.value.map((r) => r.join('')).join('');
+    return fnv1aHex(`${project.dspCode.value}\n::icon::${bmpBits}`);
+  });
+  const build = createBuildStore(initial.build, () => packageHash.value);
   const pedal = createPedalStore(build, initial.pedal);
 
   const copyBtnModel = computed(() => {
@@ -89,6 +98,7 @@ export function createStudioStores(initial = {}) {
     icon,
     build,
     pedal,
+    packageHash,
     copyBtnModel,
     scope,
     dispose: () => scope.dispose(),
@@ -134,7 +144,7 @@ export function createStudioStores(initial = {}) {
 
     updateBuildJob(job, done = false) {
       batch(() => {
-        build.updateJob(job, done);
+        build.updateJob(job, done, packageHash.peek());
         preview.applyBuildJobArtifacts(job);
       });
     },
@@ -583,10 +593,15 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
       }
     },
 
-    async runNativeTests() {
+    async runVerification() {
+      const curDspHash = project.dspBodyHash.peek();
       batch(() => {
         project.clearDiagnostic();
-        tests.startSuite();
+        tests.startSuite(
+          pedal.serverlessMode.peek()
+            ? 'Running browser WebAudio sanity checks…'
+            : 'Compiling C674x kernel & running verification suite…'
+        );
       });
       try {
         if (pedal.serverlessMode.peek()) {
@@ -598,35 +613,110 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
           if (!data.ok) {
             tests.finishSuiteFail(data.error || 'Browser DSP test failed');
           } else {
-            const elapsed = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
-            tests.finishSuiteSuccess({ ...data, duration_ms: elapsed });
+            const elapsed = Math.round(
+              (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0
+            );
+            tests.finishSuiteSuccess({ ...data, duration_ms: elapsed }, curDspHash);
           }
           return;
         }
-        const resp = await fetchFn('/api/debug/test', {
+
+        const canStream = typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined';
+        const resp = await fetchFn('/api/verify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: canStream ? 'text/event-stream' : 'application/json',
+          },
           body: JSON.stringify({
             dsp_code: project.dspCode.peek(),
             name: project.name.peek().trim() || 'MyGain',
             manifest: project.manifestOverride.peek(),
+            include_heavy_aliasing: tests.heavyAliasing.peek(),
+            stream: canStream,
           }),
         });
+
+        const ctype = resp.headers?.get?.('content-type') || '';
+        if (resp.ok && ctype.includes('text/event-stream') && resp.body?.getReader) {
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const parts = buf.split('\n\n');
+            buf = parts.pop() || '';
+            for (const chunk of parts) {
+              const line = chunk
+                .split('\n')
+                .find((l) => l.startsWith('data:'));
+              if (!line) continue;
+              const ev = JSON.parse(line.slice(5).trim());
+              if (ev.type === 'error') {
+                project.setDiagnostic(ev);
+              }
+              tests.applyStreamEvent(ev, curDspHash);
+              if (ev.type === 'benchmark' && ev.benchmark?.audio_dis_text) {
+                preview.applyBuildJobArtifacts({
+                  audio_dis_text: ev.benchmark.audio_dis_text,
+                  dspload: ev.benchmark.dspload,
+                });
+              } else if (ev.type === 'complete') {
+                preview.applyBuildJobArtifacts({
+                  audio_dis_text: ev.audio_dis_text,
+                  kernel_c_text: ev.kernel_c,
+                  dspload: ev.benchmark?.dspload,
+                });
+              }
+            }
+          }
+          return;
+        }
+
         const data = await resp.json();
         if (!resp.ok || !data.ok) {
           const diag =
             data.ok === false
               ? data
-              : { stage: 'test', message: data.detail || 'Test run failed' };
+              : { stage: 'verify', message: data.detail || 'Verification failed' };
           batch(() => {
             project.setDiagnostic(diag);
             tests.finishSuiteFail(data.message || data.detail || 'Error');
           });
           return;
         }
-        tests.finishSuiteSuccess(data);
+        if (data.audio && typeof data.audio === 'object') {
+          tests.applyVerificationComplete(data, curDspHash);
+          preview.applyBuildJobArtifacts({
+            audio_dis_text: data.audio_dis_text,
+            kernel_c_text: data.kernel_c,
+            dspload: data.benchmark?.dspload,
+          });
+        } else {
+          tests.finishSuiteSuccess(data, curDspHash);
+        }
       } catch (err) {
         tests.finishSuiteFail(String(err?.message || err));
+      }
+    },
+
+    runNativeTests() {
+      return this.runVerification();
+    },
+
+    async toggleIntentionalAliasing(checked) {
+      project.updateField({ intentionalAliasing: Boolean(checked) });
+      if (!pedal.serverlessMode.peek() && tests.aliasing.peek()) {
+        await this.runVerification();
+      }
+    },
+
+    async toggleHeavyAliasing(checked) {
+      tests.setHeavyAliasing(Boolean(checked));
+      if (!pedal.serverlessMode.peek() && tests.aliasing.peek()) {
+        await this.runVerification();
       }
     },
 

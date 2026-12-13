@@ -1,23 +1,39 @@
 /**
- * Studio C674x Build Job & REPORT.md Gate Store (`createBuildStore` — Step 4: Build & Pedal).
+ * Studio Stage-3 `.ZD2` / `.ZIC` Package Build & `REPORT.md` Gate Store (`createBuildStore`).
  */
 
 import { batch, computed, readonly, signal } from '../../js/core/signals.js';
 import { renderParsedReportHtml } from '../report-parser.js';
 
-export function createBuildStore(initial = {}) {
+export function createBuildStore(initial = {}, getPackageHash = null) {
   const building = signal(Boolean(initial.building ?? false));
   const job = signal(initial.job ?? null);
   const stages = signal(Array.isArray(initial.stages) ? [...initial.stages] : []);
   const gateText = signal(initial.gateText ?? 'No build');
   const gateCls = signal(initial.gateCls ?? '');
-  const stepBadge = signal(initial.stepBadge ?? { text: 'No build', cls: '' });
+  const baseStepBadge = signal(initial.stepBadge ?? { text: 'No build', cls: '' });
+  const builtPackageHash = signal(initial.builtPackageHash ?? null);
   const errorText = signal(initial.errorText ?? null);
+
+  const isStale = computed(() => {
+    const bHash = builtPackageHash.value;
+    if (!bHash || typeof getPackageHash !== 'function') return false;
+    return bHash !== getPackageHash();
+  });
+
+  const stepBadge = computed(() => {
+    if (building.value) return { text: 'Building…', cls: '' };
+    const base = baseStepBadge.value;
+    if (isStale.value && job.value && job.value.installable) {
+      return { text: 'Stale', cls: 'warn' };
+    }
+    return base;
+  });
 
   const reportHtml = computed(() => {
     const curJob = job.value;
     const err = errorText.value;
-    if (err && !curJob) return err;
+    if (err && !curJob) return `<div class="test-check-card fail"><div class="test-check-title"><span>Build Error</span><span>FAIL</span></div><div class="test-check-detail mono">${err}</div></div>`;
     return renderParsedReportHtml(curJob);
   });
 
@@ -27,7 +43,9 @@ export function createBuildStore(initial = {}) {
     stages: readonly(stages),
     gateText: readonly(gateText),
     gateCls: readonly(gateCls),
-    stepBadge: readonly(stepBadge),
+    stepBadge,
+    isStale,
+    builtPackageHash: readonly(builtPackageHash),
     errorText: readonly(errorText),
     reportHtml,
 
@@ -38,6 +56,7 @@ export function createBuildStore(initial = {}) {
         job.value = null;
         gateText.value = 'Invalid ID';
         gateCls.value = 'fail';
+        baseStepBadge.value = { text: 'Invalid ID', cls: 'fail' };
         errorText.value = String(msg || 'Invalid DIY Effect ID');
       });
     },
@@ -45,7 +64,9 @@ export function createBuildStore(initial = {}) {
     startBuild() {
       batch(() => {
         building.value = true;
-        stages.value = ['Starting isolated C674x build…'];
+        stages.value = ['Packaging .ZD2 / .ZIC container…'];
+        gateText.value = 'Building…';
+        gateCls.value = '';
         errorText.value = null;
       });
     },
@@ -55,7 +76,7 @@ export function createBuildStore(initial = {}) {
       stages.value = [...stages.peek(), `[${evt.stage}] ${evt.status}: ${evt.message}`];
     },
 
-    updateJob(nextJob, done = false) {
+    updateJob(nextJob, done = false, pkgHash = null) {
       if (!nextJob) return;
       const nextStages = (nextJob.stages || []).map(
         (st) => `[${st.stage}] ${st.status}: ${st.message}`
@@ -71,13 +92,10 @@ export function createBuildStore(initial = {}) {
           Number.isFinite(dl) && dl > 0
             ? `${((dl / 270) * 100).toFixed(1)}% (${dl} / 270)`
             : '?';
-        nextGateText = `PASS (installable · DSP ${dlText})`;
+        nextGateText = `PASS (${nextJob.zd2_filename || '.ZD2'} · DSP ${dlText})`;
         nextGateCls = 'ok';
         nextStepBadge = {
-          text:
-            Number.isFinite(dl) && dl > 0
-              ? `DSP ${((dl / 270) * 100).toFixed(0)}% ✓`
-              : 'PASS ✓',
+          text: 'Built ✓',
           cls: 'ok',
         };
       } else if (nextJob.status === 'running' || nextJob.status === 'queued') {
@@ -92,7 +110,10 @@ export function createBuildStore(initial = {}) {
         stages.value = nextStages;
         gateText.value = nextGateText;
         gateCls.value = nextGateCls;
-        stepBadge.value = nextStepBadge;
+        baseStepBadge.value = nextStepBadge;
+        if (done && nextJob.installable && pkgHash) {
+          builtPackageHash.value = pkgHash;
+        }
         errorText.value = null;
       });
     },
@@ -102,6 +123,7 @@ export function createBuildStore(initial = {}) {
         building.value = false;
         gateText.value = 'Error';
         gateCls.value = 'fail';
+        baseStepBadge.value = { text: 'Error', cls: 'fail' };
         errorText.value = String(err || 'Build error');
       });
     },

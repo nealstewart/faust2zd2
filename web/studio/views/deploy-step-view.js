@@ -1,14 +1,20 @@
 /**
- * Fine-Grained Signals + `lit-html` view for Studio Step 4: C674x Build & REPORT.md Gate,
- * Zoom MS Plus Pedal Manager, and Mandatory SAFETY.md Anti-Bricking Modal.
+ * Fine-Grained Signals + `lit-html` view for Studio Stage 4: Copy to Pedal.
+ *
+ * Dedicated hardware deployment & safety stage:
+ *   - Left Column: Staged `.ZD2` / `.ZIC` Cartridge Summary (`72x97` LCD tile, filename,
+ *     DIY ID, `% DSP` cost, freshness check) + 4-Step Hardware Readiness Checklist.
+ *   - Right Column: USB-MIDI / WebMIDI Relay Transport, Safe Connect (`Autosave OFF`),
+ *     Session Backup (`FLST_SEQ.ZT2`), Safe Install/Uninstall, Rescue, and Live SysEx Console.
+ *   - Serverless Mode: Clean CLI / Podman install hand-off with zero duplicated JS SysEx write logic.
  */
 
 import { html } from '../../vendor/lit-html/lit-html.js';
-import { setInnerHtml } from '../../js/views/paint-directive.js';
-import { watch } from '../../js/views/signal-directives.js';
+import { paintSignal, watch } from '../../js/views/signal-directives.js';
+import { drawStompboxTilePreview } from '../core/icon-bitmap.js';
 
 export const deployStepView = ({ stores, actions }) => {
-  const { nav, build, pedal, project } = stores;
+  const { nav, build, pedal, project, icon } = stores;
 
   return html`
     <section
@@ -22,108 +28,190 @@ export const deployStepView = ({ stores, actions }) => {
           (project.name.value.trim() || 'custom_fx').toLowerCase().replace(/[^a-z0-9_-]+/g, '') ||
           'custom_fx';
         return html`
-          <div class="step-centered" style="margin-bottom:14px;">
+          <div class="step-centered">
             <div class="studio-card">
               <div class="card-head">
-                <h2>Export for Hardware Build (Serverless Mode)</h2>
-                <span class="status-pill ok">Browser WASM</span>
+                <h2>Local Build &amp; Safe Pedal Install (Serverless Mode)</h2>
+                <span class="status-pill">Local CLI / Podman</span>
               </div>
-              <p class="muted" style="font-size:12.5px;line-height:1.55;margin:6px 0 12px;">
-                Browser Studio compiles and auditions Faust in WebAssembly, but final TI TMS320C674x
-                <code>.ZD2</code> binary compilation requires the native TI C6000 compiler locally.
-                Download your effect files and build/install with <code>zoom-faust-fx</code>:
+              <p class="step-lead" style="margin:2px 0 6px;">
+                Final TI TMS320C674x <code>.ZD2</code> compilation and fail-safe <code>FLST_SEQ.ZT2</code> USB-MIDI
+                transfers run through the verified Python toolchain (or Podman container) to protect pedal flash storage.
               </p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                 <button
-                  id="exportDspBtn"
                   type="button"
                   class="btn btn-primary btn-sm"
                   @click=${() => actions.downloadDspFile()}
-                >⬇ Download ${rawSlug}.dsp</button>
+                >↓ Download ${rawSlug}.dsp</button>
                 <button
-                  id="exportIconsBtn"
                   type="button"
                   class="btn btn-ghost btn-sm"
                   @click=${() => actions.downloadIconPngs()}
-                >⬇ Download Icon PNGs (72×97 &amp; 102×128)</button>
+                >↓ Download Icon PNGs (72×97 &amp; 102×128)</button>
               </div>
-              <pre class="mono" style="background:#0b0e14;color:#d6e4f0;padding:10px 12px;border-radius:6px;font-size:12px;overflow-x:auto;margin:0;">mkdir -p effects/${rawSlug} &amp;&amp; mv ${rawSlug}.dsp icon_*.png effects/${rawSlug}/
+              <div class="icon-rail-label">Option A — Launch Full Studio Container (Web MIDI enabled)</div>
+              <pre class="mono cli-snippet" style="margin-bottom:10px;">podman compose up</pre>
+              <div class="icon-rail-label">Option B — Build &amp; Install via CLI</div>
+              <pre class="mono cli-snippet">mkdir -p effects/${rawSlug} &amp;&amp; mv ${rawSlug}.dsp icon_*.png effects/${rawSlug}/
 zoom-faust-fx build ${rawSlug}
 zoom-faust-fx check ${rawSlug}
 zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
-            </div>
-          </div>
-        `;
-      })}
-
-      <div class=${watch(() => `step-split-deploy${pedal.serverlessMode.value ? ' hidden' : ''}`)}>
-        ${watch(() => {
-          const gateCls = build.gateCls.value;
-          const gateText = build.gateText.value;
-          const building = build.building.value;
-          const stages = build.stages.value;
-          const curJob = build.job.value;
-          const artifacts = curJob?.artifacts || [];
-          const reportHtml = build.reportHtml.value;
-
-          return html`
-            <div class="studio-card">
-              <div class="card-head">
-                <h2>C674x Build &amp; REPORT.md Gate</h2>
-                <div class="card-actions">
-                  <span
-                    id="buildGateBadge"
-                    class="status-pill${gateCls ? ` ${gateCls}` : ''}"
-                  >${gateText}</span>
-                  <button
-                    id="buildBtn"
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    ?disabled=${building}
-                    @click=${() => actions.startBuild()}
-                  >⚙ Build .ZD2 / .ZIC</button>
-                </div>
-              </div>
-
-              <div id="stageList" class="stage-list mono">
-                ${stages.map((line) => html`<div>${line}</div>`)}
-              </div>
-
-              <div id="artifactLinks" class="artifact-links">
-                ${artifacts.map((fname) => html`
-                  <a
-                    href="/api/build/${curJob.build_id}/artifacts/${encodeURIComponent(fname)}"
-                    class="btn btn-ghost btn-sm"
-                    download=${fname}
-                  >⬇ ${fname}</a>
-                `)}
-              </div>
-
-              <div
-                id="reportViewer"
-                class="parsed-report-box"
-                style="flex:1;min-height:240px;"
-                ${setInnerHtml(reportHtml)}
-              ></div>
-
               <div class="step-footer">
                 <button
                   type="button"
                   class="btn btn-ghost btn-sm"
                   data-goto-step="package"
                   @click=${() => nav.setStep('package')}
-                >← Back to Package &amp; Icon</button>
+                >← Back to Package &amp; Build</button>
+              </div>
+            </div>
+          </div>
+        `;
+      })}
+
+      <div class=${watch(() => `step-split-deploy${pedal.serverlessMode.value ? ' hidden' : ''}`)}>
+        <!-- Left Column: Staged .ZD2 Cartridge & 4-Step Hardware Readiness -->
+        ${watch(() => {
+          const curJob = build.job.value;
+          const building = build.building.value;
+          const isStale = build.isStale.value;
+          const isInstallable = Boolean(curJob && curJob.installable);
+          const isConnected = pedal.connected.value;
+          const isAutosaveOff = pedal.autosaveOffConfirmed.value;
+          const isBackedUp = pedal.backupCompleted.value;
+          const dl = Number(curJob?.dspload);
+          const dlPct = Number.isFinite(dl) && dl > 0 ? `${((dl / 270) * 100).toFixed(1)}% DSP (${dl}/270)` : null;
+
+          return html`
+            <div class="studio-card">
+              <div class="card-head">
+                <h2>Staged Effect &amp; Readiness</h2>
+                <span class="status-pill ${isInstallable ? (isStale ? 'warn' : 'ok') : ''}">
+                  ${isInstallable ? (isStale ? 'Build Stale' : 'Ready to Install ✓') : 'No .ZD2 Built'}
+                </span>
+              </div>
+              <p class="step-lead">
+                Confirm your compiled <code>.ZD2</code> cartridge and complete the 4 anti-bricking readiness gates before flashing.
+              </p>
+
+              <!-- Staged Hardware Cartridge Summary -->
+              <div class="staged-cartridge">
+                <div class="icon-stompbox-wrap" style="padding:8px;flex-shrink:0;">
+                  <canvas
+                    width="72"
+                    height="97"
+                    class="icon-stompbox-canvas"
+                    ${paintSignal(drawStompboxTilePreview, () => ({
+                      bitmap: icon.activeBitmap.value,
+                      label: project.display.value || project.name.value || 'EFFECT',
+                    }))}
+                  ></canvas>
+                </div>
+                <div class="staged-cartridge-meta">
+                  <div class="staged-cartridge-title mono">
+                    ${curJob?.zd2_filename || `${(project.filename.value || 'XXEFFECT').toUpperCase()}.ZD2`}
+                  </div>
+                  <div class="muted mono" style="font-size:11.5px;">
+                    Name: <strong>${project.name.value || 'CustomFX'}</strong> · ID: <code>0x${(project.id.value || '07001000').replace(/^0x/i, '')}</code>
+                  </div>
+                  ${dlPct
+                    ? html`<div class="mono" style="font-size:11.5px;font-weight:700;color:var(--accent-dark);">${dlPct}</div>`
+                    : null}
+                  ${!isInstallable
+                    ? html`
+                        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                          <button
+                            type="button"
+                            class="btn btn-primary btn-sm"
+                            ?disabled=${building}
+                            @click=${() => actions.startBuild()}
+                          >${building ? 'Building .ZD2…' : 'Build .ZD2 / .ZIC Now'}</button>
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-sm"
+                            @click=${() => nav.setStep('package')}
+                          >← Edit Package</button>
+                        </div>
+                      `
+                    : isStale
+                    ? html`
+                        <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                          <span style="font-size:11px;color:#92400e;font-weight:700;">Edited since build:</span>
+                          <button
+                            type="button"
+                            class="btn btn-primary btn-sm"
+                            ?disabled=${building}
+                            @click=${() => actions.startBuild()}
+                          >${building ? 'Rebuilding…' : 'Rebuild .ZD2'}</button>
+                        </div>
+                      `
+                    : null}
+                </div>
+              </div>
+
+              <!-- 4-Step Hardware Readiness Rail -->
+              <div class="readiness-list">
+                <div class="readiness-item ${isInstallable ? 'ok' : ''}">
+                  <span class="readiness-num">${isInstallable ? '✓' : '1'}</span>
+                  <div>
+                    <strong>Verified .ZD2 &amp; REPORT.md Gate</strong>
+                    <div class="muted" style="font-size:11px;">
+                      ${isInstallable
+                        ? `${curJob.zd2_filename} + ${curJob.zic_filename || 'icon'} passed CRC32 & SAFE-DSP envelope checks.`
+                        : 'Build .ZD2 / .ZIC in Step 3 (or click Build Now above) so ABI & container checks pass.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="readiness-item ${isConnected && isAutosaveOff ? 'ok' : ''}">
+                  <span class="readiness-num">${isConnected && isAutosaveOff ? '✓' : '2'}</span>
+                  <div>
+                    <strong>Safe Connect &amp; Autosave OFF</strong>
+                    <div class="muted" style="font-size:11px;">
+                      ${isConnected && isAutosaveOff
+                        ? 'Pedal connected and Autosave confirmed OFF via SysEx ACK.'
+                        : 'Open Web MIDI (if in browser/Podman) and click Safe Connect.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="readiness-item ${isBackedUp ? 'ok' : ''}">
+                  <span class="readiness-num">${isBackedUp ? '✓' : '3'}</span>
+                  <div>
+                    <strong>Session Backup (<code>FLST_SEQ.ZT2</code>)</strong>
+                    <div class="muted" style="font-size:11px;">
+                      ${isBackedUp
+                        ? 'Current effect list backed up for instant Rescue recovery.'
+                        : 'Click Backup Pedal before any install or uninstall operation.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="readiness-item ${isInstallable && isConnected && isAutosaveOff && isBackedUp ? 'ok' : ''}">
+                  <span class="readiness-num">4</span>
+                  <div>
+                    <strong>Readback-Verified Install</strong>
+                    <div class="muted" style="font-size:11px;">
+                      Checks &gt;= 100 KB free flash margin, uploads &amp; byte-compares <code>.ZD2</code>/<code>.ZIC</code>, and verifies <code>FLST_SEQ.ZT2</code>.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="step-footer" style="margin-top:auto;">
                 <button
-                  id="viewAsmShortcutBtn"
                   type="button"
                   class="btn btn-ghost btn-sm"
-                  @click=${() => nav.inspectAsmShortcut()}
-                >Inspect C674x Asm →</button>
+                  data-goto-step="package"
+                  @click=${() => nav.setStep('package')}
+                >← Back to Package &amp; Build</button>
               </div>
             </div>
           `;
         })}
 
+        <!-- Right Column: Zoom MS Plus Pedal Controls & Live SysEx Console -->
         ${watch(() => {
           const pedalUi = pedal.uiModel.value;
           const midiPortBadge = pedal.midiPortBadge.value;
@@ -133,15 +221,16 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
           return html`
             <div class="studio-card">
               <div class="card-head">
-                <h2>Zoom MS Plus Pedal (SAFETY.md)</h2>
+                <h2>Zoom MS Plus Pedal (<code>SAFETY.md</code>)</h2>
                 <span
                   id="autosaveBadge"
                   class="status-pill${pedalUi.autosaveCls ? ` ${pedalUi.autosaveCls}` : ''}"
                 >${pedalUi.autosaveText}</span>
               </div>
+              <p class="step-lead">Connects over USB-MIDI with Autosave-OFF verification, session backup, and Rescue recovery.</p>
 
               <div class="transport-row">
-                <label style="font-size:11.5px;color:#9aa8be;">MIDI Transport:</label>
+                <label class="transport-label">MIDI Transport:</label>
                 <select
                   id="midiTransportSelect"
                   class="select-input"
@@ -204,15 +293,17 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
               </div>
 
               <div id="pedalLog" class="pedal-log mono" style="flex:1;min-height:260px;">
-                ${logList.map((entry) => {
-                  const color =
-                    entry.level === 'error'
-                      ? 'color:#ff94a0'
-                      : entry.level === 'warning'
-                      ? 'color:#f6c453'
-                      : '';
-                  return html`<div style=${color}>[${entry.level}] ${entry.message}</div>`;
-                })}
+                ${logList.length === 0
+                  ? html`<div style="color:#7b8fa8;">Ready. Connect your Zoom MS Plus pedal via USB and follow steps 1 → 4 above.</div>`
+                  : logList.map((entry) => {
+                      const cls =
+                        entry.level === 'error'
+                          ? 'pedal-log-error'
+                          : entry.level === 'warning'
+                          ? 'pedal-log-warn'
+                          : '';
+                      return html`<div class=${cls}>[${entry.level}] ${entry.message}</div>`;
+                    })}
               </div>
             </div>
           `;

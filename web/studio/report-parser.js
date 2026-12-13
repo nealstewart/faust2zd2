@@ -114,7 +114,7 @@ export function parseBuildReport(job) {
 
 export function renderParsedReportHtml(job) {
   if (!job || (!job.report_text && !job.error && (!job.stages || job.stages.length === 0))) {
-    return '<div class="muted" style="font-size:12px;">Click <strong>⚙ Build .ZD2 / .ZIC</strong> to compile with TI C6000 CGT and inspect the parsed build report.</div>';
+    return '<div class="muted" style="font-size:12px;">Click <strong>Build .ZD2 / .ZIC</strong> to compile with TI C6000 CGT and inspect the parsed build report.</div>';
   }
 
   if (job.error && !job.report_text) {
