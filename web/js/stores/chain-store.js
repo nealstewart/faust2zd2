@@ -205,6 +205,20 @@ export function createChainStore(catalogStore, initial = {}) {
         if (Array.isArray(initialSavedChains)) {
           savedChains.value = initialSavedChains;
         }
+        if (
+          bySlug.datdesk &&
+          bySlug.busglue &&
+          bySlug.luxtape &&
+          bySlug.peaklim &&
+          PRESETS.mastering_bus
+        ) {
+          replaceAllEntries(buildEntries(bySlug, PRESETS.mastering_bus), {
+            nextActiveSavedName: null,
+            nextActivePresetId: 'mastering_bus',
+            dirty: false,
+          });
+          return;
+        }
         if (bySlug.dreamvb && PRESETS.detroit_mv2_lux) {
           replaceAllEntries(buildEntries(bySlug, PRESETS.detroit_mv2_lux), {
             nextActiveSavedName: null,

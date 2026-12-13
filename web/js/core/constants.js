@@ -7,6 +7,18 @@ export const MAX_CHAIN_SLOTS = 6;
 export const SAVED_CHAINS_KEY = 'zoom_faust_fx_saved_chains_v1';
 
 export const PRESETS = Object.freeze({
+  mastering_bus: [
+    {
+      slug: 'datdesk',
+      params: { Trim: 18, Low: 50, Mid: 50, High: 56, DAT: 28, Mix: 70, Level: 86 },
+    },
+    'busglue',
+    {
+      slug: 'luxtape',
+      params: { Format: 0, Drive: 46, Bias: 68, Tone: 88, Bump: 22, Flutter: 8, Hiss: 10, Mix: 100, Level: 82 },
+    },
+    'peaklim',
+  ],
   detroit_mv2_lux: [
     'dreamvb',
     {
@@ -40,6 +52,7 @@ export const PRESETS = Object.freeze({
 });
 
 export const PRESET_OPTIONS = Object.freeze([
+  { id: 'mastering_bus', label: 'Mastering Bus (DAT Desk → Bus Glue → Lux Tape → Peak Lim)' },
   { id: 'detroit_mv2_lux', label: 'Detroit Pad Space (MV2 → DAT Desk → Lux Hall → Lux Tape)' },
   { id: 'mastering_dat_tape', label: 'Mastering: DAT Desk → 30 IPS Tape (DAT Desk → Lux Tape)' },
   { id: 'xa_lofi', label: '32-Bit XA Lo-Fi Space (PLAY CHIP → Play Verb)' },
