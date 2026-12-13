@@ -276,6 +276,95 @@ describe('Studio isolated signal stores (project, preview, tests, icon, build, p
       stores.dispose();
     }
   });
+
+  it('computes a single next-action CTA across all 4 Studio steps and stale/error transitions', () => {
+    const stores = createStudioStores();
+    try {
+      const { nav, project, preview, tests, icon, build, pedal, flow } = stores;
+
+      // Step 1: initial -> Compile & Preview
+      assertEqual(flow.value.actionId, 'compile-preview');
+      assertEqual(flow.value.nextStepId, null);
+
+      // After compile -> Continue to Test & Debug
+      preview.finishCompileSuccess({ params: [], wasm_size_bytes: 1024, state_bytes: 16, compile_ms: 5 });
+      assertEqual(preview.isStale.value, false);
+      assertEqual(flow.value.actionId, 'goto-test');
+      assertEqual(flow.value.nextStepId, 'test');
+
+      // Editing DSP math marks preview stale -> pulls CTA back to Compile & Preview
+      project.updateField({ dspCode: 'import("stdfaust.lib");\nprocess = *(0.25), *(0.25);\n' });
+      assertEqual(preview.isStale.value, true);
+      assertEqual(preview.stepBadge.value.text, 'Stale');
+      assertEqual(flow.value.actionId, 'compile-preview');
+
+      // Step 2: not run -> Run Verification; fail -> Fix in Draft; pass -> Package & Build
+      nav.setStep('test');
+      assertEqual(flow.value.actionId, 'run-tests');
+      tests.finishSuiteFail('NaN detected');
+      assertEqual(flow.value.actionId, 'goto-draft');
+      assertEqual(flow.value.nextStepId, 'draft');
+      tests.finishSuiteSuccess({ passed: true, summary: 'PASS', checks: [] }, project.dspBodyHash.value);
+      assertEqual(flow.value.actionId, 'goto-package');
+      assertEqual(flow.value.nextStepId, 'package');
+
+      // Step 3 (Package): metadata & icon -> Continue to Build
+      nav.setStep('package');
+      assertEqual(flow.value.actionId, 'goto-build');
+      assertEqual(flow.value.nextStepId, 'build');
+
+      // Step 4 (Build): no build -> Build .ZD2; progress tracks milestones & logs default closed; fresh build -> Continue to Copy to Pedal; icon edit -> Rebuild
+      nav.setStep('build');
+      assertEqual(flow.value.actionId, 'build-zd2');
+      assertEqual(build.logsOpen.value, false);
+      assertEqual(build.progress.value.pct, 0);
+      build.startBuild();
+      build.appendStage({ stage: 'faust_codegen', status: 'completed', message: 'OK' });
+      build.appendStage({ stage: 'postprocess', status: 'completed', message: 'OK' });
+      build.appendStage({ stage: 'compile', status: 'running', message: 'Compiling with cl6x' });
+      assert(build.progress.value.pct > 20 && build.progress.value.pct < 80);
+      assertEqual(build.progress.value.milestones[0].status, 'done');
+      assertEqual(build.progress.value.milestones[1].status, 'running');
+      build.toggleLogs();
+      assertEqual(build.logsOpen.value, true);
+      build.toggleLogs();
+      assertEqual(build.logsOpen.value, false);
+
+      stores.updateBuildJob({ build_id: 'b-flow', status: 'completed', installable: true, zd2_filename: 'XXTEST.ZD2' }, true);
+      assertEqual(build.progress.value.pct, 100);
+      assertEqual(build.progress.value.tone, 'ok');
+      assertEqual(flow.value.actionId, 'goto-deploy');
+      assertEqual(flow.value.nextStepId, 'deploy');
+      icon.pushUndo();
+      icon.drawPixel(1, 1, 1);
+      assertEqual(flow.value.actionId, 'build-zd2');
+      assertEqual(build.progress.value.tone, 'warn');
+      icon.undo();
+      assertEqual(flow.value.actionId, 'goto-deploy');
+
+      // Step 5 (Copy to Pedal): linear Gate 1 -> Gate 2 (Web MIDI -> Safe Connect) -> Gate 3 (Backup) -> Gate 4 (Install)
+      nav.setStep('deploy');
+      assertEqual(flow.value.deployGate, 2);
+      assertEqual(flow.value.actionId, 'open-webmidi');
+      pedal.markWebMidiReady(true);
+      assertEqual(flow.value.actionId, 'safe-connect');
+      pedal.patchState({ connected: true, autosave_off_confirmed: true });
+      assertEqual(flow.value.deployGate, 3);
+      assertEqual(flow.value.actionId, 'backup-pedal');
+      pedal.patchState({ backup_completed: true });
+      assertEqual(flow.value.deployGate, 4);
+      assertEqual(flow.value.actionId, 'install-zd2');
+      pedal.markInstalled('b-flow');
+      assertEqual(flow.value.deployGate, 5);
+      assertEqual(flow.value.actionId, 'none');
+
+      // Rescue lock overrides deploy CTA
+      pedal.setRescueLock(true, 'SysEx mismatch');
+      assertEqual(flow.value.actionId, 'rescue-pedal');
+    } finally {
+      stores.dispose();
+    }
+  });
 });
 
 describe('Studio reactive effects & actions (reusing shared audio driver & bench actions)', () => {
@@ -312,12 +401,43 @@ describe('Studio reactive effects & actions (reusing shared audio driver & bench
         connectWebSocket: async () => {},
       };
 
+      let verifyCalls = 0;
       const actions = createStudioActions(
         { stores, audio: mockAudio, root: null },
         {
           storage,
           relay: fakeRelay,
           fetchFn: async (url) => {
+            if (url === '/api/capabilities') {
+              return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                  faust_available: true,
+                  zig_available: true,
+                  ti_cgt_available: true,
+                  direct_midi_available: false,
+                }),
+              };
+            }
+            if (url === '/api/verify') {
+              verifyCalls++;
+              return {
+                ok: true,
+                status: 200,
+                headers: { get: () => 'application/json' },
+                json: async () => ({
+                  ok: true,
+                  passed: true,
+                  status: 'pass',
+                  state_bytes: 16,
+                  sdram_bytes: 0,
+                  audio: { ok: true, passed: true, status: 'pass', summary: 'PASS', checks: [] },
+                  aliasing: { available: true, status: 'pass', passed: true, statuses: ['CLEAN'] },
+                  benchmark: { available: true, status: 'pass', passed: true, dspload_pct: 8.5, dspload: 23 },
+                }),
+              };
+            }
             if (url === '/api/pedal/confirm-token') {
               return {
                 ok: true,
@@ -338,6 +458,29 @@ describe('Studio reactive effects & actions (reusing shared audio driver & bench
           },
         }
       );
+
+      await actions.boot();
+
+      // Moving to Test & Debug automatically runs verification once
+      assertEqual(verifyCalls, 0);
+      stores.nav.setStep('test');
+      await new Promise((r) => setTimeout(r, 0));
+      assertEqual(verifyCalls, 1, 'entering Test & Debug tab must auto-trigger verification');
+      assertEqual(stores.tests.isStale.value, false);
+
+      // Visiting Package and returning to Test without DSP math changes skips redundant re-run
+      stores.nav.setStep('package');
+      stores.nav.setStep('test');
+      await new Promise((r) => setTimeout(r, 0));
+      assertEqual(verifyCalls, 1, 'fresh verification must not re-run on tab revisit');
+
+      // Editing DSP math marks verification stale -> returning to Test auto-triggers again
+      stores.nav.setStep('draft');
+      stores.project.updateField({ dspCode: 'import("stdfaust.lib");\nprocess = *(0.5), *(0.5);\n' });
+      assertEqual(stores.tests.isStale.value, true);
+      stores.nav.setStep('test');
+      await new Promise((r) => setTimeout(r, 0));
+      assertEqual(verifyCalls, 2, 'stale verification must auto-run when returning to Test & Debug');
 
       // Updating project writes draft to localStorage automatically via reactive effect
       stores.project.updateField({ name: 'WarmFlt' });

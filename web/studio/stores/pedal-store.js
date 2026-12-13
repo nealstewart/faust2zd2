@@ -24,6 +24,8 @@ export function createPedalStore(buildStore, initial = {}) {
   const rescueReason = signal(initial.rescue_reason ?? '');
   const transportMode = signal(initial.transport_mode ?? 'auto');
   const directMidiAvailable = signal(Boolean(initial.direct_midi_available ?? false));
+  const webMidiReady = signal(Boolean(initial.web_midi_ready ?? false));
+  const installedBuildId = signal(initial.installed_build_id ?? null);
   const logs = signal(Array.isArray(initial.logs) ? [...initial.logs] : []);
   const confirmModal = signal({
     open: false,
@@ -55,12 +57,23 @@ export function createPedalStore(buildStore, initial = {}) {
     const isLocked = rescueLocked.value;
     const mode = transportMode.value;
     const ready = isConnected && isAutosaveOff;
+    const needsWebMidi = mode === 'webmidi' || (mode === 'auto' && !directMidiAvailable.value);
 
     return {
       backupDisabled: !ready || isLocked,
       installDisabled: !(ready && isBackedUp && !isLocked && curJob && curJob.installable),
       uninstallDisabled: !(ready && isBackedUp && !isLocked && curJob),
       showWebMidiBtn: mode !== 'direct',
+      needsWebMidi,
+      webMidiReady: webMidiReady.value,
+      isConnectedReady: ready,
+      isBackedUp,
+      isInstalled: Boolean(
+        curJob &&
+          curJob.installable &&
+          installedBuildId.value &&
+          installedBuildId.value === curJob.build_id
+      ),
       autosaveText: isAutosaveOff ? 'Autosave: OFF (ACK)' : 'Autosave: Unconfirmed',
       autosaveCls: isAutosaveOff ? 'ok' : '',
     };
@@ -88,6 +101,12 @@ export function createPedalStore(buildStore, initial = {}) {
       if (st.direct_midi_available !== undefined) {
         directMidiAvailable.value = Boolean(st.direct_midi_available);
       }
+      if (st.web_midi_ready !== undefined) {
+        webMidiReady.value = Boolean(st.web_midi_ready);
+      }
+      if (st.installed_build_id !== undefined) {
+        installedBuildId.value = st.installed_build_id ?? null;
+      }
     });
   }
 
@@ -102,6 +121,8 @@ export function createPedalStore(buildStore, initial = {}) {
     rescueReason: readonly(rescueReason),
     transportMode: readonly(transportMode),
     directMidiAvailable: readonly(directMidiAvailable),
+    webMidiReady: readonly(webMidiReady),
+    installedBuildId: readonly(installedBuildId),
     logs: readonly(logs),
     confirmModal: readonly(confirmModal),
     modalCanConfirm,
@@ -152,6 +173,14 @@ export function createPedalStore(buildStore, initial = {}) {
     },
 
     patchState,
+
+    markWebMidiReady(ready = true) {
+      webMidiReady.value = Boolean(ready);
+    },
+
+    markInstalled(buildId) {
+      installedBuildId.value = buildId ? String(buildId) : null;
+    },
 
     appendLog(message, level = 'info') {
       logs.value = [...logs.peek(), { level: level || 'info', message: String(message ?? '') }].slice(-200);

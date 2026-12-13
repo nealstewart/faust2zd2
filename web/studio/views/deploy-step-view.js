@@ -41,7 +41,7 @@ export const deployStepView = ({ stores, actions }) => {
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                 <button
                   type="button"
-                  class="btn btn-primary btn-sm"
+                  class="btn btn-cta btn-sm"
                   @click=${() => actions.downloadDspFile()}
                 >↓ Download ${rawSlug}.dsp</button>
                 <button
@@ -61,9 +61,9 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
                 <button
                   type="button"
                   class="btn btn-ghost btn-sm"
-                  data-goto-step="package"
-                  @click=${() => nav.setStep('package')}
-                >← Back to Package &amp; Build</button>
+                  data-goto-step="build"
+                  @click=${() => nav.setStep('build')}
+                >← Back to Build</button>
               </div>
             </div>
           </div>
@@ -71,28 +71,39 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
       })}
 
       <div class=${watch(() => `step-split-deploy${pedal.serverlessMode.value ? ' hidden' : ''}`)}>
-        <!-- Left Column: Staged .ZD2 Cartridge & 4-Step Hardware Readiness -->
+        <!-- Left Column: Staged .ZD2 Cartridge & Integrated 4-Step Deploy Checklist -->
         ${watch(() => {
           const curJob = build.job.value;
           const building = build.building.value;
           const isStale = build.isStale.value;
           const isInstallable = Boolean(curJob && curJob.installable);
-          const isConnected = pedal.connected.value;
-          const isAutosaveOff = pedal.autosaveOffConfirmed.value;
-          const isBackedUp = pedal.backupCompleted.value;
+          const buildFresh = isInstallable && !isStale && !building;
+          const pedalUi = pedal.uiModel.value;
+          const flowState = stores.flow.value;
+          const activeGate = flowState.deployGate;
+          const isLocked = pedal.rescueLocked.value;
           const dl = Number(curJob?.dspload);
           const dlPct = Number.isFinite(dl) && dl > 0 ? `${((dl / 270) * 100).toFixed(1)}% DSP (${dl}/270)` : null;
+
+          const gateCls = (num, done) =>
+            done ? 'ok' : !isLocked && activeGate === num ? 'current' : '';
 
           return html`
             <div class="studio-card">
               <div class="card-head">
-                <h2>Staged Effect &amp; Readiness</h2>
-                <span class="status-pill ${isInstallable ? (isStale ? 'warn' : 'ok') : ''}">
-                  ${isInstallable ? (isStale ? 'Build Stale' : 'Ready to Install ✓') : 'No .ZD2 Built'}
+                <h2>Deploy Checklist &amp; Actions</h2>
+                <span class="status-pill ${pedalUi.isInstalled && buildFresh ? 'ok' : isInstallable ? (isStale ? 'warn' : 'ok') : ''}">
+                  ${pedalUi.isInstalled && buildFresh
+                    ? 'Installed ✓'
+                    : isInstallable
+                    ? isStale
+                      ? 'Build Stale'
+                      : 'Cartridge Ready ✓'
+                    : 'No .ZD2 Built'}
                 </span>
               </div>
               <p class="step-lead">
-                Confirm your compiled <code>.ZD2</code> cartridge and complete the 4 anti-bricking readiness gates before flashing.
+                Complete each gate in order — each step's action lives directly inside its row.
               </p>
 
               <!-- Staged Hardware Cartridge Summary -->
@@ -118,82 +129,133 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
                   ${dlPct
                     ? html`<div class="mono" style="font-size:11.5px;font-weight:700;color:var(--accent-dark);">${dlPct}</div>`
                     : null}
-                  ${!isInstallable
-                    ? html`
-                        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-                          <button
-                            type="button"
-                            class="btn btn-primary btn-sm"
-                            ?disabled=${building}
-                            @click=${() => actions.startBuild()}
-                          >${building ? 'Building .ZD2…' : 'Build .ZD2 / .ZIC Now'}</button>
-                          <button
-                            type="button"
-                            class="btn btn-ghost btn-sm"
-                            @click=${() => nav.setStep('package')}
-                          >← Edit Package</button>
-                        </div>
-                      `
-                    : isStale
-                    ? html`
-                        <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                          <span style="font-size:11px;color:#92400e;font-weight:700;">Edited since build:</span>
-                          <button
-                            type="button"
-                            class="btn btn-primary btn-sm"
-                            ?disabled=${building}
-                            @click=${() => actions.startBuild()}
-                          >${building ? 'Rebuilding…' : 'Rebuild .ZD2'}</button>
-                        </div>
-                      `
-                    : null}
                 </div>
               </div>
 
-              <!-- 4-Step Hardware Readiness Rail -->
+              <!-- Integrated 4-Step Hardware Readiness & Action List -->
               <div class="readiness-list">
-                <div class="readiness-item ${isInstallable ? 'ok' : ''}">
-                  <span class="readiness-num">${isInstallable ? '✓' : '1'}</span>
-                  <div>
-                    <strong>Verified .ZD2 &amp; REPORT.md Gate</strong>
+                <!-- Gate 1: Build .ZD2 -->
+                <div class="readiness-item ${gateCls(1, buildFresh)}">
+                  <span class="readiness-num">${buildFresh ? '✓' : '1'}</span>
+                  <div class="readiness-item-body">
+                    <strong>Verified <code>.ZD2</code> &amp; <code>REPORT.md</code> Gate</strong>
                     <div class="muted" style="font-size:11px;">
-                      ${isInstallable
+                      ${buildFresh
                         ? `${curJob.zd2_filename} + ${curJob.zic_filename || 'icon'} passed CRC32 & SAFE-DSP envelope checks.`
-                        : 'Build .ZD2 / .ZIC in Step 3 (or click Build Now above) so ABI & container checks pass.'}
+                        : isStale
+                        ? 'DSP, metadata, or icon changed since the last build — rebuild before flashing.'
+                        : 'Compile & verify the signed .ZD2 / .ZIC container before connecting.'}
                     </div>
+                    ${!buildFresh
+                      ? html`
+                          <div class="readiness-actions">
+                            <button
+                              type="button"
+                              class="btn ${flowState.actionId === 'deploy-build' ? 'btn-cta' : 'btn-ghost'} btn-sm"
+                              ?disabled=${building}
+                              @click=${() => actions.startBuild()}
+                            >${building
+                              ? 'Building .ZD2…'
+                              : isStale
+                              ? 'Rebuild .ZD2 / .ZIC'
+                              : 'Build .ZD2 / .ZIC Now'}</button>
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-sm"
+                              @click=${() => nav.setStep('package')}
+                            >← Edit Package</button>
+                          </div>
+                        `
+                      : null}
                   </div>
                 </div>
 
-                <div class="readiness-item ${isConnected && isAutosaveOff ? 'ok' : ''}">
-                  <span class="readiness-num">${isConnected && isAutosaveOff ? '✓' : '2'}</span>
-                  <div>
+                <!-- Gate 2: Safe Connect & Autosave OFF -->
+                <div class="readiness-item ${gateCls(2, pedalUi.isConnectedReady)}">
+                  <span class="readiness-num">${pedalUi.isConnectedReady ? '✓' : '2'}</span>
+                  <div class="readiness-item-body">
                     <strong>Safe Connect &amp; Autosave OFF</strong>
                     <div class="muted" style="font-size:11px;">
-                      ${isConnected && isAutosaveOff
+                      ${pedalUi.isConnectedReady
                         ? 'Pedal connected and Autosave confirmed OFF via SysEx ACK.'
-                        : 'Open Web MIDI (if in browser/Podman) and click Safe Connect.'}
+                        : pedalUi.needsWebMidi && !pedalUi.webMidiReady
+                        ? 'Grant browser Web MIDI access first, then click Safe Connect.'
+                        : 'Connect to your Zoom MS Plus over USB-MIDI and verify Autosave OFF.'}
+                    </div>
+                    <div class="readiness-actions">
+                      <button
+                        id="webMidiBtn"
+                        type="button"
+                        class="btn ${flowState.actionId === 'open-webmidi'
+                          ? 'btn-cta'
+                          : pedalUi.webMidiReady
+                          ? 'btn-done'
+                          : 'btn-ghost'} btn-sm"
+                        style=${pedalUi.showWebMidiBtn ? '' : 'display:none'}
+                        @click=${() => actions.openWebMidi()}
+                      >${pedalUi.webMidiReady ? 'Web MIDI Open ✓' : 'Open Web MIDI'}</button>
+                      <button
+                        id="safeConnectBtn"
+                        type="button"
+                        class="btn ${flowState.actionId === 'safe-connect'
+                          ? 'btn-cta'
+                          : pedalUi.isConnectedReady
+                          ? 'btn-done'
+                          : 'btn-ghost'} btn-sm"
+                        @click=${() => actions.connectPedal()}
+                      >${pedalUi.isConnectedReady ? 'Connected ✓' : 'Safe Connect'}</button>
                     </div>
                   </div>
                 </div>
 
-                <div class="readiness-item ${isBackedUp ? 'ok' : ''}">
-                  <span class="readiness-num">${isBackedUp ? '✓' : '3'}</span>
-                  <div>
+                <!-- Gate 3: Session Backup -->
+                <div class="readiness-item ${gateCls(3, pedalUi.isBackedUp)}">
+                  <span class="readiness-num">${pedalUi.isBackedUp ? '✓' : '3'}</span>
+                  <div class="readiness-item-body">
                     <strong>Session Backup (<code>FLST_SEQ.ZT2</code>)</strong>
                     <div class="muted" style="font-size:11px;">
-                      ${isBackedUp
+                      ${pedalUi.isBackedUp
                         ? 'Current effect list backed up for instant Rescue recovery.'
-                        : 'Click Backup Pedal before any install or uninstall operation.'}
+                        : 'Save a live backup of FLST_SEQ.ZT2 before any install or uninstall.'}
+                    </div>
+                    <div class="readiness-actions">
+                      <button
+                        id="backupBtn"
+                        type="button"
+                        class="btn ${flowState.actionId === 'backup-pedal'
+                          ? 'btn-cta'
+                          : pedalUi.isBackedUp
+                          ? 'btn-done'
+                          : 'btn-ghost'} btn-sm"
+                        ?disabled=${pedalUi.backupDisabled}
+                        @click=${() => actions.backupPedal()}
+                      >${pedalUi.isBackedUp ? 'Backed Up ✓' : 'Backup Pedal'}</button>
                     </div>
                   </div>
                 </div>
 
-                <div class="readiness-item ${isInstallable && isConnected && isAutosaveOff && isBackedUp ? 'ok' : ''}">
-                  <span class="readiness-num">4</span>
-                  <div>
+                <!-- Gate 4: Readback-Verified Install -->
+                <div class="readiness-item ${gateCls(4, pedalUi.isInstalled && buildFresh)}">
+                  <span class="readiness-num">${pedalUi.isInstalled && buildFresh ? '✓' : '4'}</span>
+                  <div class="readiness-item-body">
                     <strong>Readback-Verified Install</strong>
                     <div class="muted" style="font-size:11px;">
-                      Checks &gt;= 100 KB free flash margin, uploads &amp; byte-compares <code>.ZD2</code>/<code>.ZIC</code>, and verifies <code>FLST_SEQ.ZT2</code>.
+                      ${pedalUi.isInstalled && buildFresh
+                        ? 'Installed & readback-verified! Test in an unsaved patch slot.'
+                        : 'Checks >= 100 KB free flash margin, uploads & byte-compares .ZD2/.ZIC, and verifies FLST_SEQ.ZT2.'}
+                    </div>
+                    <div class="readiness-actions">
+                      <button
+                        id="installBtn"
+                        type="button"
+                        class="btn ${flowState.actionId === 'install-zd2'
+                          ? 'btn-cta'
+                          : pedalUi.isInstalled && buildFresh
+                          ? 'btn-done'
+                          : 'btn-ghost'} btn-sm"
+                        ?disabled=${pedalUi.installDisabled}
+                        @click=${() => actions.requestPedalInstall()}
+                      >${pedalUi.isInstalled && buildFresh ? 'Re-install .ZD2…' : 'Install .ZD2…'}</button>
                     </div>
                   </div>
                 </div>
@@ -203,31 +265,33 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
                 <button
                   type="button"
                   class="btn btn-ghost btn-sm"
-                  data-goto-step="package"
-                  @click=${() => nav.setStep('package')}
-                >← Back to Package &amp; Build</button>
+                  data-goto-step="build"
+                  @click=${() => nav.setStep('build')}
+                >← Back to Build</button>
+                <div class="step-footer-hint" style="text-align:right;">${flowState.hint}</div>
               </div>
             </div>
           `;
         })}
 
-        <!-- Right Column: Zoom MS Plus Pedal Controls & Live SysEx Console -->
+        <!-- Right Column: MIDI Transport, Live SysEx Console & Safety Utilities -->
         ${watch(() => {
           const pedalUi = pedal.uiModel.value;
           const midiPortBadge = pedal.midiPortBadge.value;
           const transportMode = pedal.transportMode.value;
           const logList = pedal.logs.value;
+          const isLocked = pedal.rescueLocked.value;
 
           return html`
             <div class="studio-card">
               <div class="card-head">
-                <h2>Zoom MS Plus Pedal (<code>SAFETY.md</code>)</h2>
+                <h2>Pedal Connection &amp; SysEx Log</h2>
                 <span
                   id="autosaveBadge"
                   class="status-pill${pedalUi.autosaveCls ? ` ${pedalUi.autosaveCls}` : ''}"
                 >${pedalUi.autosaveText}</span>
               </div>
-              <p class="step-lead">Connects over USB-MIDI with Autosave-OFF verification, session backup, and Rescue recovery.</p>
+              <p class="step-lead">Choose your USB-MIDI transport and monitor live SysEx readback verification.</p>
 
               <div class="transport-row">
                 <label class="transport-label">MIDI Transport:</label>
@@ -249,52 +313,9 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
                 >${midiPortBadge.text}</span>
               </div>
 
-              <div class="pedal-actions">
-                <button
-                  id="webMidiBtn"
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  style=${pedalUi.showWebMidiBtn ? '' : 'display:none'}
-                  @click=${() => actions.openWebMidi()}
-                >1. Open Web MIDI</button>
-                <button
-                  id="safeConnectBtn"
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  @click=${() => actions.connectPedal()}
-                >2. Safe Connect</button>
-                <button
-                  id="backupBtn"
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  ?disabled=${pedalUi.backupDisabled}
-                  @click=${() => actions.backupPedal()}
-                >3. Backup Pedal</button>
-                <button
-                  id="installBtn"
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  ?disabled=${pedalUi.installDisabled}
-                  @click=${() => actions.requestPedalInstall()}
-                >4. Install .ZD2…</button>
-                <button
-                  id="uninstallBtn"
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  ?disabled=${pedalUi.uninstallDisabled}
-                  @click=${() => actions.requestPedalUninstall()}
-                >Uninstall…</button>
-                <button
-                  id="rescueBtn"
-                  type="button"
-                  class="btn btn-danger btn-sm"
-                  @click=${() => actions.rescuePedal()}
-                >Rescue</button>
-              </div>
-
-              <div id="pedalLog" class="pedal-log mono" style="flex:1;min-height:260px;">
+              <div id="pedalLog" class="pedal-log mono" style="flex:1;min-height:280px;">
                 ${logList.length === 0
-                  ? html`<div style="color:#7b8fa8;">Ready. Connect your Zoom MS Plus pedal via USB and follow steps 1 → 4 above.</div>`
+                  ? html`<div style="color:#7b8fa8;">Ready. Follow Steps 1 → 4 on the left to safely flash your Zoom MS Plus pedal.</div>`
                   : logList.map((entry) => {
                       const cls =
                         entry.level === 'error'
@@ -304,6 +325,25 @@ zoom-faust-fx pedal install ${rawSlug} --dry-run</pre>
                           : '';
                       return html`<div class=${cls}>[${entry.level}] ${entry.message}</div>`;
                     })}
+              </div>
+
+              <div class="pedal-util-bar">
+                <span class="pedal-util-label">Maintenance &amp; Recovery</span>
+                <div class="card-actions">
+                  <button
+                    id="uninstallBtn"
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    ?disabled=${pedalUi.uninstallDisabled}
+                    @click=${() => actions.requestPedalUninstall()}
+                  >Uninstall…</button>
+                  <button
+                    id="rescueBtn"
+                    type="button"
+                    class="btn ${isLocked ? 'btn-danger is-urgent' : 'btn-danger-outline'} btn-sm"
+                    @click=${() => actions.rescuePedal()}
+                  >${isLocked ? 'Run Rescue Now' : 'Rescue'}</button>
+                </div>
               </div>
             </div>
           `;
@@ -387,7 +427,7 @@ export const confirmModalView = ({ stores, actions }) => {
             <button
               id="modalConfirmBtn"
               type="button"
-              class="btn btn-primary"
+              class="btn ${canConfirm ? 'btn-cta' : 'btn-ghost'}"
               ?disabled=${!canConfirm}
               @click=${() => actions.executePedalMutation()}
             >Confirm &amp; Execute</button>

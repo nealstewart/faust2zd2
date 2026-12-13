@@ -1,11 +1,10 @@
 /**
- * Fine-Grained Signals + `lit-html` view for Studio Stage 3: Package & Build.
+ * Fine-Grained Signals + `lit-html` view for Studio Stage 3: Package.
  *
- * Combines:
+ * Focuses purely on effect packaging inputs:
  *   1. Bidirectionally synced `.dsp` `declare` Metadata Form
  *   2. 48x32 1-Bit Pedal LCD Icon Studio (with 60 fps `paintSignal` & `72x97` Zoom tile preview)
- *   3. Single-pass `.ZD2` / `.ZIC` Container Build, `REPORT.md` Gate, Workspace Save & Artifact Downloads
- *      (or `.dsp` + 1-Bit Icon PNG bundle export in Serverless Mode)
+ *   3. Consistent step navigation footer leading to Stage 4: Build
  */
 
 import { html } from '../../vendor/lit-html/lit-html.js';
@@ -154,7 +153,7 @@ export const packageStepView = ({ stores, actions }) => {
                           <button
                             id="nextIdBtn"
                             type="button"
-                            class="btn btn-ghost btn-sm"
+                            class="btn ${stores.flow.value.actionId === 'next-id' ? 'btn-cta' : 'btn-ghost'} btn-sm"
                             title="Assign next free DIY ID"
                             @click=${() => actions.allocateNextId()}
                           >Next Free</button>
@@ -385,151 +384,37 @@ export const packageStepView = ({ stores, actions }) => {
           </div>
         </div>
 
-        <!-- Bottom Row: Build .ZD2 / .ZIC Container (Server Mode) OR Export Effect Bundle (Serverless Mode) -->
+        <!-- Bottom Step Navigation Footer -->
         ${watch(() => {
           const isServerless = pedal.serverlessMode.value;
-          const rawSlug =
-            project.slug.value ||
-            (project.name.value.trim() || 'custom_fx').toLowerCase().replace(/[^a-z0-9_-]+/g, '') ||
-            'custom_fx';
-
-          if (isServerless) {
-            return html`
-              <div class="studio-card">
-                <div class="card-head">
-                  <div>
-                    <h2>Export Effect Bundle (Serverless Mode)</h2>
-                    <p class="step-lead" style="margin:4px 0 0;">
-                      Download your synced <code>${rawSlug}.dsp</code> and 1-bit pedal icons to build a hardware <code>.ZD2</code> locally or with Podman.
-                    </p>
-                  </div>
-                  <span class="status-pill ok">Browser WASM</span>
-                </div>
-
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button
-                    id="exportDspBtn"
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    @click=${() => actions.downloadDspFile()}
-                  >↓ Download ${rawSlug}.dsp</button>
-                  <button
-                    id="exportIconsBtn"
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    @click=${() => actions.downloadIconPngs()}
-                  >↓ Download Icon PNGs (72×97 &amp; 102×128)</button>
-                </div>
-
-                <div class="step-footer">
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    data-goto-step="test"
-                    @click=${() => nav.setStep('test')}
-                  >← Back to Test &amp; Debug</button>
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    data-goto-step="deploy"
-                    @click=${() => nav.setStep('deploy')}
-                  >Continue: Copy to Pedal →</button>
-                </div>
-              </div>
-            `;
-          }
-
-          const gateCls = build.gateCls.value;
-          const gateText = build.gateText.value;
-          const building = build.building.value;
-          const isStale = build.isStale.value;
-          const stages = build.stages.value;
-          const curJob = build.job.value;
-          const artifacts = curJob?.artifacts || [];
-          const reportHtml = build.reportHtml.value;
-
+          const flowState = stores.flow.value;
+          const isNextCta = flowState.actionId === 'goto-build';
           return html`
-            <div class="studio-card">
-              <div class="card-head">
-                <div>
-                  <h2>Build &amp; Verify <code>.ZD2</code> / <code>.ZIC</code> Container</h2>
-                  <p class="step-lead" style="margin:4px 0 0;">
-                    Packs the compiled C674x ELF, metadata, and 1-bit icon into a signed Zoom module and verifies CRC32, envelope invariants, and <code>REPORT.md</code>.
-                  </p>
-                </div>
-                <div class="card-actions">
-                  ${isStale && !building
-                    ? html`<span class="status-pill warn" title="DSP, metadata, or icon changed since last .ZD2 build">Needs Rebuild</span>`
-                    : null}
-                  <span
-                    id="buildGateBadge"
-                    class="status-pill${gateCls ? ` ${gateCls}` : ''}"
-                  >${gateText}</span>
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    title="Save .dsp and icon to effects/<slug>/"
-                    @click=${() => actions.saveProject(false)}
-                  >Save to Workspace</button>
-                  <button
-                    id="buildBtn"
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    ?disabled=${building}
-                    @click=${() => actions.startBuild()}
-                  >Build .ZD2 / .ZIC</button>
-                </div>
-              </div>
-
-              ${stages.length > 0
-                ? html`
-                    <div id="stageList" class="stage-list mono">
-                      ${stages.map((line) => html`<div>${line}</div>`)}
-                    </div>
-                  `
-                : html`<div id="stageList" class="stage-list mono hidden"></div>`}
-
-              ${artifacts.length > 0
-                ? html`
-                    <div id="artifactLinks" class="artifact-links">
-                      ${artifacts.map((fname) => html`
-                        <a
-                          href="/api/build/${curJob.build_id}/artifacts/${encodeURIComponent(fname)}"
-                          class="btn btn-ghost btn-sm"
-                          download=${fname}
-                        >↓ ${fname}</a>
-                      `)}
-                    </div>
-                  `
-                : html`<div id="artifactLinks" class="artifact-links hidden"></div>`}
-
-              <div
-                id="reportViewer"
-                class="parsed-report-box"
-                ${setInnerHtml(reportHtml)}
-              ></div>
-
-              <div class="step-footer">
+            <div class="step-footer-card">
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                data-goto-step="test"
+                @click=${() => nav.setStep('test')}
+              >← Back to Test &amp; Debug</button>
+              <div class="step-footer-hint">${flowState.hint}</div>
+              <div class="step-footer-actions">
+                ${!isServerless
+                  ? html`
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        title="Save .dsp and icon to effects/<slug>/"
+                        @click=${() => actions.saveProject(false)}
+                      >Save to Workspace</button>
+                    `
+                  : null}
                 <button
                   type="button"
-                  class="btn btn-ghost btn-sm"
-                  data-goto-step="test"
-                  @click=${() => nav.setStep('test')}
-                >← Back to Test &amp; Debug</button>
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <button
-                    id="viewAsmShortcutBtn"
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    @click=${() => nav.inspectAsmShortcut()}
-                  >Inspect C674x Asm</button>
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    data-goto-step="deploy"
-                    @click=${() => nav.setStep('deploy')}
-                  >Continue: Copy to Pedal →</button>
-                </div>
+                  class="btn ${isNextCta ? 'btn-cta' : 'btn-ghost'} btn-sm"
+                  data-goto-step="build"
+                  @click=${() => nav.setStep('build')}
+                >Continue: Build →</button>
               </div>
             </div>
           `;

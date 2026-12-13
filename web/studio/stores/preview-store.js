@@ -7,14 +7,15 @@ import { batch, computed, readonly, signal } from '../../js/core/signals.js';
 import { highlightC, highlightC674xAsm, highlightJson } from '../highlighter.js';
 import { buildLineGutter } from './project-store.js';
 
-export function createPreviewStore(initial = {}) {
+export function createPreviewStore(initial = {}, projectStore = null) {
   const compiling = signal(Boolean(initial.compiling ?? false));
   const active = signal(Boolean(initial.active ?? false));
   const statusText = signal(
     initial.statusText ??
       'Ready — press Compile & Preview (Ctrl+S) to run the exact C674x kernel in WebAssembly.'
   );
-  const stepBadge = signal(initial.stepBadge ?? { text: 'Ready', cls: '' });
+  const baseStepBadge = signal(initial.stepBadge ?? { text: 'Ready', cls: '' });
+  const compiledDspHash = signal(initial.compiledDspHash ?? null);
   const params = signal(Array.isArray(initial.params) ? [...initial.params] : []);
   const paramValues = signal({ ...(initial.paramValues || {}) });
   const kernelC = signal(initial.kernelC ?? '');
@@ -22,6 +23,18 @@ export function createPreviewStore(initial = {}) {
   const manifestObj = signal(initial.manifestObj ?? null);
   const asmText = signal(initial.asmText ?? '');
   const asmMeta = signal(initial.asmMeta ?? '');
+
+  const isStale = computed(() => {
+    const h = compiledDspHash.value;
+    if (!h || !projectStore || !projectStore.dspBodyHash) return false;
+    return h !== projectStore.dspBodyHash.value;
+  });
+
+  const stepBadge = computed(() => {
+    if (compiling.value) return { text: 'Compiling…', cls: '' };
+    if (active.value && isStale.value) return { text: 'Stale', cls: 'warn' };
+    return baseStepBadge.value;
+  });
 
   const compiledCModel = computed(() => {
     const c = kernelC.value;
@@ -56,7 +69,9 @@ export function createPreviewStore(initial = {}) {
     compiling: readonly(compiling),
     active: readonly(active),
     statusText: readonly(statusText),
-    stepBadge: readonly(stepBadge),
+    stepBadge,
+    isStale,
+    compiledDspHash: readonly(compiledDspHash),
     params: readonly(params),
     paramValues: readonly(paramValues),
     kernelC: readonly(kernelC),
@@ -82,7 +97,7 @@ export function createPreviewStore(initial = {}) {
       });
     },
 
-    finishCompileSuccess(data) {
+    finishCompileSuccess(data, currentDspHash = null) {
       const nextParams = data.params || [];
       const curVals = paramValues.peek();
       const nextVals = {};
@@ -92,9 +107,12 @@ export function createPreviewStore(initial = {}) {
           : pr.default;
       }
       const kb = ((data.wasm_size_bytes || 0) / 1024).toFixed(1);
+      const resolvedHash =
+        currentDspHash ?? (projectStore?.dspBodyHash ? projectStore.dspBodyHash.peek() : null);
       batch(() => {
         compiling.value = false;
         active.value = true;
+        compiledDspHash.value = resolvedHash;
         params.value = nextParams;
         paramValues.value = nextVals;
         kernelC.value = data.kernel_c || '';
@@ -104,7 +122,7 @@ export function createPreviewStore(initial = {}) {
         }
         if (data.manifest) manifestObj.value = data.manifest;
         statusText.value = `Active (${data.compile_ms} ms${data.cached ? ' cached' : ''} · ${data.state_bytes} B state · ${kb} KB WASM). Play any source above to audition.`;
-        stepBadge.value = { text: 'Live ✓', cls: 'ok' };
+        baseStepBadge.value = { text: 'Live ✓', cls: 'ok' };
       });
     },
 
@@ -112,7 +130,7 @@ export function createPreviewStore(initial = {}) {
       batch(() => {
         compiling.value = false;
         statusText.value = String(nextStatusText || 'Preview compile failed');
-        stepBadge.value = { text: 'Error', cls: 'fail' };
+        baseStepBadge.value = { text: 'Error', cls: 'fail' };
       });
     },
 
@@ -120,6 +138,7 @@ export function createPreviewStore(initial = {}) {
       batch(() => {
         active.value = false;
         statusText.value = 'Preview stopped (audio sources pass dry to output).';
+        baseStepBadge.value = { text: 'Stopped', cls: '' };
       });
     },
 

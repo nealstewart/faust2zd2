@@ -183,6 +183,11 @@ export const testStepView = ({ stores, actions }) => {
     const overallTone = running ? 'idle' : isStale ? 'warn' : toneOf(badgeCls);
     const unscaledTime =
       alias && alias.available && (alias.aliasing_computed === false || alias.mean_alias_db === null);
+    const flowState = stores.flow.value;
+    const isRunCta = flowState.actionId === 'run-tests';
+    const isFixCta = flowState.actionId === 'goto-draft';
+    const isNextCta = flowState.actionId === 'goto-package';
+    const hasRunBefore = Boolean(tests.verifiedDspHash.value);
 
     return html`
       <section id="step-test" class="step-view${active ? ' active' : ''}">
@@ -193,10 +198,18 @@ export const testStepView = ({ stores, actions }) => {
               <button
                 id="runTestsBtn"
                 type="button"
-                class="btn btn-primary btn-sm"
+                class="btn ${isRunCta ? 'btn-cta' : 'btn-ghost'} btn-sm"
                 ?disabled=${running}
                 @click=${() => actions.runVerification()}
-              >${running ? 'Running…' : isServerless ? '▶ Run Audio Checks' : '▶ Run Verification'}</button>
+              >${running
+                ? 'Running…'
+                : isServerless
+                ? hasRunBefore
+                  ? '▶ Re-run Audio Checks'
+                  : '▶ Run Audio Checks'
+                : hasRunBefore
+                ? '▶ Re-run Verification'
+                : '▶ Run Verification'}</button>
 
               <span id="testSuiteBadge" class="hw-tag ${overallTone}">
                 <span class="hw-led ${overallTone}"></span>
@@ -239,21 +252,9 @@ export const testStepView = ({ stores, actions }) => {
                       type="button"
                       class="btn btn-ghost btn-sm"
                       @click=${() => nav.inspectAsmShortcut()}
-                    >Inspect Asm →</button>
+                    >Inspect C674x Asm →</button>
                   `
                 : null}
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm"
-                data-goto-step="draft"
-                @click=${() => nav.setStep('draft')}
-              >← Draft</button>
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                data-goto-step="package"
-                @click=${() => nav.setStep('package')}
-              >Package &amp; Build →</button>
             </div>
           </div>
 
@@ -553,6 +554,23 @@ export const testStepView = ({ stores, actions }) => {
                       : null}
                   `}
             </div>
+          </div>
+
+          <!-- Consistent Step Navigation Footer -->
+          <div class="step-footer-card">
+            <button
+              type="button"
+              class="btn ${isFixCta ? 'btn-cta' : 'btn-ghost'} btn-sm"
+              data-goto-step="draft"
+              @click=${() => nav.setStep('draft')}
+            >${isFixCta ? '← Fix in Draft' : '← Back to Draft'}</button>
+            <div class="step-footer-hint">${flowState.hint}</div>
+            <button
+              type="button"
+              class="btn ${isNextCta ? 'btn-cta' : 'btn-ghost'} btn-sm"
+              data-goto-step="package"
+              @click=${() => nav.setStep('package')}
+            >Continue: Package →</button>
           </div>
         </div>
       </section>

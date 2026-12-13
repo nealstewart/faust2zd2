@@ -58,11 +58,12 @@ export const studioStepperView = ({ stores, actions }) => {
           <aside id="studioIntroBar" class="studio-intro-bar" aria-label="About Zoom Faust FX Studio">
             <div class="studio-intro-copy">
               <strong>Faust → Zoom MS Plus Workbench.</strong>
-              Audition live audio from the compact transport bar above, then work through the 4 stages below:
+              Audition live audio from the compact transport bar above, then work through the 5 stages below:
               <strong>1.</strong> draft &amp; audition in WASM (<code>Ctrl+S</code>),
               <strong>2.</strong> verify headroom, time constants, aliasing &amp; C674x VLIW DSP load,
-              <strong>3.</strong> set metadata, draw the 1-bit LCD icon &amp; build <code>.ZD2</code>, and
-              <strong>4.</strong> safely copy to your pedal.
+              <strong>3.</strong> set metadata &amp; draw the 1-bit LCD icon,
+              <strong>4.</strong> build &amp; verify <code>.ZD2</code>, and
+              <strong>5.</strong> safely copy to your pedal.
               <a href="./reference.html" class="studio-intro-link">See pedal.lib &amp; hardware rules →</a>
             </div>
             <button
@@ -189,19 +190,22 @@ export const studioStepperView = ({ stores, actions }) => {
         `;
       })}
 
-      <!-- Row 2: 4-Stage Build Workflow Stepper -->
+      <!-- Row 2: 5-Stage Build Workflow Stepper -->
       ${watch(() => {
         const activeStep = nav.activeStep.value;
         const isServerless = pedal.serverlessMode.value;
-        const pkgBadge =
-          !isServerless && build.job.value
-            ? build.stepBadge.value
-            : { text: project.packageStepBadge.value, cls: '' };
+        const flowState = stores.flow.value;
+        const buildBadge = isServerless
+          ? flowState.stepDone.build
+            ? { text: 'Exported ✓', cls: 'ok' }
+            : { text: 'Export', cls: '' }
+          : build.stepBadge.value;
 
         const stepBadges = {
           draft: preview.stepBadge.value,
           test: tests.stepBadge.value,
-          package: pkgBadge,
+          package: { text: project.packageStepBadge.value, cls: '' },
+          build: buildBadge,
           deploy: pedal.stepBadge.value,
         };
 
@@ -210,15 +214,31 @@ export const studioStepperView = ({ stores, actions }) => {
             <span class="workflow-rail-label">WORKFLOW</span>
             ${STUDIO_STEPS.map((st, idx) => {
               const badge = stepBadges[st.id];
+              const isActive = activeStep === st.id;
+              const isDone = Boolean(flowState.stepDone[st.id]);
+              const isNext = flowState.nextStepId === st.id;
+              const pillCls = [
+                'step-pill',
+                isActive ? 'active' : '',
+                isDone ? 'is-done' : '',
+                isNext ? 'is-next-step' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
               return html`
-                ${idx > 0 ? html`<span class="step-arrow" aria-hidden="true">→</span>` : null}
+                ${idx > 0
+                  ? html`<span
+                      class="step-arrow${isNext ? ' is-next-step' : ''}"
+                      aria-hidden="true"
+                    >→</span>`
+                  : null}
                 <button
                   type="button"
-                  class="step-pill${activeStep === st.id ? ' active' : ''}"
+                  class=${pillCls}
                   data-step=${st.id}
                   @click=${() => nav.setStep(st.id)}
                 >
-                  <span class="step-num">${st.num}</span>
+                  <span class="step-num">${isDone && !isActive ? '✓' : st.num}</span>
                   <span class="step-label">${st.label}</span>
                   <span
                     id="stepBadge-${st.id}"

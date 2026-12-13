@@ -7,8 +7,9 @@ import { batch, computed, readonly, signal } from '../../js/core/signals.js';
 export const STUDIO_STEPS = Object.freeze([
   { id: 'draft',   num: '1', label: 'Draft & Audition' },
   { id: 'test',    num: '2', label: 'Test & Debug' },
-  { id: 'package', num: '3', label: 'Package & Build' },
-  { id: 'deploy',  num: '4', label: 'Copy to Pedal' },
+  { id: 'package', num: '3', label: 'Package' },
+  { id: 'build',   num: '4', label: 'Build' },
+  { id: 'deploy',  num: '5', label: 'Copy to Pedal' },
 ]);
 
 const INTRO_DISMISSED_KEY = 'zoom-faust-studio:intro-dismissed';
@@ -43,7 +44,7 @@ export function createStudioNavStore(initial = {}) {
     const ov = benchCollapsedOverride.value;
     if (typeof ov === 'boolean') return ov;
     const step = activeStep.value;
-    return step === 'package' || step === 'deploy';
+    return step === 'package' || step === 'build' || step === 'deploy';
   });
 
   return {

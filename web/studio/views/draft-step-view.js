@@ -54,25 +54,36 @@ export const draftStepView = ({ stores, actions }) => {
         <div class="studio-card">
           <div class="card-head">
             <h2>Faust DSP &amp; Generated Code</h2>
-            ${watch(() => html`
-              <div class="card-actions">
-                <button
-                  id="wasmPreviewBtn"
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  title="Compile Faust → WASM live preview (Ctrl+S)"
-                  ?disabled=${preview.compiling.value}
-                  @click=${() => actions.compilePreview()}
-                >▶ Compile &amp; Preview</button>
-                <button
-                  id="wasmStopBtn"
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  ?disabled=${!preview.active.value}
-                  @click=${() => actions.stopPreview()}
-                >■ Stop</button>
-              </div>
-            `)}
+            ${watch(() => {
+              const flowState = stores.flow.value;
+              const isCompileCta = flowState.actionId === 'compile-preview';
+              const isStale = preview.active.value && preview.isStale.value;
+              const isCompiling = preview.compiling.value;
+              const btnLabel = isCompiling
+                ? 'Compiling…'
+                : isStale
+                ? '▶ Recompile & Preview'
+                : '▶ Compile & Preview';
+              return html`
+                <div class="card-actions">
+                  <button
+                    id="wasmPreviewBtn"
+                    type="button"
+                    class="btn ${isCompileCta ? 'btn-cta' : 'btn-ghost'} btn-sm"
+                    title="Compile Faust → WASM live preview (Ctrl+S)"
+                    ?disabled=${isCompiling}
+                    @click=${() => actions.compilePreview()}
+                  >${btnLabel}</button>
+                  <button
+                    id="wasmStopBtn"
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    ?disabled=${!preview.active.value}
+                    @click=${() => actions.stopPreview()}
+                  >■ Stop</button>
+                </div>
+              `;
+            })}
           </div>
 
           ${watch(() => {
@@ -339,15 +350,22 @@ export const draftStepView = ({ stores, actions }) => {
                 </div>
 
                 <div class="studio-pedal-footer">
+                  ${(() => {
+                    const flowState = stores.flow.value;
+                    const isNextCta = flowState.actionId === 'goto-test';
+                    return html`
+                      <div class="studio-pedal-hint">${flowState.hint}</div>
+                      <button
+                        type="button"
+                        class="btn ${isNextCta ? 'btn-cta' : 'btn-ghost'} btn-sm"
+                        data-goto-step="test"
+                        @click=${() => nav.setStep('test')}
+                      >Continue: Test &amp; Debug →</button>
+                    `;
+                  })()}
                   <div class="studio-pedal-tip">
-                    <code>Ctrl+S</code> hot-swaps WASM · <code>Space</code> A/B bypass · Drag/scroll knobs (double-click resets)
+                    <code>Ctrl+S</code> hot-swaps WASM · <code>Space</code> A/B bypass · Drag/scroll knobs
                   </div>
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    data-goto-step="test"
-                    @click=${() => nav.setStep('test')}
-                  >Continue: Test &amp; Debug →</button>
                 </div>
               </div>
             </div>

@@ -7,7 +7,7 @@
  */
 
 import { paramToCoeff } from '../../js/core/dsp-params.js';
-import { batch, computed, effect, effectScope } from '../../js/core/signals.js';
+import { batch, computed, effect, effectScope, signal } from '../../js/core/signals.js';
 import {
   bindBenchAudioEffects,
   createBenchActions,
@@ -69,13 +69,14 @@ export function createStudioStores(initial = {}) {
 
   const nav = createStudioNavStore(initial.nav);
   const project = createProjectStore(initial.project);
-  const preview = createPreviewStore(initial.preview);
+  const preview = createPreviewStore(initial.preview, project);
   const tests = createTestsStore(initial.tests, project);
   const icon = createIconStore(initial.icon);
   const packageHash = computed(() => {
     const bmpBits = icon.bitmap.value.map((r) => r.join('')).join('');
     return fnv1aHex(`${project.dspCode.value}\n::icon::${bmpBits}`);
   });
+  const exportedPackageHash = signal(initial.exportedPackageHash ?? null);
   const build = createBuildStore(initial.build, () => packageHash.value);
   const pedal = createPedalStore(build, initial.pedal);
 
@@ -86,6 +87,179 @@ export function createStudioStores(initial = {}) {
     return {
       visible: hasC || hasAsm,
       label: nav.copyToast.value ? 'Copied ✓' : hasAsm ? 'Copy Asm' : 'Copy C',
+    };
+  });
+
+  /**
+   * Single source of truth for the Studio's next-action visual hierarchy.
+   * Ensures exactly ONE primary CTA is highlighted at any moment.
+   */
+  const flow = computed(() => {
+    const step = nav.activeStep.value;
+    const isServerless = pedal.serverlessMode.value;
+    const curJob = build.job.value;
+    const pedalUi = pedal.uiModel.value;
+
+    const draftDone =
+      preview.active.value && !preview.isStale.value && !project.diagnostic.value;
+    const testDone =
+      !tests.running.value &&
+      Boolean(tests.verifiedDspHash.value) &&
+      !tests.isStale.value &&
+      (tests.badgeCls.value === 'ok' || tests.badgeCls.value === 'warn');
+    const buildFresh =
+      Boolean(curJob && curJob.installable) && !build.isStale.value && !build.building.value;
+    const buildDone = isServerless
+      ? exportedPackageHash.value === packageHash.value
+      : buildFresh;
+    const idValid = /^[0-9a-fA-F]{8}$/.test((project.id.value || '').trim().replace(/^0x/i, ''));
+    const packageDone =
+      Boolean(project.filename.value.trim()) &&
+      idValid &&
+      (buildDone || step === 'build' || step === 'deploy');
+    const deployDone = !isServerless && buildFresh && pedalUi.isInstalled;
+
+    const stepDone = {
+      draft: draftDone,
+      test: testDone,
+      package: packageDone,
+      build: buildDone,
+      deploy: deployDone,
+    };
+
+    // Determine active hardware gate in Step 5 (1..4, or 5 when installed)
+    let deployGate = 1;
+    if (buildFresh) {
+      if (!pedalUi.isConnectedReady) deployGate = 2;
+      else if (!pedalUi.isBackedUp) deployGate = 3;
+      else if (!pedalUi.isInstalled) deployGate = 4;
+      else deployGate = 5;
+    }
+
+    let actionId = 'none';
+    let nextStepId = null;
+    let hint = '';
+
+    if (step === 'draft') {
+      if (preview.compiling.value) {
+        actionId = 'none';
+        hint = 'Compiling Faust DSP to WebAssembly…';
+      } else if (project.diagnostic.value) {
+        actionId = 'compile-preview';
+        hint = 'Fix the diagnostic above, then click Compile & Preview.';
+      } else if (!preview.active.value) {
+        actionId = 'compile-preview';
+        hint = 'Compile your Faust DSP (Ctrl+S) to audition live audio & pedal knobs.';
+      } else if (preview.isStale.value) {
+        actionId = 'compile-preview';
+        hint = 'DSP edited — recompile to hear your latest changes.';
+      } else {
+        actionId = 'goto-test';
+        nextStepId = 'test';
+        hint = 'WASM preview is live & up to date. Continue to Test & Debug.';
+      }
+    } else if (step === 'test') {
+      if (tests.running.value) {
+        actionId = 'none';
+        hint = 'Running verification checks…';
+      } else if (tests.isStale.value) {
+        actionId = 'run-tests';
+        hint = isServerless
+          ? 'DSP edited — re-run browser audio checks.'
+          : 'DSP edited — re-run verification to update headroom, aliasing & DSP load.';
+      } else if (tests.badgeCls.value === 'fail' || Boolean(tests.errorCard.value)) {
+        actionId = 'goto-draft';
+        nextStepId = 'draft';
+        hint = 'Verification failed — return to Draft & Audition to fix the DSP.';
+      } else if (!tests.verifiedDspHash.value) {
+        actionId = 'run-tests';
+        hint = isServerless
+          ? 'Run browser audio checks to verify silence, gain staging & stability.'
+          : 'Run verification to check headroom, aliasing & C674x DSP load.';
+      } else {
+        actionId = 'goto-package';
+        nextStepId = 'package';
+        hint =
+          tests.badgeCls.value === 'warn'
+            ? 'Passed with warnings — review meters or continue to Package.'
+            : 'All verification checks passed. Continue to Package.';
+      }
+    } else if (step === 'package') {
+      if (!idValid && !isServerless) {
+        actionId = 'next-id';
+        hint = 'DIY Effect ID must be 8 hex digits — click Next Free to assign one.';
+      } else {
+        actionId = 'goto-build';
+        nextStepId = 'build';
+        hint =
+          !isServerless && build.isStale.value
+            ? 'Metadata or icon edited — continue to Build to rebuild .ZD2 / .ZIC.'
+            : 'Metadata & 1-bit icon stay synced to your .dsp. Continue to Build.';
+      }
+    } else if (step === 'build') {
+      if (isServerless) {
+        if (!buildDone) {
+          actionId = 'export-dsp';
+          hint = 'Download your synced .dsp file (and icons) to build locally.';
+        } else {
+          actionId = 'goto-deploy';
+          nextStepId = 'deploy';
+          hint = 'Effect files exported. Continue to Copy to Pedal for CLI / Podman steps.';
+        }
+      } else if (build.building.value) {
+        actionId = 'none';
+        hint = 'Building signed .ZD2 / .ZIC container…';
+      } else if (!buildFresh) {
+        actionId = 'build-zd2';
+        hint = build.isStale.value
+          ? 'Effect changed since last build — rebuild .ZD2 / .ZIC.'
+          : 'Compile your C674x ELF and pack the signed .ZD2 / .ZIC container.';
+      } else {
+        actionId = 'goto-deploy';
+        nextStepId = 'deploy';
+        hint = 'Signed .ZD2 / .ZIC verified & ready. Continue to Copy to Pedal.';
+      }
+    } else if (step === 'deploy') {
+      if (isServerless) {
+        actionId = 'export-dsp';
+        hint = 'Download your .dsp & icons, then run the Podman or CLI commands below.';
+      } else if (pedal.rescueLocked.value) {
+        actionId = 'rescue-pedal';
+        hint = 'DO NOT POWER CYCLE — run Rescue now to verify FLST_SEQ.ZT2.';
+      } else if (build.building.value) {
+        actionId = 'none';
+        hint = 'Building .ZD2 / .ZIC container…';
+      } else if (deployGate === 1) {
+        actionId = 'deploy-build';
+        hint = build.isStale.value
+          ? 'Step 1: Rebuild your edited .ZD2 / .ZIC container before flashing.'
+          : 'Step 1: Build a verified .ZD2 / .ZIC container first.';
+      } else if (deployGate === 2) {
+        if (pedalUi.needsWebMidi && !pedalUi.webMidiReady) {
+          actionId = 'open-webmidi';
+          hint = 'Step 2: Open Browser Web MIDI access, then click Safe Connect.';
+        } else {
+          actionId = 'safe-connect';
+          hint = 'Step 2: Connect your Zoom MS Plus pedal and confirm Autosave OFF.';
+        }
+      } else if (deployGate === 3) {
+        actionId = 'backup-pedal';
+        hint = 'Step 3: Back up FLST_SEQ.ZT2 before installing any effect.';
+      } else if (deployGate === 4) {
+        actionId = 'install-zd2';
+        hint = 'Step 4: All safety gates passed — ready to install .ZD2 to your pedal.';
+      } else {
+        actionId = 'none';
+        hint = 'Installed & verified on pedal! Test in an unsaved patch slot.';
+      }
+    }
+
+    return {
+      actionId,
+      nextStepId,
+      hint,
+      stepDone,
+      deployGate,
     };
   });
 
@@ -100,8 +274,13 @@ export function createStudioStores(initial = {}) {
     pedal,
     packageHash,
     copyBtnModel,
+    flow,
     scope,
     dispose: () => scope.dispose(),
+
+    markServerlessExported() {
+      exportedPackageHash.value = packageHash.peek();
+    },
 
     // ---- Cross-Store Coordinated Action Methods ----
     hydrateDraft(raw) {
@@ -335,12 +514,15 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
           });
           return;
         }
-        preview.finishCompileSuccess({
-          params: res.params,
-          kernel_c: '',
-          asm_text: '',
-          state_bytes: 0,
-        });
+        preview.finishCompileSuccess(
+          {
+            params: res.params,
+            kernel_c: '',
+            asm_text: '',
+            state_bytes: 0,
+          },
+          project.dspBodyHash.peek()
+        );
         audio.attachExternalInsertNode(res.node);
         const curVals = preview.paramValues.peek();
         for (const p of res.params) {
@@ -374,7 +556,7 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
         return;
       }
 
-      preview.finishCompileSuccess(data);
+      preview.finishCompileSuccess(data, project.dspBodyHash.peek());
       const wasmBytes = base64ToUint8Array(data.wasm_base64);
       const curVals = preview.paramValues.peek();
       const paramsPayload = (data.params || []).map((p) => {
@@ -414,6 +596,147 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
     }
   }
 
+  let autoVerifyBound = false;
+  let bootPromise = null;
+
+  async function runVerification() {
+    if (tests.running.peek()) return;
+    const curDspHash = project.dspBodyHash.peek();
+    batch(() => {
+      project.clearDiagnostic();
+      tests.startSuite(
+        pedal.serverlessMode.peek()
+          ? 'Running browser WebAudio sanity checks…'
+          : 'Compiling C674x kernel & running verification suite…'
+      );
+    });
+    try {
+      if (pedal.serverlessMode.peek()) {
+        const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const data = await runBrowserDspTests(project.dspCode.peek(), {
+          pedalLibCode: cachedPedalLib,
+          dspName: project.name.peek().trim() || 'studio_test',
+        });
+        if (!data.ok) {
+          tests.finishSuiteFail(data.error || 'Browser DSP test failed');
+        } else {
+          const elapsed = Math.round(
+            (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0
+          );
+          tests.finishSuiteSuccess({ ...data, duration_ms: elapsed }, curDspHash);
+        }
+        return;
+      }
+
+      const canStream = typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined';
+      const resp = await fetchFn('/api/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: canStream ? 'text/event-stream' : 'application/json',
+        },
+        body: JSON.stringify({
+          dsp_code: project.dspCode.peek(),
+          name: project.name.peek().trim() || 'MyGain',
+          manifest: project.manifestOverride.peek(),
+          include_heavy_aliasing: tests.heavyAliasing.peek(),
+          stream: canStream,
+        }),
+      });
+
+      const ctype = resp.headers?.get?.('content-type') || '';
+      if (resp.ok && ctype.includes('text/event-stream') && resp.body?.getReader) {
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const parts = buf.split('\n\n');
+          buf = parts.pop() || '';
+          for (const chunk of parts) {
+            const line = chunk
+              .split('\n')
+              .find((l) => l.startsWith('data:'));
+            if (!line) continue;
+            const ev = JSON.parse(line.slice(5).trim());
+            if (ev.type === 'error') {
+              project.setDiagnostic(ev);
+            }
+            tests.applyStreamEvent(ev, curDspHash);
+            if (ev.type === 'benchmark' && ev.benchmark?.audio_dis_text) {
+              preview.applyBuildJobArtifacts({
+                audio_dis_text: ev.benchmark.audio_dis_text,
+                dspload: ev.benchmark.dspload,
+              });
+            } else if (ev.type === 'complete') {
+              preview.applyBuildJobArtifacts({
+                audio_dis_text: ev.audio_dis_text,
+                kernel_c_text: ev.kernel_c,
+                dspload: ev.benchmark?.dspload,
+              });
+            }
+          }
+        }
+        return;
+      }
+
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        const diag =
+          data.ok === false
+            ? data
+            : { stage: 'verify', message: data.detail || 'Verification failed' };
+        batch(() => {
+          project.setDiagnostic(diag);
+          tests.finishSuiteFail(data.message || data.detail || 'Error');
+        });
+        return;
+      }
+      if (data.audio && typeof data.audio === 'object') {
+        tests.applyVerificationComplete(data, curDspHash);
+        preview.applyBuildJobArtifacts({
+          audio_dis_text: data.audio_dis_text,
+          kernel_c_text: data.kernel_c,
+          dspload: data.benchmark?.dspload,
+        });
+      } else {
+        tests.finishSuiteSuccess(data, curDspHash);
+      }
+    } catch (err) {
+      tests.finishSuiteFail(String(err?.message || err));
+    }
+  }
+
+  function bindAutoVerifyOnTestTab() {
+    if (autoVerifyBound) return;
+    autoVerifyBound = true;
+    let prevStep = null;
+    stores.scope.run(() => {
+      effect(() => {
+        const step = nav.activeStep.value;
+        const enteredTest = step === 'test' && prevStep !== 'test';
+        prevStep = step;
+        if (!enteredTest) return;
+
+        const maybeRun = () => {
+          if (nav.activeStep.peek() !== 'test') return;
+          if (tests.running.peek()) return;
+          if (!tests.verifiedDspHash.peek() || tests.isStale.peek()) {
+            void runVerification();
+          }
+        };
+
+        if (bootPromise) {
+          void bootPromise.finally(maybeRun);
+        } else {
+          maybeRun();
+        }
+      });
+    });
+  }
+
   return {
     ...benchActions,
 
@@ -425,7 +748,7 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
         }
       } catch {}
 
-      return (async () => {
+      bootPromise = (async () => {
         try {
           const capResp = await fetchFn('/api/capabilities');
           if (!capResp.ok) throw new Error('No local studio API');
@@ -442,6 +765,9 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
           await hydrateServerlessCatalog();
         }
       })();
+
+      bindAutoVerifyOnTestTab();
+      return bootPromise;
     },
 
     async loadEffect(slug) {
@@ -575,6 +901,7 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
         (project.name.peek().trim() || 'custom_fx').toLowerCase().replace(/[^a-z0-9_-]+/g, '') ||
         'custom_fx';
       downloadTextFile(`${slug}.dsp`, project.dspCode.peek(), 'text/plain;charset=utf-8');
+      stores.markServerlessExported();
     },
 
     downloadIconPngs() {
@@ -593,130 +920,23 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
       }
     },
 
-    async runVerification() {
-      const curDspHash = project.dspBodyHash.peek();
-      batch(() => {
-        project.clearDiagnostic();
-        tests.startSuite(
-          pedal.serverlessMode.peek()
-            ? 'Running browser WebAudio sanity checks…'
-            : 'Compiling C674x kernel & running verification suite…'
-        );
-      });
-      try {
-        if (pedal.serverlessMode.peek()) {
-          const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-          const data = await runBrowserDspTests(project.dspCode.peek(), {
-            pedalLibCode: cachedPedalLib,
-            dspName: project.name.peek().trim() || 'studio_test',
-          });
-          if (!data.ok) {
-            tests.finishSuiteFail(data.error || 'Browser DSP test failed');
-          } else {
-            const elapsed = Math.round(
-              (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0
-            );
-            tests.finishSuiteSuccess({ ...data, duration_ms: elapsed }, curDspHash);
-          }
-          return;
-        }
-
-        const canStream = typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined';
-        const resp = await fetchFn('/api/verify', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: canStream ? 'text/event-stream' : 'application/json',
-          },
-          body: JSON.stringify({
-            dsp_code: project.dspCode.peek(),
-            name: project.name.peek().trim() || 'MyGain',
-            manifest: project.manifestOverride.peek(),
-            include_heavy_aliasing: tests.heavyAliasing.peek(),
-            stream: canStream,
-          }),
-        });
-
-        const ctype = resp.headers?.get?.('content-type') || '';
-        if (resp.ok && ctype.includes('text/event-stream') && resp.body?.getReader) {
-          const reader = resp.body.getReader();
-          const decoder = new TextDecoder();
-          let buf = '';
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buf += decoder.decode(value, { stream: true });
-            const parts = buf.split('\n\n');
-            buf = parts.pop() || '';
-            for (const chunk of parts) {
-              const line = chunk
-                .split('\n')
-                .find((l) => l.startsWith('data:'));
-              if (!line) continue;
-              const ev = JSON.parse(line.slice(5).trim());
-              if (ev.type === 'error') {
-                project.setDiagnostic(ev);
-              }
-              tests.applyStreamEvent(ev, curDspHash);
-              if (ev.type === 'benchmark' && ev.benchmark?.audio_dis_text) {
-                preview.applyBuildJobArtifacts({
-                  audio_dis_text: ev.benchmark.audio_dis_text,
-                  dspload: ev.benchmark.dspload,
-                });
-              } else if (ev.type === 'complete') {
-                preview.applyBuildJobArtifacts({
-                  audio_dis_text: ev.audio_dis_text,
-                  kernel_c_text: ev.kernel_c,
-                  dspload: ev.benchmark?.dspload,
-                });
-              }
-            }
-          }
-          return;
-        }
-
-        const data = await resp.json();
-        if (!resp.ok || !data.ok) {
-          const diag =
-            data.ok === false
-              ? data
-              : { stage: 'verify', message: data.detail || 'Verification failed' };
-          batch(() => {
-            project.setDiagnostic(diag);
-            tests.finishSuiteFail(data.message || data.detail || 'Error');
-          });
-          return;
-        }
-        if (data.audio && typeof data.audio === 'object') {
-          tests.applyVerificationComplete(data, curDspHash);
-          preview.applyBuildJobArtifacts({
-            audio_dis_text: data.audio_dis_text,
-            kernel_c_text: data.kernel_c,
-            dspload: data.benchmark?.dspload,
-          });
-        } else {
-          tests.finishSuiteSuccess(data, curDspHash);
-        }
-      } catch (err) {
-        tests.finishSuiteFail(String(err?.message || err));
-      }
-    },
+    runVerification,
 
     runNativeTests() {
-      return this.runVerification();
+      return runVerification();
     },
 
     async toggleIntentionalAliasing(checked) {
       project.updateField({ intentionalAliasing: Boolean(checked) });
       if (!pedal.serverlessMode.peek() && tests.aliasing.peek()) {
-        await this.runVerification();
+        await runVerification();
       }
     },
 
     async toggleHeavyAliasing(checked) {
       tests.setHeavyAliasing(Boolean(checked));
       if (!pedal.serverlessMode.peek() && tests.aliasing.peek()) {
-        await this.runVerification();
+        await runVerification();
       }
     },
 
@@ -819,6 +1039,7 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
       try {
         const ports = await relay.openMidiPorts();
         await relay.connectWebSocket();
+        pedal.markWebMidiReady(true);
         pedal.appendLog(`Web MIDI ready: ${ports.inputName}`);
       } catch (err) {
         pedal.appendLog(err?.message || String(err), 'error');
@@ -918,8 +1139,10 @@ export function createStudioActions({ stores, audio, root = null }, deps = {}) {
           throw new Error(data.detail?.message || data.detail || `${modal.action} failed`);
         }
         if (modal.action === 'install') {
+          pedal.markInstalled(job.build_id);
           pedal.appendLog(`Installed ${data.filename} (${data.effect_id}) & verified!`);
         } else {
+          pedal.markInstalled(null);
           pedal.appendLog(`Uninstalled ${data.filename} & verified!`);
         }
       } catch (err) {

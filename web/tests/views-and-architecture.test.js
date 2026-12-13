@@ -199,16 +199,19 @@ describe('Auditioner, Studio IDE, and Reference full Signals + lit-html DOM cycl
       const iconCanvas0 = studioRoot.querySelector('#iconCanvas');
       assert(Boolean(iconCanvas0), 'expected #iconCanvas');
 
-      // Step 1 (Draft): server mode renders all 4 code tabs (Faust DSP, Compiled C, C674x Asm, Manifest JSON)
+      // Step 1 (Draft): server mode renders all 4 code tabs and highlights exactly one CTA button
       assertEqual(studioRoot.querySelectorAll('#step-draft .editor-tab-btn').length, 4);
+      assertEqual(studioRoot.querySelectorAll('#step-draft .btn-cta').length, 1);
+      assert(studioRoot.querySelector('#wasmPreviewBtn').classList.contains('btn-cta'));
 
       // Step 2 (Test & Debug): unified verification workbench
       studioRoot.querySelector('.step-pill[data-step="test"]').click();
       assertEqual(stores.nav.activeStep.value, 'test');
       assert(studioRoot.querySelector('#step-test').classList.contains('active'));
       assert(Boolean(studioRoot.querySelector('#runTestsBtn')), 'expected unified Run Verification button');
+      assertEqual(studioRoot.querySelectorAll('#step-test .btn-cta').length, 1);
 
-      // Step 3 (Package & Build): declare metadata + 1-bit icon studio + .ZD2 container builder
+      // Step 3 (Package): declare metadata + 1-bit icon studio
       studioRoot.querySelector('.step-pill[data-step="package"]').click();
       assertEqual(stores.nav.activeStep.value, 'package');
       assert(studioRoot.querySelector('#step-package').classList.contains('active'));
@@ -216,14 +219,26 @@ describe('Auditioner, Studio IDE, and Reference full Signals + lit-html DOM cycl
       assertEqual(studioRoot.querySelector('#iconCanvas'), iconCanvas0, '#iconCanvas node preserved');
       assert(Boolean(studioRoot.querySelector('#fxDisplay')), 'expected synced zd2_display input');
       assert(Boolean(studioRoot.querySelector('#fxBadge')), 'expected synced zd2_badge input');
-      assert(Boolean(studioRoot.querySelector('#buildBtn')), 'expected Build .ZD2 / .ZIC button in server mode');
+      assertEqual(studioRoot.querySelectorAll('#step-package .btn-cta').length, 1);
 
-      // Step 4 (Copy to Pedal): dedicated hardware deployment & readiness checklist
+      // Step 4 (Build): dedicated .ZD2 container builder with 5-milestone progress bar & collapsible log
+      studioRoot.querySelector('.step-pill[data-step="build"]').click();
+      assertEqual(stores.nav.activeStep.value, 'build');
+      assert(studioRoot.querySelector('#step-build').classList.contains('active'));
+      assert(Boolean(studioRoot.querySelector('#buildBtn')), 'expected Build .ZD2 / .ZIC button in server mode');
+      assertEqual(studioRoot.querySelectorAll('#step-build .build-milestone').length, 5);
+      assert(studioRoot.querySelector('#stageList').classList.contains('hidden'), 'build log must be collapsed by default');
+      assertEqual(studioRoot.querySelectorAll('#step-build .btn-cta').length, 1);
+
+      // Step 5 (Copy to Pedal): integrated 4-step readiness checklist containing its own actions
       studioRoot.querySelector('.step-pill[data-step="deploy"]').click();
       assertEqual(stores.nav.activeStep.value, 'deploy');
       assert(studioRoot.querySelector('#step-deploy').classList.contains('active'));
       assertEqual(studioRoot.querySelectorAll('#step-deploy .readiness-item').length, 4);
-      assert(Boolean(studioRoot.querySelector('#installBtn')), 'expected Install .ZD2 button in server mode');
+      assert(Boolean(studioRoot.querySelector('#step-deploy .readiness-list #installBtn')), 'expected Install .ZD2 button inside readiness list');
+      assert(Boolean(studioRoot.querySelector('#step-deploy .readiness-list #safeConnectBtn')), 'expected Safe Connect button inside readiness list');
+      assertEqual(studioRoot.querySelectorAll('#step-deploy .step-split-deploy .btn-cta').length, 1);
+      assert(Boolean(studioRoot.querySelector('#studioMobileGate')), 'expected desktop-only mobile gate element');
 
       // Switching to Serverless Mode trims C/Asm tabs and scopes server-only panels cleanly (0 duplicated logic)
       stores.pedal.setServerlessMode();
