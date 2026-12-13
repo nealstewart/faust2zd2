@@ -1,25 +1,25 @@
-# zoom-faust-fx
+# faust2zd2
 
 **Write custom guitar & synth effects for Zoom MultiStomp Plus pedals (like the MS-70CDR+) in [Faust](https://faust.grame.fr/) instead of hand-coding low-level C.**
 
-`zoom-faust-fx` compiles Faust `.dsp` effects into hardware-ready Zoom `.ZD2` / `.ZIC` modules, runs automated audio, aliasing, and DSP-load checks, and safely backs up and installs effects over USB-MIDI. It includes 52 hardware-verified effects (see [effects.md](effects.md)).
+`faust2zd2` compiles Faust `.dsp` effects into hardware-ready `.ZD2` / `.ZIC` modules, runs automated audio, aliasing, and DSP-load checks, and safely backs up and installs effects over USB-MIDI. It includes 52 hardware-verified effects (see [effects.md](effects.md)).
 
 > [!WARNING]
 > **Experimental software — use at your own risk.** Loading unofficial custom effects onto a physical Zoom MultiStomp Plus pedal carries risk; bugs could crash, freeze, or otherwise affect your pedal. Always back up your pedal first (see `vendor/stomphacks/SAFETY.md`) and test new effects in an unsaved patch slot.
 
 ### Built on `stomphacks`
 
-A huge thank you to **thammer** for building [stomphacks](https://github.com/thammer/stomphacks), which reverse-engineered the Zoom MultiStomp Plus format, documented the hardware safety rules, and created the `.ZD2` packaging and pedal-backup toolchain that makes custom effects possible. `zoom-faust-fx` builds directly on top of `stomphacks` as a Git submodule (`vendor/stomphacks`).
+A huge thank you to **thammer** for building [stomphacks](https://github.com/thammer/stomphacks), which reverse-engineered the Zoom MultiStomp Plus format, documented the hardware safety rules, and created the `.ZD2` packaging and pedal-backup toolchain that makes custom effects possible. `faust2zd2` builds directly on top of `stomphacks` as a Git submodule (`vendor/stomphacks`).
 
 ---
 
 ## 1. CLI & Coding Experience
 
-Use `zoom-faust-fx` as a Python package and CLI when you want to write `.dsp` files in your own editor, compile and benchmark them from the terminal, and manage effects in Git.
+Use `faust2zd2` as a Python package and CLI when you want to write `.dsp` files in your own editor, compile and benchmark them from the terminal, and manage effects in Git.
 
-### Writing a Zoom Faust Effect
+### Writing a Faust Effect
 
-A Zoom Faust effect is a single `.dsp` file (typically placed in `effects/<slug>/<slug>.dsp`) made up of three parts:
+A `faust2zd2` effect is a single `.dsp` file (typically placed in `effects/<slug>/<slug>.dsp`) made up of three parts:
 
 1. **`declare` metadata headers** — describe the `.ZD2` container, unique 32-bit effect ID, pedal display label, 2-character badge, and estimated DSP load.
 2. **Faust UI controls (`hslider`, `nentry`, `checkbox`)** — automatically map to pedal knobs and `manifest.json` entries. Bracket tags control the knob order (`[1]`, `[2]`, …), display units (`[unit:Hz]`), built-in curves (`[curve:stock_vol]`), and help text (`[tooltip:...]`). Pipe knobs through `si.smoo` for click-free smoothing.
@@ -62,11 +62,11 @@ See [docs/writing-effects.md](docs/writing-effects.md) for the complete authorin
 
 ### Installing the CLI & Toolchain
 
-#### 1. Install `zoom-faust-fx` (Python 3.12+)
+#### 1. Install `faust2zd2` (Python 3.12+)
 
 ```bash
-git clone --recurse-submodules https://github.com/nealstewart/zoom-faust-fx.git
-cd zoom-faust-fx
+git clone --recurse-submodules https://github.com/nealstewart/faust2zd2.git
+cd faust2zd2
 
 # Standard CLI & library install
 pip install -e .
@@ -78,7 +78,7 @@ pip install -e ".[server,dev]"
 You can also install directly from GitHub (or via `pipx`):
 
 ```bash
-pip install "git+https://github.com/nealstewart/zoom-faust-fx.git"
+pip install "git+https://github.com/nealstewart/faust2zd2.git"
 ```
 
 #### 2. Install Faust (`faust` CLI)
@@ -97,7 +97,7 @@ Required for compiling `.dsp` files to C:
 
 #### 3. Set Up `stomphacks`
 
-`zoom-faust-fx` currently depends on [`nealstewart/stomphacks`](https://github.com/nealstewart/stomphacks) (`minimal-fixes` branch, with its `zoom-zt2` submodule initialized). If you didn't clone with `--recurse-submodules`, clone it as a sibling folder and point `STOMPHACKS_DIR` at it (or pass `--stomphacks-dir`):
+`faust2zd2` currently depends on [`nealstewart/stomphacks`](https://github.com/nealstewart/stomphacks) (`minimal-fixes` branch, with its `zoom-zt2` submodule initialized). If you didn't clone with `--recurse-submodules`, clone it as a sibling folder and point `STOMPHACKS_DIR` at it (or pass `--stomphacks-dir`):
 
 ```bash
 git clone -b minimal-fixes --recurse-submodules https://github.com/nealstewart/stomphacks.git
@@ -178,9 +178,9 @@ The WebAssembly auditioner and CI compile the **committed** `effects/<slug>/gen/
 
 ---
 
-## 2. Running Zoom Faust FX Studio Locally
+## 2. Running `faust2zd2` Studio Locally
 
-If you prefer an interactive browser workbench alongside (or instead of) the CLI, run **Zoom Faust FX Studio** locally. Studio guides you through a **5-step desktop workflow**:
+If you prefer an interactive browser workbench alongside (or instead of) the CLI, run **`faust2zd2` Studio** locally. Studio guides you through a **5-step desktop workflow**:
 
 1. **Draft & Audition** — Edit Faust `.dsp` code and hear live WebAssembly audio with interactive pedal knobs (`Ctrl+S` hot-swaps WASM).
 2. **Test & Debug** — Run headroom, gain-staging, aliasing, and TI C674x VLIW DSP/memory checks.
@@ -197,7 +197,7 @@ Using [Podman](https://podman.io/) (or Docker) lets you run the full Studio with
 podman run --rm -p 8000:8000 \
   -v zoom-ti-cgt:/opt/ti/c6000 \
   -v zoom-studio-backup:/app/backup \
-  ghcr.io/nealstewart/zoom-faust-fx:latest
+  ghcr.io/nealstewart/faust2zd2:latest
 
 # Linux (adds direct ALSA USB-MIDI passthrough via /dev/snd):
 podman run --rm -p 8000:8000 \
@@ -205,7 +205,7 @@ podman run --rm -p 8000:8000 \
   -e STOMPHACKS_DIRECT_MIDI=1 \
   -v zoom-ti-cgt:/opt/ti/c6000 \
   -v zoom-studio-backup:/app/backup \
-  ghcr.io/nealstewart/zoom-faust-fx:latest
+  ghcr.io/nealstewart/faust2zd2:latest
 ```
 
 *(If you already cloned the repository and want to mount your local `./effects` and `./web` folders, you can also run `podman compose up`, or `podman compose --profile linux-midi up` on Linux.)*
@@ -224,18 +224,18 @@ zoom-faust-fx web studio --open
 ### Opening Studio
 
 Once running (via Podman or locally), open:
-- **Zoom Faust FX Studio (Desktop):** `http://localhost:8000/studio.html`
+- **`faust2zd2` Studio (Desktop):** `http://localhost:8000/studio.html`
 - **52-Effect Web Auditioner:** `http://localhost:8000/`
 
 > [!TIP]
 > **Just want to listen or sketch in the browser without installing anything?**
-> Try the hosted serverless previews on GitHub Pages: **[Live Web Auditioner (52 Effects) →](https://nealstewart.github.io/zoom-faust-fx/)** · **[Browser Faust Studio (Serverless) →](https://nealstewart.github.io/zoom-faust-fx/studio.html)** (for `.ZD2` hardware builds and USB-MIDI pedal flashing, run Studio locally or use the CLI above).
+> Try the hosted serverless previews on GitHub Pages: **[Live Web Auditioner (52 Effects) →](https://nealstewart.github.io/faust2zd2/)** · **[Browser Faust Studio (Serverless) →](https://nealstewart.github.io/faust2zd2/studio.html)** (for `.ZD2` hardware builds and USB-MIDI pedal flashing, run Studio locally or use the CLI above).
 
 ---
 
 ## Tested Effects
 
-Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `52` effects in `zoom-faust-fx` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic chord sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
+Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `52` effects in `faust2zd2` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic chord sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
 
 - **Verified working on hardware (`52/52`):** `badbus`, `badcodec`, `baddesk`, `badsamp`, `badchip`, `majormoot`, `taxidrv`, `superchp`, `burrowdly`, `busglue`, `bussat`, `cdskip`, `datdesk`, `deadram`, `deskdrv`, `disruptor`, `firecho`, `gnaw`, `graindly`, `harmtrm`, `jnglcmp`, `uknow`, `luxadly`, `luxhall`, `luxtape`, `luxtdly`, `dreamvb`, `octring`, `peaklim`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `rotsaw`, `90ssamp`, `ringvrb`, `rotgnaw`, `sunnyens`, `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `orchchr`, `tzflng`, `vocalfe`, `wavefold`, `wtdelay`, `playchr`, `playdly`, `playvrb`, `playchp`, `megachp`
 
