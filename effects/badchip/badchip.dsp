@@ -22,7 +22,7 @@ declare zd2_filename "XXBADCHP";
 declare zd2_id "07001450";
 declare version "1.00";
 declare zd2_display "BAD CHIP";
-declare zd2_badge "BX";
+declare zd2_badge "BP";
 declare description "Failing 32-bit era 4-bit XA ADPCM & 4-point Gaussian interpolator coupled with Contact Disruptor: defaults to authentic 22.05 kHz PS1 SPU tone and progressively breaks via corrupted XA headers, twisted Gaussian ROM weights/phase, and SPU clock droop. Thanks to Ken Kutaragi (PS1 SPU), Martin Korth (nocash), Neill Corlett, and Reed Ghazala.";
 declare credits "Ken Kutaragi (PS1 CXD2922Q SPU); Martin Korth (nocash) & Neill Corlett (PS1 SPU docs); Reed Ghazala (circuit-bending)";
 declare zd2_dspload "28";

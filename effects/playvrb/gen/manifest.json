@@ -4,7 +4,7 @@
   "id": "090011b0",
   "version": "1.00",
   "display": "PLAY VERB",
-  "badge": "XA",
+  "badge": "PV",
   "description": "22.05 kHz half-rate 16-bit hardware reverb with 5 space presets (Room, Studio, Hall, Space, Pipe) and momentary footswitch. Thanks to Ken Kutaragi (PS1 SPU reverb) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).",
   "dspload": 32,
   "kernel": "playvrb.c",
@@ -77,5 +77,5 @@
   ],
   "footswitch": {},
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU hardware reverb engine); Martin Korth (nocash) & Neill Corlett (PS1 SPU reverb documentation)",
-  "source_sha256": "af6fa450461e20236ca0de8bb394034d63bde491f84edb524ff5b192c13398c2"
+  "source_sha256": "90baa21ce635d862d5071df62018947a4c01160854ee84db4562cfa091993608"
 }

@@ -1,12 +1,12 @@
 {
-  "name": "SUPER CHIP",
+  "name": "Super Chip",
   "filename": "XXSPRCHP",
   "id": "07001260",
   "version": "1.00",
   "display": "SUPER CHIP",
-  "badge": "BR",
+  "badge": "SC",
   "description": "16-bit era 4-bit BRR ADPCM codec (F0-F3 predictors), 4-point Gaussian interpolator, 4-32 kHz voice clock, and 4 output models. Thanks to Ken Kutaragi (SNES S-DSP) and Near (byuu) & Shay Green (blargg) (BRR/Gaussian docs).",
-  "dspload": 34.77,
+  "dspload": 20,
   "kernel": "superchp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -69,5 +69,5 @@
     }
   ],
   "credits": "Ken Kutaragi (SNES Sony S-DSP chip); Near (byuu) & Shay Green (blargg) (SPC700/BRR & Gaussian ROM documentation)",
-  "source_sha256": "39d9554f1591a10ce8acafe0b80b9cdcebb12e0e61d54079476f557677713563"
+  "source_sha256": "6b1561830fef7c8db076813656903c8088c54e3ead9447bf6180d8070881c726"
 }

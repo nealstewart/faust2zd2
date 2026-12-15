@@ -4,7 +4,7 @@
   "id": "07001450",
   "version": "1.00",
   "display": "BAD CHIP",
-  "badge": "BX",
+  "badge": "BP",
   "description": "Failing 32-bit era 4-bit XA ADPCM & 4-point Gaussian interpolator coupled with Contact Disruptor: defaults to authentic 22.05 kHz PS1 SPU tone and progressively breaks via corrupted XA headers, twisted Gaussian ROM weights/phase, and SPU clock droop. Thanks to Ken Kutaragi (PS1 SPU), Martin Korth (nocash), Neill Corlett, and Reed Ghazala.",
   "dspload": 28,
   "kernel": "badchip.c",
@@ -71,5 +71,5 @@
     }
   ],
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU); Martin Korth (nocash) & Neill Corlett (PS1 SPU docs); Reed Ghazala (circuit-bending)",
-  "source_sha256": "35379feb04aa953ecd707ba513b4803159c20185e461af7b3087e12587320ff2"
+  "source_sha256": "2622f0cf97e87f4accf6a274434cc351ef67e8ac3aa9219ca10aa15d4ceedc25"
 }

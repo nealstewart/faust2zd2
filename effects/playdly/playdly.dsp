@@ -25,7 +25,7 @@ declare zd2_filename "XXPLYDLY";
 declare zd2_id "080011f0";
 declare version "1.00";
 declare zd2_display "PLAY DELAY";
-declare zd2_badge "XA";
+declare zd2_badge "PD";
 declare description "22.05 kHz half-rate / BBD hybrid stereo echo with 4 modes (Echo, Ping-Pong, Tape, Dark) and beat-synced subdivisions. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).";
 declare credits "Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)";
 declare zd2_dspload "30";

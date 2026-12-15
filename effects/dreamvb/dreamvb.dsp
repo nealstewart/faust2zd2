@@ -25,7 +25,7 @@ declare zd2_filename "XXDRMVRB";
 declare zd2_id "09001330";
 declare version "1.00";
 declare zd2_display "DREAM VERB";
-declare zd2_badge "MV";
+declare zd2_badge "DV";
 declare description "Alesis MidiVerb II 15 kHz 16-bit Keith Barr reverb & multi-FX (HALL, BLOOM #45/#49, GATE, CHOR). Thanks to Keith Barr (MidiVerb II DSP architecture & algorithms).";
 declare credits "Keith Barr (Alesis MidiVerb II DSP architecture & reverb algorithms)";
 declare zd2_dspload "41";

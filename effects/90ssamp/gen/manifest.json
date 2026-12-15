@@ -4,9 +4,9 @@
   "id": "07001430",
   "version": "1.00",
   "display": "90S SAMP",
-  "badge": "95",
+  "badge": "90",
   "description": "Lo-fi 12-bit hardware sampler inspired by the Akai S950, E-mu SP-1200, and MPC60: hot analog input preamp, 7.5-48 kHz variable clock, 12-bit DAC quantization, and resonant analog output low-pass filter.",
-  "dspload": 32.42,
+  "dspload": 22,
   "kernel": "90ssamp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -69,5 +69,5 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "a4e4777b99a139384532c9bdf4397f129889b3a643e2acb88f558ee9c59275be"
+  "source_sha256": "3e88323a77fa00f89f2c69de6f7395bb7508996823e7dd4ee7dad2971fb9dad5"
 }

@@ -4,7 +4,7 @@
   "id": "070013d0",
   "version": "1.00",
   "display": "MAJOR MOOT",
-  "badge": "BM",
+  "badge": "MM",
   "description": "True-stereo 4x-oversampled Electro-Harmonix Major Moot Pi fuzz (Ram's Head, Green Russian, Op-Amp) with dual cascaded feedback-diode stages, parallel LPF/HPF tone stack, and Mids contour. Thanks to Bob Myer, Mike Matthews, Kit Rae & ElectroSmash.",
   "dspload": 28,
   "kernel": "majormoot.c",
@@ -69,5 +69,5 @@
   ],
   "footswitch": {},
   "credits": "Bob Myer & Mike Matthews (Electro-Harmonix Major Moot Pi); Kit Rae & ElectroSmash (circuit analysis)",
-  "source_sha256": "092dcdeba894b371896b1421911428fd371b4007fd0dee0f707b42c3ce7274c4"
+  "source_sha256": "e1a910bbdb8e596905c2e723190b7cf914708194f4b3370ace83d9ca0fcc648c"
 }

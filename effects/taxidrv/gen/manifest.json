@@ -4,9 +4,9 @@
   "id": "070013e0",
   "version": "1.00",
   "display": "TAXIDRIVER",
-  "badge": "BD",
+  "badge": "TX",
   "description": "True-stereo 4x-oversampled Boss BD-2 Blues Driver discrete JFET-cascade overdrive with Stock/Phat bass voicing and authentic flat-at-noon / 725 Hz warm / treble-boost tone contour. Thanks to Roland/Boss & Robert Keeley.",
-  "dspload": 33.3,
+  "dspload": 26,
   "kernel": "taxidrv.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -62,5 +62,5 @@
   ],
   "footswitch": {},
   "credits": "Roland/Boss (BD-2 Blues Driver discrete JFET circuit); Robert Keeley (Phat Mod)",
-  "source_sha256": "5e15b5b6d368f8ee28f813a9f7b7241cec7d8baceb577cb8a08369d640435bf9"
+  "source_sha256": "195cfd3c6a96637510293fb55e4af1490896c2e1150b786bf411aeb1684152d6"
 }

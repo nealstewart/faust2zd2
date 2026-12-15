@@ -20,7 +20,7 @@ declare zd2_filename "XXRNGVRB";
 declare zd2_id "09001220";
 declare version "1.00";
 declare zd2_display "RING VERB";
-declare zd2_badge "SC";
+declare zd2_badge "RV";
 declare description "YMF292 SCSP 44.1 kHz programmable DSP reverb with PACK/UNPACK floating-point delay RAM compression, Hadamard FDN tank, and 5 presets. Thanks to R. Belmont, ElSemi & Kingshriek (SCSP DSP docs), Manfred Schroeder (all-pass diffusers), and Michael Gerzon (FDN reverb).";
 declare credits "R. Belmont, ElSemi & Kingshriek (Sega Saturn YMF292 SCSP DSP documentation); Manfred Schroeder (all-pass diffusers); Michael Gerzon (Hadamard FDN reverb)";
 declare zd2_dspload "30";

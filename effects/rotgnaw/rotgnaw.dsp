@@ -13,7 +13,7 @@ declare zd2_filename "XXRTGNAW";
 declare zd2_id "070013b0";
 declare version "1.00";
 declare zd2_display "ROT GNAW";
-declare zd2_badge "SR";
+declare zd2_badge "RN";
 declare description "Failing ProCo RAT LM308 distortion coupled with Contact Disruptor: sag-driven LM308 slew collapse, intermittent 1N914 diode lift, oxide-diode arc into the backwards RAT filter, and Ruetz sub-anchor. Thanks to Scott Burnham & Steve Kiraly.";
 declare credits "Scott Burnham & Steve Kiraly (ProCo RAT circuit)";
 declare zd2_dspload "50.18";

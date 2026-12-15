@@ -28,7 +28,7 @@ declare zd2_filename "XXMJRMOT";
 declare zd2_id "070013d0";
 declare version "1.00";
 declare zd2_display "MAJOR MOOT";
-declare zd2_badge "BM";
+declare zd2_badge "MM";
 declare description "True-stereo 4x-oversampled Electro-Harmonix Major Moot Pi fuzz (Ram's Head, Green Russian, Op-Amp) with dual cascaded feedback-diode stages, parallel LPF/HPF tone stack, and Mids contour. Thanks to Bob Myer, Mike Matthews, Kit Rae & ElectroSmash.";
 declare credits "Bob Myer & Mike Matthews (Electro-Harmonix Major Moot Pi); Kit Rae & ElectroSmash (circuit analysis)";
 declare zd2_dspload "28";

@@ -22,12 +22,12 @@
 //
 // Credits & Thanks: Nemesis & Alexey Khokholov (Nuke.YKT) (Sega Genesis MEGA CHIP ladder DAC & silicon reverse-engineering).
 
-declare name "MEGA CHIP";
+declare name "Mega Chip";
 declare zd2_filename "XXMGACHP";
 declare zd2_id "07001210";
 declare version "1.00";
 declare zd2_display "MEGA CHIP";
-declare zd2_badge "YM";
+declare zd2_badge "MC";
 declare description "16-bit FM-era MEGA CHIP 9-bit ladder DAC, Z80 PCM rate/jitter, and analog output stage emulator. Thanks to Nemesis & Alexey Khokholov (Nuke.YKT) (MEGA CHIP ladder DAC reverse-engineering).";
 declare credits "Nemesis & Alexey Khokholov (Nuke.YKT) (Sega Genesis MEGA CHIP ladder DAC & silicon reverse-engineering)";
 declare zd2_dspload "20";

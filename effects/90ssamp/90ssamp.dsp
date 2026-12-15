@@ -17,7 +17,7 @@ declare zd2_filename "XX90SSMP";
 declare zd2_id "07001430";
 declare version "1.00";
 declare zd2_display "90S SAMP";
-declare zd2_badge "95";
+declare zd2_badge "90";
 declare description "Lo-fi 12-bit hardware sampler inspired by the Akai S950, E-mu SP-1200, and MPC60: hot analog input preamp, 7.5-48 kHz variable clock, 12-bit DAC quantization, and resonant analog output low-pass filter.";
 declare zd2_dspload "22";
 declare zd2_intentional_aliasing "true";

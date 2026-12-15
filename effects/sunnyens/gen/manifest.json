@@ -3,8 +3,8 @@
   "filename": "XXSNYENS",
   "id": "06001340",
   "version": "1.10",
-  "display": "SOLINA",
-  "badge": "SO",
+  "display": "SUNNY ENS",
+  "badge": "SE",
   "description": "ARP/Eminent Solina-inspired 3-phase dual-LFO (0.6 Hz + 6 Hz) TDA1022 BBD string ensemble with Sallen-Key filters. Thanks to Freek Sangster (BBD invention) and Jurgen Haible (Solina Triple Chorus analysis & stereo expansion).",
   "dspload": 20,
   "kernel": "sunnyens.c",
@@ -84,5 +84,5 @@
   ],
   "footswitch": {},
   "credits": "Freek Sangster (Bucket-Brigade Device invention); Jurgen Haible (Solina Triple Chorus analysis & stereo expansion)",
-  "source_sha256": "3b31f4d645bdea3292f7fe4587fcd098c2e0c516eb9d0211ef0874cde2076806"
+  "source_sha256": "e189113f05dc2ec5cd406890df7a7d674ab5f1f279b8d275fa114dd614346e42"
 }

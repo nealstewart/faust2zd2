@@ -28,7 +28,7 @@ declare zd2_filename "XXAMNDLY";
 declare zd2_id "080014a0";
 declare version "1.00";
 declare zd2_display "AMNESIA DL";
-declare zd2_badge "MM";
+declare zd2_badge "AD";
 declare description "EHX Deluxe Memory Man (MN3005 BBD + Chorus/Vibrato + NE570 compander + 2.1 kHz pre/de-emphasis) & Binson Echorec 4-head magnetic drum swell up to 1200 ms (DMM CH, DMM VB, ECHO 4, SWELL). Thanks to Howard Davis (Memory Man), Bonfiglio Bini (Echorec), and Freek Sangster (BBD).";
 declare credits "Howard Davis (Electro-Harmonix Deluxe Memory Man circuit); Bonfiglio Bini (Binson Echorec magnetic drum echo); Freek Sangster (Bucket-Brigade Device invention)";
 declare zd2_dspload "25";

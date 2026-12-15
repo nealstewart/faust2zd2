@@ -16,12 +16,12 @@
 //
 // Credits & Thanks: Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation).
 
-declare name "PCM8 CHIP";
+declare name "PCM8 Chip";
 declare zd2_filename "XXP8CHIP";
 declare zd2_id "07001240";
 declare version "1.00";
 declare zd2_display "PCM8 CHIP";
-declare zd2_badge "RF";
+declare zd2_badge "8P";
 declare description "Ricoh RF5C164 8-bit sign-magnitude PCM lo-fi processor with 4-32.55 kHz clock, random S&H clock jitter, and 4 output stages. Thanks to Charles MacDonald & Genesis Plus GX / MAME contributors (RF5C164 PCM docs).";
 declare credits "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)";
 declare zd2_dspload "14";

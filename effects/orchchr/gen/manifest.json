@@ -4,7 +4,7 @@
   "id": "06001320",
   "version": "1.10",
   "display": "ORCH CHR",
-  "badge": "S9",
+  "badge": "OC",
   "description": "Yamaha SPX90 Preset #15 Symphonic-inspired 31.25 kHz 3-voice digital chorus with 12 kHz DAC filter and 70/30 matrix.",
   "dspload": 18,
   "kernel": "orchchr.c",
@@ -92,5 +92,5 @@
     }
   ],
   "footswitch": {},
-  "source_sha256": "c6ef1f20396c4e9d35be6d8f8ad6888249afb79d14f12c68c546e09fdad79131"
+  "source_sha256": "40253ec4e76078457c07b7bd25f27ae12b18da1ae8923a1007f93a6191692852"
 }

@@ -19,7 +19,7 @@ declare zd2_filename "XXPLYVRB";
 declare zd2_id "090011b0";
 declare version "1.00";
 declare zd2_display "PLAY VERB";
-declare zd2_badge "XA";
+declare zd2_badge "PV";
 declare description "22.05 kHz half-rate 16-bit hardware reverb with 5 space presets (Room, Studio, Hall, Space, Pipe) and momentary footswitch. Thanks to Ken Kutaragi (PS1 SPU reverb) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).";
 declare credits "Ken Kutaragi (PS1 CXD2922Q SPU hardware reverb engine); Martin Korth (nocash) & Neill Corlett (PS1 SPU reverb documentation)";
 declare zd2_dspload "32";

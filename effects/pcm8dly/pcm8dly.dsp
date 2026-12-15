@@ -20,7 +20,7 @@ declare zd2_filename "XXP8DLY";
 declare zd2_id "08001230";
 declare version "1.00";
 declare zd2_display "PCM8 DELAY";
-declare zd2_badge "RF";
+declare zd2_badge "8D";
 declare description "Ricoh RF5C164 8-bit sign-magnitude PCM stereo ping-pong delay (up to 740 ms) with 4-32.55 kHz clock and random S&H clock jitter. Thanks to Charles MacDonald & Genesis Plus GX / MAME contributors (RF5C164 PCM docs).";
 declare credits "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)";
 declare zd2_dspload "20";

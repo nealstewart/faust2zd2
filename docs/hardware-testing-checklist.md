@@ -61,7 +61,7 @@ Hardware verification log on a Zoom MS-70CDR+ (firmware `1.20`), following the s
 | 35 | `90ssamp` | 90s Samp | `XX90SSMP` | `07001430` | `90S SAMP` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
 | 36 | `ringvrb` | Ring Verb | `XXRNGVRB` | `09001220` | `RING VERB` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
 | 37 | `rotgnaw` | Rot Gnaw | `XXRTGNAW` | `070013b0` | `ROT GNAW` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
-| 38 | `sunnyens` | Sunny Ens | `XXSNYENS` | `06001340` | `SOLINA` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
+| 38 | `sunnyens` | Sunny Ens | `XXSNYENS` | `06001340` | `SUNNY ENS` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
 | 39 | `popwg` | Pop WG | `XXPOPWG` | `070011c0` | `POP WG` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
 | 40 | `stutrtch` | Stut Rtch | `XXSTUTRT` | `070011d0` | `STUT RTCH` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |
 | 41 | `svfflt` | SVF Filter | `XXSVFFLT` | `02001160` | `SVF FLT` | Batch 4 | Yes | [x] | [x] | [x] PASS | Kept |

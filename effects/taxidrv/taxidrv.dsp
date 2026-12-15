@@ -30,7 +30,7 @@ declare zd2_filename "XXTXIDRV";
 declare zd2_id "070013e0";
 declare version "1.00";
 declare zd2_display "TAXIDRIVER";
-declare zd2_badge "BD";
+declare zd2_badge "TX";
 declare description "True-stereo 4x-oversampled Boss BD-2 Blues Driver discrete JFET-cascade overdrive with Stock/Phat bass voicing and authentic flat-at-noon / 725 Hz warm / treble-boost tone contour. Thanks to Roland/Boss & Robert Keeley.";
 declare credits "Roland/Boss (BD-2 Blues Driver discrete JFET circuit); Robert Keeley (Phat Mod)";
 declare zd2_dspload "26";

@@ -26,7 +26,7 @@ declare zd2_filename "XXUKNCHR";
 declare zd2_id "06001310";
 declare version "1.10";
 declare zd2_display "U KNOW CHR";
-declare zd2_badge "JN";
+declare zd2_badge "UK";
 declare description "Roland Juno-60/106/Alpha analog MN3009 BBD stereo chorus with Sallen-Key filters, pre/de-emphasis, and I/II/I+II/Alpha modes. Thanks to Hideki Izuchi, Kazuhisa Takahashi & Akira Matsui (Juno-60/106 chorus) and Freek Sangster (BBD invention).";
 declare credits "Hideki Izuchi, Kazuhisa Takahashi & Akira Matsui (Roland Juno-60/106 BBD chorus); Freek Sangster (Bucket-Brigade Device invention)";
 declare zd2_dspload "17";

@@ -18,7 +18,7 @@ declare zd2_filename "XXORCCHR";
 declare zd2_id "06001320";
 declare version "1.10";
 declare zd2_display "ORCH CHR";
-declare zd2_badge "S9";
+declare zd2_badge "OC";
 declare description "Yamaha SPX90 Preset #15 Symphonic-inspired 31.25 kHz 3-voice digital chorus with 12 kHz DAC filter and 70/30 matrix.";
 declare zd2_dspload "18";
 declare zd2_footswitch "true";

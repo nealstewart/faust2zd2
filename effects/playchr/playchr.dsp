@@ -24,7 +24,7 @@ declare zd2_filename "XXPLYCHR";
 declare zd2_id "06001200";
 declare version "1.00";
 declare zd2_display "PLAY CHR";
-declare zd2_badge "XA";
+declare zd2_badge "PC";
 declare description "22.05 kHz 3-voice stereo modulation chorus with 16-bit saturation and warm low-pass rolloff. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).";
 declare credits "Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)";
 declare zd2_dspload "26";

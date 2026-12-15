@@ -26,7 +26,7 @@ declare zd2_filename "XXETHRVB";
 declare zd2_id "09001490";
 declare version "1.00";
 declare zd2_display "ETHER RVB";
-declare zd2_badge "CL";
+declare zd2_badge "ER";
 declare description "Full-SDRAM 8x8 Hadamard FDN ambient cloud & shimmer reverb inspired by Strymon BigSky (Cloud/Shimmer), Walrus Audio Slo (Dark/Dream Freeze), and OBNE Dark Star (CLOUD, SHIM, DARK, ANGEL). Thanks to Manfred Schroeder, Michael Gerzon, Jean-Marc Jot, Pete Celi, and Brady Smith & Seth McCarroll.";
 declare credits "Manfred Schroeder (all-pass diffusion); Michael Gerzon (unitary Hadamard FDN); Jean-Marc Jot (T60-matched FDN damping); Pete Celi (Strymon BigSky Cloud/Shimmer); Brady Smith & Seth McCarroll (OBNE Dark Star)";
 declare zd2_dspload "48";
