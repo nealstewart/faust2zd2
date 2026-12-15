@@ -60,15 +60,15 @@ sel4(m, v0, v1, v2, v3) = ba.if(m<0.5, v0, ba.if(m<1.5, v1, ba.if(m<2.5, v2, v3)
 
 // ---- 1. Block-Rate Mode, Delay Range, BBD Emphasis & Feedback Coefficients ----
 mode_i = int(aa.clip(0.0, 3.0, floor(mode_sel+0.5)));
-is_matrx = ba.if(mode_i==1, 1.0, 0.0);
+is_matrx = ba.if(mode_i==1, 1.0, 0.0):si.smoo;
 is_bf2 = ba.if(mode_i==2, 1.0, 0.0);
-is_4ad = ba.if(mode_i==3, 1.0, 0.0);
+is_4ad = ba.if(mode_i==3, 1.0, 0.0):si.smoo;
 
-// Mode delay floors & ceilings (ms):
+// Mode delay floors & ceilings (ms), smoothed for click-free mode switching:
 //   MISTR : 0.25 .. 4.50 ms  | MATRX : 0.25 .. 6.00 ms (static)
 //   BF-2  : 1.00 .. 13.00 ms | 4AD ST: 0.25 .. 5.20 ms (stereo opposite)
-d_min_ms = sel4(mode_sel, 0.25, 0.25, 1.00, 0.25);
-d_max_ms = sel4(mode_sel, 4.50, 6.00, 13.00, 5.20);
+d_min_ms = sel4(mode_sel, 0.25, 0.25, 1.00, 0.25):si.smoo;
+d_max_ms = sel4(mode_sel, 4.50, 6.00, 13.00, 5.20):si.smoo;
 
 // Authentic +6 dB @ 3 kHz (Mistress) / 2 kHz (BF-2) pre/de-emphasis & BBD LPF
 emph_hz = ba.if(is_bf2>0.5, 2000.0, 3000.0);
@@ -78,27 +78,30 @@ bbd_lp_a = ema_hz(min(15000.0, lpf_hz));
 dc_a = ema_hz(20.0);
 fb_hp_a = ema_hz(140.0);
 
-// Feedback polarity: positive (+0.82) in MISTR/MATRX/BF-2; hollow negative (-0.80) in 4AD ST
-fb_sign = ba.if(is_4ad>0.5, -1.0, 1.0);
+// Feedback polarity: positive (+0.80) in MISTR/MATRX/BF-2; hollow negative (-0.80) in 4AD ST (smoothed)
+fb_sign = 1.0-2.0*is_4ad;
 fb_g = color_k*0.80*fb_sign;
 
-// Dry/wet comb blend with resonance-compensated unity gain (prevents +9 dB Color buildup)
+// Dry/wet comb blend with resonance-compensated unity gain (fades to exact 1.0 at Mix=0 so dry never drops)
 mix_c = aa.clip(0.0, 1.0, mix_k);
 dry_g = 1.0-mix_c;
 wet_g = mix_c;
-out_trim = (1.0+0.26*sin(mix_c*PI))/(1.0+0.58*abs(fb_g));
+out_trim = (1.0+1.04*mix_c*(1.0-mix_c))/(1.0+0.58*abs(fb_g)*min(1.0, 2.0*mix_c));
 
 // ---- 2. Triangle LFO & Exponential Delay Mapping ----
-// Electric Mistress uses a triangle LFO; in 4AD ST, R sweeps opposite to L; in MATRX, LFO = 0.5
+// Electric Mistress uses a triangle LFO; in 4AD ST, R sweeps opposite to L; in MATRX, LFO = 0.0
+// Quadrature pd_osc(rate_hz) avoids anti-phase cancellation with lfo_tri (-cos phase)
 tri_pos = pd_lf_trianglepos(rate_hz);
-lfo_biL = ba.if(is_matrx>0.5, 0.0, 2.0*tri_pos-1.0);
-lfo_biR = ba.if(is_matrx>0.5, 0.0, ba.if(is_4ad>0.5, 0.0-lfo_biL, 0.72*lfo_biL+0.28*pd_osccos(rate_hz)));
+lfo_tri = 2.0*tri_pos-1.0;
+lfo_stR = 0.90*lfo_tri+0.43589*pd_osc(rate_hz);
+lfo_biL = lfo_tri*(1.0-is_matrx);
+lfo_biR = (lfo_stR+is_4ad*((0.0-lfo_tri)-lfo_stR))*(1.0-is_matrx);
 
 // Exponential pitch-linear comb sweep between d_min_ms and d_max_ms
 calc_delay_samps(lfo_v) = pd_ms2samp(d_ms)
     with {
-        // Manual sets base position [0..1]; Range sweeps around it (disabled in MATRX)
-        u_raw = manual_k+ba.if(is_matrx>0.5, 0.0, 0.5*range_k*lfo_v);
+        // Manual sets base position [0..1]; Range sweeps around it (smoothly disabled in MATRX)
+        u_raw = manual_k+(1.0-is_matrx)*0.5*range_k*lfo_v;
         u = aa.clip(0.0, 1.0, u_raw);
         // Quadratic-exponential curve keeps sub-ms comb sweep silky and musical
         d_ms = d_min_ms+(d_max_ms-d_min_ms)*(u*(0.28+0.72*u));

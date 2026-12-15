@@ -118,11 +118,12 @@ bk_dB = 32.0*sr_sc+2.0*bk_pB*back_w;
 // ---- 3. Boss SG-1 Slow Gear Envelope Attack Stripper (`SWELL`) ----
 // Time 80..800 ms maps to 40..1500 ms SG-1 swell attack time
 sg1_att_ms = 40.0+((time_ms-80.0)/720.0)*1460.0;
-sg1_att_a = ema_ms(sg1_att_ms);
-sg1_rel_a = ema_ms(140.0);
-sg1_fast_a = ema_ms(3.0);
-sg1_slow_a = ema_ms(95.0);
-// PreD knob sets SG-1 trigger threshold sensitivity in SWELL mode (0..50 -> 0.008..0.08)
+sg1_att_inc = 1.0/(0.001*max(20.0, sg1_att_ms)*SR);
+sg1_rel_dec = 1.0/(0.035*SR);
+sg1_rtr_dec = 1.0/(0.012*SR);
+sg1_fast_a = ema_ms(4.0);
+sg1_slow_a = ema_ms(28.0);
+// PreD knob sets SG-1 trigger threshold sensitivity in SWELL mode (0..50 -> 0.006..0.080)
 sg1_thresh = 0.006+(pred_ms*0.02)*0.074;
 
 sg1_vca(xL, xR) = gain
@@ -130,14 +131,14 @@ sg1_vca(xL, xR) = gain
         pk = max(abs(xL), abs(xR));
         fast = pd_ema(sg1_fast_a, pk);
         slow = pd_ema(sg1_slow_a, pk);
-        // Trigger high when signal exceeds threshold; reset briefly on sharp new pick attack
+        // Gate stays active above threshold; re-trigger on sharp new pick attack even while ringing
         gate = ba.if(fast>sg1_thresh, 1.0, 0.0);
-        // Asymmetric ramp: slow SG-1 swell-in on rising gate, crisp release on silence
-        step(g, prev) = prev+ba.if(g>prev, sg1_att_a, sg1_rel_a)*(g-prev);
-        // Attenuate immediate pick transient crest so attack is cleanly stripped
-        crest = max(0.0, fast-slow*1.35);
-        dip = 1.0-min(0.85, crest*10.0);
-        gain = (step(gate)~_)*dip;
+        retrig = ba.if((fast>sg1_thresh)&(fast>slow*1.45), 1.0, 0.0);
+        // Linear ramp with fast 12 ms re-trigger reset and 35 ms phrase-gap release
+        step(g, rt, prev) = aa.clip(0.0, 1.0, prev+ba.if(rt>0.5, 0.0-sg1_rtr_dec, ba.if(g>0.5, sg1_att_inc, 0.0-sg1_rel_dec)));
+        ramp = (step(gate, retrig)~_);
+        // Concave-up cubed audio-taper curve for smooth violin-like swell from silence
+        gain = ramp*ramp*ramp;
     };
 
 // ---- 4. SPX90 Input Conditioning & 8-Tap Rising Reverse-Gate Bank ----
@@ -179,7 +180,7 @@ tank_l(lin, rin) = (tank_l_step(lin, rin)~(_, _)):!, !, _;
 tank_r(rin, lin) = (tank_r_step(rin, lin)~(_, _)):!, !, _;
 
 // ---- 6. Complete Stereo Rev Gaze Engine ----
-process(xL, xR) = (xL*dry_g+pd_soft_clip_adaa(wetL)*wet_g)*level_k, (xR*dry_g+pd_soft_clip_adaa(wetR)*wet_g)*level_k
+process(xL, xR) = (dryL*dry_g+pd_soft_clip_adaa(wetL)*wet_g)*level_k, (dryR*dry_g+pd_soft_clip_adaa(wetR)*wet_g)*level_k
     with {
         inL = spx_in(xL);
         inR = spx_in(xR);
@@ -201,8 +202,11 @@ process(xL, xR) = (xL*dry_g+pd_soft_clip_adaa(wetL)*wet_g)*level_k, (xR*dry_g+pd
         bkL = back_cloud(difL);
         bkR = back_cloud(difR);
 
-        // Mode C: Boss SG-1 Slow Gear attack-stripped swell
+        // Mode C: Boss SG-1 Slow Gear attack-stripped swell (also applied to dry path so pick never leaks)
         sw_g = sg1_vca(xL, xR);
+        dry_sw = 1.0-is_swell*(1.0-sw_g);
+        dryL = xL*dry_sw;
+        dryR = xR*dry_sw;
         swL = difL*sw_g;
         swR = difR*sw_g;
 

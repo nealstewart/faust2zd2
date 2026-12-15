@@ -35,9 +35,9 @@ import("stdfaust.lib");
 import("pedal.lib");
 
 // ---- 7 Knobs + Trailing Footswitch Toggle (2 Pages of 4 on Zoom MS-70CDR+) ----
-decay_k = hslider("Decay[1][tooltip:Plate reverb decay time (0..100; 72 = classic Slowdive Souvlaki wash).]", 72, 0, 100, 1)*0.01;
-mod_k = hslider("Mod[2][tooltip:3-voice 120-deg Symphonic chorus depth & rate on the wet plate (0..100).]", 55, 0, 100, 1)*0.01;
-symph_k = hslider("Symph[3][tooltip:Parallel +1 octave shimmer halo blended into the wet wash (0..100).]", 45, 0, 100, 1)*0.01;
+decay_k = hslider("Decay[1][tooltip:Plate reverb decay time (0..100; 72 = classic Slowdive Souvlaki wash).]", 72, 0, 100, 1)*0.01:si.smoo;
+mod_k = hslider("Mod[2][tooltip:3-voice 120-deg Symphonic chorus depth & rate on the wet plate (0..100).]", 55, 0, 100, 1)*0.01:si.smoo;
+symph_k = hslider("Symph[3][tooltip:Parallel +1 octave shimmer halo blended into the wet wash (0..100).]", 45, 0, 100, 1)*0.01:si.smoo;
 pred_ms = hslider("PreD[4][unit:ms][tooltip:Plate pre-delay time (0..80 ms; 19 ms = authentic Yamaha FX500 Patch #40 default).]", 19, 0, 80, 1):si.smoo;
 tone_k = hslider("Tone[5][tooltip:High-frequency plate damping & brightness (0 = dark velvet, 65 = FX500 5 kHz sweet spot, 100 = crystalline).]", 65, 0, 100, 1)*0.01;
 mix_k = hslider("Mix[6][tooltip:Dry/Wet blend (0 = dry, 55 = lush dreampop wash, 100 = 100% wet).]", 55, 0, 100, 1)*0.01:si.smoo;
@@ -97,7 +97,7 @@ tlfoL = pd_osc(0.67)*t_mod;
 tlfoR = pd_osccos(0.79)*t_mod;
 
 // ---- 3. Clean Dual-Window +1 Octave Shimmer Halo (2.0x Speed, Zero-CALLP) ----
-// Pre-shifter 2-pole ~9.2 kHz LPF prevents upward 2x pitch shift from aliasing above Nyquist.
+// Pre-shifter 4-pole 6.0 kHz Butterworth LPF prevents upward 2x pitch shift from aliasing above Nyquist.
 // Grain window W = 1600 samples (~36.3 ms @ 44.1 kHz); dp = (1 - 2.0)/W = -1/W
 shim_w = 1600.0*sr_sc;
 shim_dp = 0.0-(1.0/shim_w);
@@ -165,11 +165,11 @@ process(xL, xR) = (xL, xR, plate_tank(difL, difR)):wet_stage
         preL = pd_fdelay1_n(4096, pre_samp, fx500_pre(xL));
         preR = pd_fdelay1_n(4096, pre_samp, fx500_pre(xR));
 
-        // Stereo-preserving 4-stage Dattorro diffuser (M/S rotation between stages)
+        // Stereo-preserving 4-stage Dattorro diffuser (symmetric stereo cross-feed)
         hL = preL:apf_in(210.0, 0.75):apf_in(562.0, 0.625);
         hR = preR:apf_in(159.0, 0.75):apf_in(410.0, 0.625);
-        difL = (hL+hR)*0.50;
-        difR = (hL-hR)*0.50+hR*0.50;
+        difL = 0.85*hL+0.15*hR;
+        difR = 0.85*hR+0.15*hL;
 
         wet_stage(dL, dR, pL, pR) = (dL*dry_g+pd_soft_clip_adaa(wL*0.65)*1.5384615*wet_g)*level_k, (dR*dry_g+pd_soft_clip_adaa(wR*0.65)*1.5384615*wet_g)*level_k
             with {
@@ -180,10 +180,17 @@ process(xL, xR) = (xL, xR, plate_tank(difL, difR)):wet_stage
                 symL = (v1+0.70*v3)*0.68;
                 symR = (v2+0.70*v3)*0.68;
 
-                // Path 3: Parallel +1 octave shimmer halo (stereo-spread via subtle sign/delay)
+                // Path 3: Parallel +1 octave shimmer halo (matched L/R gain + 1-state allpass stereo decorrelation)
                 octM = octave_halo(0.5*(pL+pR));
-                octL = octM*symph_k*0.72;
-                octR = (0.85*octM+0.25*v2)*symph_k*0.65;
+                octR_ap = (ap_step(octM)~_):!, _
+                    with {
+                        ap_step(u, wp) = w, 0.55*w+wp
+                            with {
+                                w = u-0.55*wp;
+                            };
+                    };
+                octL = octM*symph_k*0.68;
+                octR = octR_ap*symph_k*0.68;
 
                 // Sum of the 3 parallel Catalinbread/FX500 wet paths (level-stable across Mod 0..100)
                 wL = (pL*(1.0-0.14*chor_mix)+symL*chor_mix*1.18+octL)*0.96;

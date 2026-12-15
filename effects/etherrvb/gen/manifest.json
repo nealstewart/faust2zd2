@@ -6,12 +6,12 @@
   "display": "ETHER RVB",
   "badge": "CL",
   "description": "Full-SDRAM 8x8 Hadamard FDN ambient cloud & shimmer reverb inspired by Strymon BigSky (Cloud/Shimmer), Walrus Audio Slo (Dark/Dream Freeze), and OBNE Dark Star (CLOUD, SHIM, DARK, ANGEL). Thanks to Manfred Schroeder, Michael Gerzon, Jean-Marc Jot, Pete Celi, and Brady Smith & Seth McCarroll.",
-  "dspload": 53.61,
+  "dspload": 48,
   "kernel": "etherrvb.c",
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 160,
+  "state_bytes": 184,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -91,5 +91,5 @@
   ],
   "footswitch": {},
   "credits": "Manfred Schroeder (all-pass diffusion); Michael Gerzon (unitary Hadamard FDN); Jean-Marc Jot (T60-matched FDN damping); Pete Celi (Strymon BigSky Cloud/Shimmer); Brady Smith & Seth McCarroll (OBNE Dark Star)",
-  "source_sha256": "869516b56c1d5300cc5fcd7c36bf4bc337b0c3ce90c323c76671b159edda2545"
+  "source_sha256": "7a9821acede4f77869e05a15b5bb74c53986be003ac87bd090956412983f179a"
 }

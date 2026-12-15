@@ -6,9 +6,9 @@
 // Hardware-Referenced Specifications:
 //   - Strymon BigSky (Cloud & Shimmer):
 //       * Heavy 4-stage stereo pre-diffuser smearing pick transients into synth-like pads
-//       * Full-SDRAM 8x8 unitary Fast Walsh-Hadamard FDN tank (coprime lengths
-//         2473, 3019, 3671, 4409, 5233, 6133, 7109, 8161 samples @ 44.1 kHz in 8192-float rings)
-//         with quadrature LFO modulation and T60-matched 1-pole damping
+//       * Full-SDRAM 8x8 unitary Fast Walsh-Hadamard FDN tank (coprime prime lengths
+//         4211, 5189, 6323, 7639, 9103, 10723, 12527, 14897 samples @ 44.1 kHz in 16384-float rings,
+//         ~95..338 ms, ~624 KB / 705.6 KB slot SDRAM) with quadrature LFO modulation and T60-matched damping
 //       * +12 st (+1 octave, 2.0x) shimmer regenerated smoothly inside the feedback loop
 //   - Walrus Audio Slo (Dark & Dream):
 //       * DARK : -12 st (-1 octave, 0.5x) sub-octave shadow injected into tank return with 1.8 kHz LPF
@@ -38,9 +38,9 @@ import("pedal.lib");
 
 // ---- 9 Knobs (3 Pages on Zoom MS-70CDR+) ----
 mode_sel = hslider("Mode[1][values:CLOUD|SHIM|DARK|ANGEL][tooltip:Cloud engine (CLOUD = BigSky Cloud 8x8 FDN, SHIM = +12st shimmer, DARK = Slo -12st sub-octave, ANGEL = +5th/+1oct Dark Star choir).]", 0, 0, 3, 1);
-decay_k = hslider("Decay[2][tooltip:8x8 FDN reverb tail length (0..100; 75 = lush ambient cloud, 100 = near-infinite wash).]", 75, 0, 100, 1)*0.01;
-shim_k = hslider("Shim[3][tooltip:Pitch-shifter regeneration amount in SHIM/DARK/ANGEL; extra input diffusion bloom in CLOUD (0..100).]", 45, 0, 100, 1)*0.01;
-mod_k = hslider("Mod[4][tooltip:Dreamy Slo-style quadrature tank modulation depth (0..100).]", 40, 0, 100, 1)*0.01;
+decay_k = hslider("Decay[2][tooltip:8x8 FDN reverb tail length (0..100; 75 = lush ambient cloud, 100 = near-infinite wash).]", 75, 0, 100, 1)*0.01:si.smoo;
+shim_k = hslider("Shim[3][tooltip:Pitch-shifter regeneration amount in SHIM/DARK/ANGEL; extra input diffusion bloom in CLOUD (0..100).]", 45, 0, 100, 1)*0.01:si.smoo;
+mod_k = hslider("Mod[4][tooltip:Dreamy Slo-style quadrature tank modulation depth (0..100).]", 40, 0, 100, 1)*0.01:si.smoo;
 tone_k = hslider("Tone[5][tooltip:FDN tank damping / brightness (0 = dark velvet, 60 = balanced cloud, 100 = crystalline).]", 60, 0, 100, 1)*0.01;
 pred_ms = hslider("PreD[6][unit:ms][tooltip:Stereo pre-delay before diffusion (0..120 ms; separates dry attack from pad).]", 25, 0, 120, 1):si.smoo;
 freeze_sw = hslider("Freeze[7][values:OFF|HOLD][tooltip:Walrus Slo Dream infinite latching pad (OFF = normal decay, HOLD = freezes tank and mutes new input).]", 0, 0, 1, 1):si.smoo;
@@ -58,28 +58,29 @@ ema_hz(hz) = u*(1.0-u*(0.47537-u*(0.12210-0.01324*u)))
 
 // ---- 1. Block-Rate Mode, Freeze, T60 Decay & Damping Coefficients ----
 mode_i = int(aa.clip(0.0, 3.0, floor(mode_sel+0.5)));
-is_cloud = ba.if(mode_i==0, 1.0, 0.0);
-is_shim = ba.if(mode_i==1, 1.0, 0.0);
-is_dark = ba.if(mode_i==2, 1.0, 0.0);
-is_angel = ba.if(mode_i==3, 1.0, 0.0);
+is_dark_raw = ba.if(mode_i==2, 1.0, 0.0);
+is_shim = ba.if(mode_i==1, 1.0, 0.0):si.smoo;
+is_dark = is_dark_raw:si.smoo;
+is_angel = ba.if(mode_i==3, 1.0, 0.0):si.smoo;
+is_cloud = max(0.0, 1.0-is_shim-is_dark-is_angel);
 
 // Snap smoothed Freeze to exact 1.0 once settled so HOLD is lossless
 frz = max(aa.clip(0.0, 1.0, freeze_sw), float(freeze_sw>0.995));
 in_gate = 1.0-frz;
 
-// Per-line T60-matched decay gains across 8 coprime lengths (sized for 48 kHz headroom in 8192 rings)
+// Per-line T60-matched decay gains across 8 coprime prime lengths (sized for 48 kHz headroom in 16384 rings)
 d_inv = 1.0-decay_k;
-fb_norm = min(0.990, 0.50+0.490*(1.0-d_inv*d_inv));
+fb_norm = min(0.985, 0.46+0.525*(1.0-d_inv*d_inv));
 fb_u = (1.0-fb_norm)*(1.0-frz);
-L_avg = 4613.0;
-g0 = 1.0-(2267.0/L_avg)*fb_u;
-g1 = 1.0-(2777.0/L_avg)*fb_u;
-g2 = 1.0-(3371.0/L_avg)*fb_u;
-g3 = 1.0-(4051.0/L_avg)*fb_u;
-g4 = 1.0-(4801.0/L_avg)*fb_u;
-g5 = 1.0-(5639.0/L_avg)*fb_u;
-g6 = 1.0-(6547.0/L_avg)*fb_u;
-g7 = 1.0-(7451.0/L_avg)*fb_u;
+L_avg = 8826.5;
+g0 = 1.0-(4211.0/L_avg)*fb_u;
+g1 = 1.0-(5189.0/L_avg)*fb_u;
+g2 = 1.0-(6323.0/L_avg)*fb_u;
+g3 = 1.0-(7639.0/L_avg)*fb_u;
+g4 = 1.0-(9103.0/L_avg)*fb_u;
+g5 = 1.0-(10723.0/L_avg)*fb_u;
+g6 = 1.0-(12527.0/L_avg)*fb_u;
+g7 = 1.0-(14897.0/L_avg)*fb_u;
 h_scale = 0.35355339;
 // 1 / sqrt(8) for unitary H_8
 
@@ -90,7 +91,6 @@ apf_g = 0.0-(0.56+0.16*is_cloud*shim_k);
 damp_hz = 1600.0+tone_k*tone_k*7400.0;
 damp_a = ema_hz(damp_hz);
 hp_a = max(ema_hz(6.0), ema_hz(55.0+decay_k*45.0)*(1.0-frz));
-pre_sh_a = ema_hz(9200.0);
 shim_lp = ema_hz(5200.0);
 dark_lp = ema_hz(1800.0);
 
@@ -110,7 +110,7 @@ lfo3 = pd_osccos(0.53)*mod_ex;
 
 // ---- 3. Dual-Tap Granular Pitch Shifters (Zero-CALLP, Shared 4096 Ring) ----
 gr_w = 1600.0*sr_sc;
-dp_A = ba.if(is_dark>0.5, 0.5/gr_w, 0.0-(1.0/gr_w));
+dp_A = ba.if(is_dark_raw>0.5, 0.5/gr_w, 0.0-(1.0/gr_w));
 dp_B = 0.0-(0.498307/gr_w);
 
 ph_step(dp, p) = ba.if(ps>=1.0, ps-1.0, ba.if(ps<0.0, ps+1.0, ps))
@@ -136,14 +136,14 @@ sh_inj = shim_k*0.36*(1.0-frz)*(is_shim+is_dark*1.15+is_angel*0.85);
 fdn_step(inL, inR, w0, w1, w2, w3, w4, w5, w6, w7) = nw0, nw1, nw2, nw3, nw4, nw5, nw6, nw7, outL, outR
     with {
         // Subtract 1 sample to compensate for Faust's implicit z^-1 feedback delay (`~`)
-        t0 = pd_fdelay1_n(8192, 2267.0*sr_sc-1.0+lfo0, w0);
-        t1 = pd_fdelay1_n(8192, 2777.0*sr_sc-1.0-lfo0, w1);
-        t2 = pd_fdelay1_n(8192, 3371.0*sr_sc-1.0+lfo1, w2);
-        t3 = pd_fdelay1_n(8192, 4051.0*sr_sc-1.0-lfo1, w3);
-        t4 = pd_fdelay1_n(8192, 4801.0*sr_sc-1.0+lfo2, w4);
-        t5 = pd_fdelay1_n(8192, 5639.0*sr_sc-1.0-lfo2, w5);
-        t6 = pd_fdelay1_n(8192, 6547.0*sr_sc-1.0+lfo3, w6);
-        t7 = pd_fdelay1_n(8192, 7451.0*sr_sc-1.0-lfo3, w7);
+        t0 = pd_fdelay1_n(16384, 4211.0*sr_sc-1.0+lfo0, w0);
+        t1 = pd_fdelay1_n(16384, 5189.0*sr_sc-1.0-lfo0, w1);
+        t2 = pd_fdelay1_n(16384, 6323.0*sr_sc-1.0+lfo1, w2);
+        t3 = pd_fdelay1_n(16384, 7639.0*sr_sc-1.0-lfo1, w3);
+        t4 = pd_fdelay1_n(16384, 9103.0*sr_sc-1.0+lfo2, w4);
+        t5 = pd_fdelay1_n(16384, 10723.0*sr_sc-1.0-lfo2, w5);
+        t6 = pd_fdelay1_n(16384, 12527.0*sr_sc-1.0+lfo3, w6);
+        t7 = pd_fdelay1_n(16384, 14897.0*sr_sc-1.0-lfo3, w7);
 
         // Regenerative pitch-shifter fed from tank sum (2-pole 6.4 kHz Butterworth anti-aliasing LPF)
         sh_src = pd_svf_lp(6400.0, 0.7071, 0.125*(t0+t1+t2+t3+t4+t5+t6+t7));
@@ -155,7 +155,9 @@ fdn_step(inL, inR, w0, w1, w2, w3, w4, w5, w6, w7) = nw0, nw1, nw2, nw3, nw4, nw
         sB1 = pd_fdelay3_n(4096, dB1, sh_src);
         vB = sB1+wB0*(sB0-sB1);
 
-        sh_raw = ba.if(is_dark>0.5, pd_ema(dark_lp, vA), pd_ema(shim_lp, vA*(is_shim+is_angel*0.58)+vB*(is_angel*0.58)));
+        sh_up = pd_ema(shim_lp, vA*(is_shim+is_angel*0.58)+vB*(is_angel*0.58));
+        sh_dn = pd_ema(dark_lp, vA);
+        sh_raw = sh_up+is_dark*(sh_dn-sh_up);
         sh_fb = sh_raw*sh_inj;
 
         // Per-line T60-matched decay + 8x8 Fast Walsh-Hadamard Transform (3 butterfly stages)
@@ -214,9 +216,16 @@ fdn_step(inL, inR, w0, w1, w2, w3, w4, w5, w6, w7) = nw0, nw1, nw2, nw3, nw4, nw
         nw6 = tfilt(h6+injL+sh_fb);
         nw7 = tfilt(h7+injR-sh_fb);
 
-        // Wide decorrelated stereo output + direct pitch shimmer bloom
+        // Wide decorrelated stereo output + mono-compatible 1-state allpass-decorrelated direct shimmer bloom
+        sh_R = (ap_step(sh_fb)~_):!, _
+            with {
+                ap_step(u, wp) = w, 0.55*w+wp
+                    with {
+                        w = u-0.55*wp;
+                    };
+            };
         outL = 0.42*(t0-t2+t4-t6)+0.22*(t1-t5)+sh_fb*0.50;
-        outR = 0.42*(t1-t3+t5-t7)+0.22*(t2-t6)-sh_fb*0.50;
+        outR = 0.42*(t1-t3+t5-t7)+0.22*(t2-t6)+sh_R*0.50;
     };
 
 fdn_tank(inL, inR) = (fdn_step(inL, inR)~(_, _, _, _, _, _, _, _)):!, !, !, !, !, !, !, !, _, _;
