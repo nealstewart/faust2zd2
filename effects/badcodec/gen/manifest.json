@@ -6,12 +6,12 @@
   "display": "BAD CDEC",
   "badge": "BC",
   "description": "Failing lossy spectral codec coupled with Contact Disruptor: 5-band complementary Joint-Stereo filterbank, frame-clocked scale-factor quantization, bistable packet-loss band freezing/drops, and <140 Hz sub anchor.",
-  "dspload": 50.74,
+  "dspload": 26,
   "kernel": "badcodec.c",
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 120,
+  "state_bytes": 168,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -64,5 +64,5 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "454ec5a8669b43dba0c2eb7f1b5bf4fa1087926b0446e55971b87d265073bc3a"
+  "source_sha256": "773efe877cdc497e2a0ab4cb80de9f43d11b660314b1dbe50abbf759c4504b98"
 }

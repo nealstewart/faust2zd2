@@ -64,7 +64,7 @@ jit_depth = 0.032*dat_raw;
 pre_comp = 1.0/(1.0+0.55*trim_raw+0.75*trim_raw*trim_raw);
 dat_comp = 1.0/(0.39+1.45*dat_raw-0.22*dat_raw*dat_raw);
 wet_gain = (0.35*pre_comp*dat_comp*level_raw*mix_raw):si.smoo;
-dry_gain = 1.0-mix_raw;
+dry_gain = (1.0-mix_raw):si.smoo;
 
 // SR-relative time constants (ms) & filter cutoffs (Hz)
 SR = ma.SR;

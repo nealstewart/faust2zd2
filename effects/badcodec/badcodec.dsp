@@ -28,15 +28,15 @@ import("pedal.lib");
 
 // --- 8-Knob Broken Series Layout (2 Pages x 4 Knobs) ---
 // Page 1: Lossy Perceptual Codec
-rate_knob = hslider("[0]BitRt[style:knob][tooltip:Codec compression / bit-starvation (0 = 128 kbps shimmer, 100 = 16 kbps underwater chirp).]", 0.55, 0.0, 1.0, 0.001);
+rate_knob = hslider("[0]BitRt[style:knob][tooltip:Codec compression / bit-starvation (0 = 128 kbps shimmer, 100 = 16 kbps underwater chirp).]", 0.55, 0.0, 1.0, 0.001):si.smoo;
 frame_knob = hslider("[1]Frame[style:knob][tooltip:Codec frame size (0 = 6 ms fast Bluetooth jitter, 100 = 45 ms choppy MDCT frame-freeze).]", 0.42, 0.0, 1.0, 0.001);
-focus_knob = hslider("[2]Focus[style:knob][tooltip:Codec HF bandwidth ceiling & upper-band bit allocation (0 = narrow 3.8 kHz VoIP, 100 = full-band MP3).]", 0.62, 0.0, 1.0, 0.001);
+focus_knob = hslider("[2]Focus[style:knob][tooltip:Codec HF bandwidth ceiling & upper-band bit allocation (0 = narrow 3.8 kHz VoIP, 100 = full-band MP3).]", 0.62, 0.0, 1.0, 0.001):si.smoo;
 shape_raw = hslider("[3]Fault[style:knob][tooltip:Packet-loss pattern from dense micro-dropouts (0) to sparse deep frame freezes (1).]", 0.40, 0.0, 1.0, 0.001);
 
 // Page 2: Broken Packet-Loss Engine + Mix
 sag_knob = hslider("[4]Sag[style:knob][tooltip:Coupled packet-loss band freeze, spectral dropout, and bit-starvation depth.]", 0.70, 0.0, 1.0, 0.001);
 recov_raw = hslider("[5]Recov[style:knob][tooltip:Squared stream re-sync recovery time (2 ms micro-chirp to 400 ms frozen buffer).]", 0.35, 0.0, 1.0, 0.001);
-mix_knob = hslider("[6]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full broken codec, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001);
+mix_knob = hslider("[6]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full broken codec, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001):si.smoo;
 level_knob = hslider("[7]Level[style:knob][curve:stock_vol][tooltip:Output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 SR = ma.SR;
@@ -168,8 +168,9 @@ joint_band(bL, bR, tk, sag_bus, n_band, vuln, thresh_drop, thresh_frz) = (yL, yR
         q_wav = max(3.0, 24.0*(1.0-0.88*starve));
         q_ch(u) = ba.if(abs(u)<1.0e-5, 0.0, u+starve*(floor(aa.clip(-1.0, 1.0, u)*q_wav+0.5)/q_wav-u));
 
-        // Independent L/R stereo intensity-coding tilt & opposite-ear drop shimmer
-        tilt = 0.68*starve*n_band;
+        // Independent L/R stereo intensity-coding tilt (frame-clocked & windowed, no sample-rate AM hiss)
+        tilt_latched = ba.latch(tk, n_band);
+        tilt = 0.68*starve*lp1(alpha_win, tilt_latched);
         gL = max(0.0, g_smoo*(1.0+tilt));
         gR = max(0.0, g_smoo*(1.0-tilt));
 

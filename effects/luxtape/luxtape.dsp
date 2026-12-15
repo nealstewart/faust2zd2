@@ -49,7 +49,7 @@ import("helpers.lib");
 
 // ---- 9-Knob Control Surface (Format..Tone | Bump..Mix | Level) ----
 fmt_sel = hslider("Format[1][values:30IPS|REEL|7.5IPS|CRO2|FERRIC|VHS][tooltip:Tape format (30IPS = mastering AES, REEL = 15 IPS studio, 7.5IPS = vintage reel, CRO2 = Type II chrome, FERRIC = Type I warm, VHS = linear video tape).]", 1, 0, 5, 1);
-drive = hslider("Drive[2][tooltip:Input gain / FET bloom / magnetic flux saturation intensity (0..100).]", 50, 0, 100, 1)*0.01;
+drive = hslider("Drive[2][tooltip:Input gain / FET bloom / magnetic flux saturation intensity (0..100).]", 50, 0, 100, 1)*0.01:si.smoo;
 bias = hslider("Bias[3][tooltip:AC bias physics: low = under-biased crossover grit, mid = sweet spot, high = warm over-biased HF self-erasure (0..100).]", 50, 0, 100, 1)*0.01;
 tone = hslider("Tone[4][tooltip:High-frequency loss / playhead gap-spacing FIR / NAB-cassette contour (0..100).]", 55, 0, 100, 1)*0.01;
 bump = hslider("Bump[5][tooltip:Low-frequency head bump / body resonance into output transformer saturation (40..125 Hz by format, 0..100).]", 45, 0, 100, 1)*0.01;

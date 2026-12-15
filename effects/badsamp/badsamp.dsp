@@ -22,19 +22,19 @@ import("pedal.lib");
 
 // --- 10-Knob Broken Series Layout (matching Bad Desk) ---
 // Page 1: Sampler Core & Analog Filter
-drv_knob = hslider("[0]Drive[style:knob][tooltip:Hot 90s sampler analog input preamp overdrive (0..100).]", 0.45, 0.0, 1.0, 0.001);
+drv_knob = hslider("[0]Drive[style:knob][tooltip:Hot 90s sampler analog input preamp overdrive (0..100).]", 0.45, 0.0, 1.0, 0.001):si.smoo;
 corr_knob = hslider("[1]Corrupt[style:knob][tooltip:Corrupted 4-bit ADPCM header ringing and PSU sample-clock droop (0..100).]", 0.55, 0.0, 1.0, 0.001);
 pins_knob = hslider("[2]Pins[style:knob][tooltip:Dying RAM SIMM faults: shorted SRAM address pins (A6..A10) + floating data-bus bit-XOR.]", 0.50, 0.0, 1.0, 0.001);
 cut_knob = hslider("[3]Cut[style:knob][tooltip:Resonant SSM2044/S950 analog output LPF cutoff (250 Hz..18 kHz, sags on PSU faults).]", 0.72, 0.0, 1.0, 0.001);
 
 // Page 2: Resonance & Broken PSU/Contact Engine
-res_knob = hslider("[4]Res[style:knob][tooltip:Warm self-saturated analog output filter resonance (turns digital grit into singing hardware tone).]", 0.32, 0.0, 1.0, 0.001);
+res_knob = hslider("[4]Res[style:knob][tooltip:Warm self-saturated analog output filter resonance (turns digital grit into singing hardware tone).]", 0.32, 0.0, 1.0, 0.001):si.smoo;
 shape_raw = hslider("[5]Fault[style:knob][tooltip:Fault pattern from dense RAM chatter (0) to sparse catastrophic SIMM/PSU dropouts (1).]", 0.40, 0.0, 1.0, 0.001);
 sag_knob = hslider("[6]Sag[style:knob][tooltip:Coupled PSU sag depth: clock droop, ADPCM header flip, pin shorts, and analog filter cutoff droop.]", 0.68, 0.0, 1.0, 0.001);
 recov_raw = hslider("[7]Recov[style:knob][tooltip:Squared PSU/clock recovery time (2 ms micro-glitch to 400 ms sluggish reboot).]", 0.35, 0.0, 1.0, 0.001);
 
 // Page 3: Blend & Output Trim
-mix_knob = hslider("[8]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full dying sampler, 75-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001);
+mix_knob = hslider("[8]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full dying sampler, 75-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001):si.smoo;
 level_knob = hslider("[9]Level[style:knob][curve:stock_vol][tooltip:Master output trim (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 SR = ma.SR;

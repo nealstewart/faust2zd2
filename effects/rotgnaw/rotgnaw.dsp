@@ -23,15 +23,15 @@ import("helpers.lib");
 
 // --- 6-Knob Broken Series Layout ---
 // Page 1: Core ProCo RAT
-dist_knob = hslider("[0]Dist[style:knob][tooltip:LM308 gain + 1N914 silicon diode drive.]", 0.72, 0.0, 1.0, 0.001);
-fltr_knob = hslider("[1]Fltr[style:knob][tooltip:Classic RAT backwards Filter tone control (0 = bright, 100 = dark).]", 0.25, 0.0, 1.0, 0.001);
+dist_knob = hslider("[0]Dist[style:knob][tooltip:LM308 gain + 1N914 silicon diode drive.]", 0.72, 0.0, 1.0, 0.001):si.smoo;
+fltr_knob = hslider("[1]Fltr[style:knob][tooltip:Classic RAT backwards Filter tone control (0 = bright, 100 = dark).]", 0.25, 0.0, 1.0, 0.001):si.smoo;
 tight_knob = hslider("[2]Tight[style:knob][tooltip:Sub-anchor / Ruetz bass cut (0 = massive sub, 100 = tight RAT bark).]", 0.35, 0.0, 1.0, 0.001);
 
 // Page 2: Broken Contact Engine + Mix
 shape_raw = hslider("[3]Fault[style:knob][tooltip:Fault character from dense oxidized chatter (0) to sparse failing-jack cutouts (1).]", 0.40, 0.0, 1.0, 0.001);
 sag_knob = hslider("[4]Sag[style:knob][tooltip:LM308 slew-rate collapse and intermittent 1N914 diode-lift depth.]", 0.72, 0.0, 1.0, 0.001);
 recov_raw = hslider("[5]Recov[style:knob][tooltip:Squared RC recovery time (2 ms micro-crackle to 400 ms molten sludge).]", 0.35, 0.0, 1.0, 0.001);
-mix_knob = hslider("[6]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full starved RAT, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001);
+mix_knob = hslider("[6]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full starved RAT, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001):si.smoo;
 level_knob = hslider("[7]Level[style:knob][curve:stock_vol][tooltip:Output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 SR = ma.SR;

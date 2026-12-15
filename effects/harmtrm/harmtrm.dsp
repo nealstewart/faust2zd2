@@ -55,8 +55,8 @@ fc_lp = 144.0*xo_scale;
 fc_hp = 636.0*xo_scale;
 
 // 1-pole RC filter alphas (matches 6G12-A 6 dB/oct passive RC splitters)
-a_lp = 1.0-exp(-2.0*PI*fc_lp/SR);
-a_hp = 1.0-exp(-2.0*PI*fc_hp/SR);
+a_lp = (1.0-exp(-2.0*PI*fc_lp/SR)):si.smoo;
+a_hp = (1.0-exp(-2.0*PI*fc_hp/SR)):si.smoo;
 
 // Smooth tube bias-sag follower (~18 ms attack / ~140 ms release) for BIAS mode
 bias_att = 1.0-exp(-1.0/(0.018*SR));

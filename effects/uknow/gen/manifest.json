@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 128,
+  "state_bytes": 136,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -76,5 +76,5 @@
   ],
   "footswitch": {},
   "credits": "Hideki Izuchi, Kazuhisa Takahashi & Akira Matsui (Roland Juno-60/106 BBD chorus); Freek Sangster (Bucket-Brigade Device invention)",
-  "source_sha256": "e0377c71c147dbb0f5192195a99d4ba543ff85fd5f06ef55f3a4989570947777"
+  "source_sha256": "f21e58ede0cb7b94998e4dd97c6d078203461f9f9df50cafeb946f8fcdcc2ae1"
 }

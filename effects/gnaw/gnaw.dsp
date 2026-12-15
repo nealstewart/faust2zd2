@@ -30,10 +30,10 @@ import("pedal.lib");
 import("helpers.lib");
 
 // ---- 5 Knobs ----
-dist_knob = hslider("Dist[1][tooltip:LM308 gain + silicon diode distortion amount (0..100).]", 65, 0, 100, 1)*0.01;
-fltr_knob = hslider("Fltr[2][tooltip:Classic RAT backwards Filter tone control (0 = bright, 100 = dark).]", 30, 0, 100, 1)*0.01;
-tight_knob = hslider("Tight[3][tooltip:Pre-clip bass cut / Ruetz mod (0 = fat 60 Hz, 100 = tight 320 Hz).]", 45, 0, 100, 1)*0.01;
-mix_knob = hslider("Mix[4][tooltip:Parallel dry/wet blend (100 = full distortion, 60-85 great on vocals).]", 85, 0, 100, 1)*0.01;
+dist_knob = hslider("Dist[1][tooltip:LM308 gain + silicon diode distortion amount (0..100).]", 65, 0, 100, 1)*0.01:si.smoo;
+fltr_knob = hslider("Fltr[2][tooltip:Classic RAT backwards Filter tone control (0 = bright, 100 = dark).]", 30, 0, 100, 1)*0.01:si.smoo;
+tight_knob = hslider("Tight[3][tooltip:Pre-clip bass cut / Ruetz mod (0 = fat 60 Hz, 100 = tight 320 Hz).]", 45, 0, 100, 1)*0.01:si.smoo;
+mix_knob = hslider("Mix[4][tooltip:Parallel dry/wet blend (100 = full distortion, 60-85 great on vocals).]", 85, 0, 100, 1)*0.01:si.smoo;
 level_knob = hslider("Level[5][curve:stock_vol][tooltip:Output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 // ---- 1. 1/f Brownian Thermal Flicker & Base Circuit Parameters ----
@@ -142,8 +142,11 @@ rat_stage(x_hp, temp, ch_drift, cal) = dc_block(rat4_ovs(x_hp*gain_t, n_bias_ch,
         max_slew_t = slew_per_ms/(0.001*SR);
     };
 
-process(xL, xR) = (xL+mix_knob*(wetL-xL)), (xR+mix_knob*(wetR-xR))
+process(xL, xR) = (dryL+mix_knob*(wetL-dryL)), (dryR+mix_knob*(wetR-dryR))
     with {
+        // Align dry path (2 samples) to 4x polyphase halfband latency (~2.41 samples)
+        dryL = xL'';
+        dryR = xR'';
         // Realistic +/-10% input & tone ceramic/film capacitor tolerance between L and R RAT channels
         hpL = fi.highpass(1, tight_hz*0.90, xL);
         hpR = fi.highpass(1, tight_hz*1.10, xR);

@@ -82,11 +82,12 @@ static inline float sh_vafilt_k35_sub(
     float v3 = G * (u - s3);
     float y3 = v3 + s3;
     s3 = y3 + v3;
-    float fb_in = K * (is_hp ? u : y3);
+    float h2 = u - y3;
+    float fb_in = K * (is_hp ? h2 : y3);
     float v2 = G * (fb_in - s2);
     s2 = (v2 + s2) + v2;
     *ps1 = s1; *ps2 = s2; *ps3 = s3;
-    return (mode == 0) ? y3 : ((mode == 1) ? (1.4f * (u - y3)) : u);
+    return (mode == 0) ? y3 : ((mode == 1) ? (1.4f * h2) : h2);
 }
 
 static inline float sh_vafilt_k35_2x(
@@ -97,8 +98,8 @@ static inline float sh_vafilt_k35_2x(
     float G = g * inv1g;
     float a0 = sh_rcp_pos(1.0f - K * G + K * G * G);
     int is_hp = (mode == 2) ? 1 : 0;
-    float B3 = is_hp ? inv1g : ((K - K * G) * inv1g);
-    float B2 = is_hp ? (-G * inv1g) : (-inv1g);
+    float B3 = is_hp ? (-K * G * inv1g) : ((K - K * G) * inv1g);
+    float B2 = is_hp ? inv1g : (-inv1g);
     float s1 = s[0], s2 = s[1], s3 = s[2], yp = s[4];
     float y_a = sh_vafilt_k35_sub(xm, G, K, a0, B3, B2, is_hp, mode, &s1, &s2, &s3);
     float y_b = sh_vafilt_k35_sub(xc, G, K, a0, B3, B2, is_hp, mode, &s1, &s2, &s3);
@@ -167,12 +168,13 @@ static inline float sh_vafilt_diode_sub(
     float v3 = alpha * (in3 - s3); float y3 = v3 + s3; s3 = y3 + v3;
     float in4 = y3 * 0.5f;
     float v4 = alpha * (in4 - s4);
-    float y4 = sh_vafilt_sclip((v4 + s4) * 0.85f) * 1.1764706f;
+    float y4_lin = v4 + s4;
+    float y4 = sh_vafilt_sclip(y4_lin * 0.85f) * 1.1764706f;
     s4 = y4 + v4;
     *ps1 = s1; *ps2 = s2; *ps3 = s3; *ps4 = s4;
     return (mode == 0) ? (y4 * lp_mk)
          : ((mode == 1) ? ((y2 - y3) * bp_mk)
-                        : (u - 4.0f * y1 + 6.0f * y2 - 4.0f * y3 + y4));
+                        : (u - 4.0f * y1 + 14.0f * y2 - 24.0f * y3 + 21.0f * y4_lin));
 }
 
 static inline float sh_vafilt_diode_2x(

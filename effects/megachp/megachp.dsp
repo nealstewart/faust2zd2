@@ -65,7 +65,7 @@ is_raw_tap = ba.if(model_sel>2.5, 1.0, 0.0);
 
 // ---- 2. Block-Rate DSP Coefficients ----
 // Z80 PCM / MEGA CHIP clock step: 4.0 kHz (0.0907) -> ~16 kHz (0.36) -> 44.1 kHz (1.0)
-rate_step = min(1.0, 0.09070295+rate_knob*(0.28+0.62929705*rate_knob));
+rate_step = min(1.0, (4000.0+rate_knob*(12348.0+27752.0*rate_knob))/ma.SR);
 eff_rate = min(1.0-dmajit_knob*0.22, rate_step);
 jit_depth = dmajit_knob*(0.35+0.50*dmajit_knob);
 

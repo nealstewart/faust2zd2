@@ -74,11 +74,11 @@ r_phase = sel4(mode_sel, -1.0, -1.0, 1.0, -1.0);
 // ---- 2. Block-Rate Sallen-Key Filter, Pre/De-Emphasis & Asymmetric BBD Constants ----
 // Block-rate Sallen-Key 12 dB/oct cutoff (0 -> 14.5 kHz, 50 -> 10.2 kHz Juno-60, 100 -> 4.2 kHz dark)
 tone_taper = tone_knob*(0.72+0.28*tone_knob);
-bbd_fc = max(4200.0, 14500.0-tone_taper*10300.0);
+bbd_fc = max(4200.0, 14500.0-tone_taper*10300.0):si.smoo;
 
 // Asymmetric MN3009 MOSFET saturation drive & bias (adds warm 2nd-order even harmonics)
-bbd_drv = 1.0+tone_knob*0.25;
-bbd_inv = 1.0/bbd_drv;
+bbd_drv = (1.0+tone_knob*0.25):si.smoo;
+bbd_inv = (1.0/(1.0+tone_knob*0.25)):si.smoo;
 asym_bias = 0.06;
 asym_dc = pd_soft_clip(asym_bias);
 

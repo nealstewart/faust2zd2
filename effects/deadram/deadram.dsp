@@ -27,7 +27,7 @@ import("pedal.lib");
 
 // --- 8-Knob Broken Series Layout (2 Pages x 4 Knobs) ---
 // Page 1: Corrupted ADPCM & SRAM Hardware
-adpcm_knob = hslider("[0]Adpcm[style:knob][tooltip:4-bit ADPCM nibble crunch and corrupted predictor header ringing (0..100).]", 0.52, 0.0, 1.0, 0.001);
+adpcm_knob = hslider("[0]Adpcm[style:knob][tooltip:4-bit ADPCM nibble crunch and corrupted predictor header ringing (0..100).]", 0.52, 0.0, 1.0, 0.001):si.smoo;
 pins_knob = hslider("[1]Pins[style:knob][tooltip:Shorted SRAM address-bus jump range (A6..A10 power-of-two page jumps).]", 0.48, 0.0, 1.0, 0.001);
 tone_knob = hslider("[2]Tone[style:knob][tooltip:Vintage 90s DAC reconstruction LPF (0 = dark 3.2 kHz sampler blanket, 100 = raw digital).]", 0.62, 0.0, 1.0, 0.001);
 shape_raw = hslider("[3]Fault[style:knob][tooltip:Fault character from dense address chatter (0) to sparse catastrophic RAM glitches (1).]", 0.40, 0.0, 1.0, 0.001);
@@ -35,7 +35,7 @@ shape_raw = hslider("[3]Fault[style:knob][tooltip:Fault character from dense add
 // Page 2: Broken Contact / Bus Engine + Mix
 sag_knob = hslider("[4]Sag[style:knob][tooltip:Coupled ADPCM header corruption and SRAM address-pin short depth.]", 0.68, 0.0, 1.0, 0.001);
 recov_raw = hslider("[5]Recov[style:knob][tooltip:Squared SRAM/predictor recovery time (2 ms micro-glitch to 400 ms frozen corruption).]", 0.35, 0.0, 1.0, 0.001);
-mix_knob = hslider("[6]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full failing DSP, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001);
+mix_knob = hslider("[6]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full failing DSP, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001):si.smoo;
 level_knob = hslider("[7]Level[style:knob][curve:stock_vol][tooltip:Output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 SR = ma.SR;

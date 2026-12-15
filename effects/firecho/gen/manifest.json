@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 160,
+  "state_bytes": 168,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -96,5 +96,5 @@
   ],
   "footswitch": {},
   "credits": "Ken Kutaragi (SNES Sony S-DSP 8-tap FIR echo); Near (byuu) & Shay Green (blargg) (S-DSP echo documentation)",
-  "source_sha256": "4b40556fda304adf1d43dccd394c12287f9ac7aa150036759e1d3d7db677dea0"
+  "source_sha256": "31707b7a6ae4c7d62e7aaeb9e348587a7e126511ffe32ed28c9b8d18d491ecba"
 }

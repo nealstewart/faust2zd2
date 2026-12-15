@@ -71,7 +71,7 @@ rate_step = min(1.0, 0.1927438+rate_inv*(0.422+0.3852562*rate_inv));
 // drv_post is hoisted at block rate (0 audio-rate divisions).
 adpcm_blend = min(1.0, spu_s*2.0);
 drv_pre = 1.0+max(0.0, spu_s-0.5)*3.0;
-drv_post = 1.0/(1.0+max(0.0, spu_raw-0.5)*3.0);
+drv_post = 1.0/drv_pre;
 
 // Bipolar Gauss (0..50 = dark pillow LPF + full 4-pt Gaussian; 50..100 = Gauss->Lin->ZOH + airy HPF)
 g_lo = min(1.0, max(0.0, gauss_s*2.0));

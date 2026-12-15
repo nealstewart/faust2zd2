@@ -584,17 +584,19 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     const float st_fConst1 = 0.001f;
     const float st_fConst2 = 0.999f;
     const float st_fConst3 = 1e-05f;
-    const float st_fConst4 = 501.33743f;
-    const float st_fConst5 = -500.33743f;
-    const float st_fConst6 = 0.0019906938f;
+    const float st_fConst4 = 2.2675737e-05f;
+    const float st_fConst5 = 501.33743f;
+    const float st_fConst6 = -500.33743f;
+    const float st_fConst7 = 0.0019906938f;
 #else
     const float st_fConst0 = sh_minf(1.92e+05f, sh_maxf(1.0f, (float)(SH_SAMPLE_RATE)));
     const float st_fConst1 = sh_fdiv(44.1f, st_fConst0);
     const float st_fConst2 = 1.0f - st_fConst1;
     const float st_fConst3 = sh_fdiv(0.441f, st_fConst0);
-    const float st_fConst4 = sh_fdiv(1.0f, sh_tanf(sh_fdiv(87.96459f, st_fConst0)));
-    const float st_fConst5 = 1.0f - st_fConst4;
-    const float st_fConst6 = sh_fdiv(1.0f, (st_fConst4 + 1.0f));
+    const float st_fConst4 = sh_fdiv(1.0f, st_fConst0);
+    const float st_fConst5 = sh_fdiv(1.0f, sh_tanf(sh_fdiv(87.96459f, st_fConst0)));
+    const float st_fConst6 = 1.0f - st_fConst5;
+    const float st_fConst7 = sh_fdiv(1.0f, (st_fConst5 + 1.0f));
 #endif
     float fSlow0 = st_fConst3 * (float)(fHslider0);
 float fSlow1 = st_fConst1 * (float)(fHslider1);
@@ -684,7 +686,7 @@ float fSlow16 = 1.0f - fSlow15;
 			st_iRec9_0 = ((1) + (st_iRec9_1));
 
 
-			float fTemp3 = st_fRec12_1 + sh_maxf(0.045f, sh_minf(1.0f, sh_minf(1.0f - 0.22f * st_fRec10_1, sh_minf(1.0f, 0.09070295f + st_fRec11_1 * (0.28f + 0.6292971f * st_fRec11_1))) * (1.0f + st_fRec10_1 * (0.35f + 0.5f * st_fRec10_1) * (0.45f * sh_lfo_0[i0] + 0.3f * sh_lfo_1[i0] + 0.25f * st_fRec7_0))));
+			float fTemp3 = st_fRec12_1 + sh_maxf(0.045f, sh_minf(1.0f, sh_minf(1.0f - 0.22f * st_fRec10_1, sh_minf(1.0f, st_fConst4 * (4e+03f + st_fRec11_1 * (12348.0f + 27752.0f * st_fRec11_1)))) * (1.0f + st_fRec10_1 * (0.35f + 0.5f * st_fRec10_1) * (0.45f * sh_lfo_0[i0] + 0.3f * sh_lfo_1[i0] + 0.25f * st_fRec7_0))));
 			float fTemp4 = ((fTemp3 >= 1.0f) ? 1.0f : 0.0f);
 			st_fRec12_0 = fTemp3 - fTemp4;
 			int iTemp5 = fTemp4 > 0.5f;
@@ -700,7 +702,7 @@ float fSlow16 = 1.0f - fSlow15;
 			float fTemp14 = sh_maxf(-1.5f, sh_minf(1.5f, fTemp13 * (1.0f + fSlow13 * fTemp13)));
 			st_fRec4_0 = fSlow16 * st_fRec4_1 + fSlow15 * ((iSlow3) ? sh_maxf(-1.15f, sh_minf(1.15f, fTemp13)) : fSlow14 * fTemp14 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp14)));
 			st_fRec3_0 = fSlow16 * st_fRec3_1 + fSlow15 * st_fRec4_0;
-			st_fRec2_0 = -(st_fConst6 * (st_fConst5 * st_fRec2_1 - st_fConst4 * (st_fRec3_0 - st_fRec3_1)));
+			st_fRec2_0 = -(st_fConst7 * (st_fConst6 * st_fRec2_1 - st_fConst5 * (st_fRec3_0 - st_fRec3_1)));
 			out0 = (FAUSTFLOAT)(0.5f * (sh_fdiv(st_fRec2_0 * st_fRec1_1, fTemp0)));
 			float fTemp15 = ((iTemp5) ? sh_maxf(-1.0f, sh_minf(1.0f, fTemp6 * (fTemp10 - fTemp9))) : st_fRec17_1);
 			st_fRec17_0 = fTemp15;
@@ -709,7 +711,7 @@ float fSlow16 = 1.0f - fSlow15;
 			float fTemp18 = sh_maxf(-1.5f, sh_minf(1.5f, fTemp17 * (1.0f + fSlow13 * fTemp17)));
 			st_fRec16_0 = fSlow16 * st_fRec16_1 + fSlow15 * ((iSlow3) ? sh_maxf(-1.15f, sh_minf(1.15f, fTemp17)) : fSlow14 * fTemp18 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp18)));
 			st_fRec15_0 = fSlow16 * st_fRec15_1 + fSlow15 * st_fRec16_0;
-			st_fRec14_0 = -(st_fConst6 * (st_fConst5 * st_fRec14_1 - st_fConst4 * (st_fRec15_0 - st_fRec15_1)));
+			st_fRec14_0 = -(st_fConst7 * (st_fConst6 * st_fRec14_1 - st_fConst5 * (st_fRec15_0 - st_fRec15_1)));
 			out1 = (FAUSTFLOAT)(0.5f * (sh_fdiv(st_fRec1_1 * st_fRec14_0, fTemp0)));
 st_iRec8_1 = st_iRec8_0;
 			st_fRec7_1 = st_fRec7_0;

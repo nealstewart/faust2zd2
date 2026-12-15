@@ -42,12 +42,15 @@ clip_ceil = 1.0/(1.0+0.45*(clip_drive-1.0));
 stage1_hpf(x) = fi.svf.hp(hpf_hz, 0.70710678, x);
 
 // ---- Stage 2: Stereo-Linked Smart Vocal Gate ----
+hold_smps = 0.100*ma.SR;
 gate_hold_step(env, cnt) = ba.if(cnt>0.0,
-    ba.if(env>=thresh_close, 4410.0, max(0.0, cnt-1.0)),
-    ba.if(env>=thresh_open, 4410.0, 0.0));
+    ba.if(env>=thresh_close, hold_smps, max(0.0, cnt-1.0)),
+    ba.if(env>=thresh_open, hold_smps, 0.0));
 gate_hold_timer(env) = (gate_hold_step(env)~_);
 
-gate_gain_step(g_tgt, g_prev) = g_prev+ba.if(g_tgt>g_prev, 0.015, 0.000227)*(g_tgt-g_prev);
+gate_att_a = 1.0-exp(-1.0/(0.0015*ma.SR));
+gate_rel_a = 1.0-exp(-1.0/(0.100*ma.SR));
+gate_gain_step(g_tgt, g_prev) = g_prev+ba.if(g_tgt>g_prev, gate_att_a, gate_rel_a)*(g_tgt-g_prev);
 gate_smoother(g_tgt) = (gate_gain_step(g_tgt)~_);
 
 stereo_gate(xL, xR) = (xL*g_smooth), (xR*g_smooth)
@@ -61,17 +64,14 @@ stereo_gate(xL, xR) = (xL*g_smooth), (xR*g_smooth)
     };
 
 // ---- Stage 3: Stereo-Linked 5.2 kHz LR2 Split-Band De-Esser ----
+// Bilinear 1-pole Butterworth cascade: H_lp^2 - H_hp^2 is exact 0 dB flat all-pass at DeEss = 0
 stereo_deesser(xL, xR) = (lp2L-ds_g*hp2L), (lp2R-ds_g*hp2R)
     with {
-        lp1L = si.smooth(0.476705, xL);
-        lp2L = si.smooth(0.476705, lp1L);
-        hp1L = xL-lp1L;
-        hp2L = hp1L-si.smooth(0.476705, hp1L);
+        lp2L = xL:fi.lowpass(1, 5200.0):fi.lowpass(1, 5200.0);
+        hp2L = xL:fi.highpass(1, 5200.0):fi.highpass(1, 5200.0);
 
-        lp1R = si.smooth(0.476705, xR);
-        lp2R = si.smooth(0.476705, lp1R);
-        hp1R = xR-lp1R;
-        hp2R = hp1R-si.smooth(0.476705, hp1R);
+        lp2R = xR:fi.lowpass(1, 5200.0):fi.lowpass(1, 5200.0);
+        hp2R = xR:fi.highpass(1, 5200.0):fi.highpass(1, 5200.0);
 
         env_hi = an.amp_follower_ud(0.0008, 0.030, max(abs(hp2L), abs(hp2R)));
         env_full = an.amp_follower_ud(0.0008, 0.030, max(abs(xL), abs(xR)));

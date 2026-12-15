@@ -80,11 +80,11 @@ phase_inc_r = phase_inc_l*1.004;
 
 // Single-knob Zoom-style Time: 0..660 = 40..700 ms, 661..667 = 1/16..1/4. @ pd_bpm
 delay_ms = pd_time_sync_ms(time_click, 40.0, 700.0, pd_bpm);
-delay_smps = int(aa.clip(1764.0, 30870.0, delay_ms*44.1));
+delay_smps = int(aa.clip(1764.0, 32400.0, pd_ms2samp(delay_ms)));
 
 // History scan LFO locked to delay Time
 scan_hz = 1000.0/max(40.0, delay_ms);
-scan_inc = scan_hz*0.000022675737;
+scan_inc = scan_hz/ma.SR;
 
 // History scan depth across captured frames (0 .. 32 frames)
 depth_frames = depth_knob*32.0;
@@ -96,7 +96,7 @@ fb_gain = fdbk_knob*0.95;
 gate_thresh = 0.005;
 
 // Wet wavetable 1-pole LPF alpha (0.045 dark ~320 Hz .. 0.88 bright ~14 kHz)
-tone_alpha = 0.045+tone_knob*tone_knob*0.835;
+tone_alpha = (0.045+tone_knob*tone_knob*0.835):si.smoo;
 
 // Constant-dry Zoom / Strymon dry/wet blend (Mix = 100% -> pure stereo send)
 dry_gain = min(1.0, 2.0*(1.0-mix_knob)):si.smoo;

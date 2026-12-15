@@ -33,7 +33,7 @@ shape_raw = hslider("[3]Fault[style:knob][tooltip:Fault character from dense oxi
 sag_knob = hslider("[4]Sag[style:knob][tooltip:Starved-9V rail collapse and contact dropout depth.]", 0.72, 0.0, 1.0, 0.001);
 recov_raw = hslider("[5]Recov[style:knob][tooltip:Squared RC 9V rail recovery time (2 ms micro-crackle to 400 ms molten sag).]", 0.35, 0.0, 1.0, 0.001);
 mix_knob = hslider("[6]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full starved chainsaw, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001);
-level_knob = hslider("[7]Level[style:knob][curve:stock_vol][tooltip:Output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1);
+level_knob = hslider("[7]Level[style:knob][curve:stock_vol][tooltip:Output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 SR = ma.SR;
 PI = ma.PI;

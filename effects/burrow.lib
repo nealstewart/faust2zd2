@@ -58,7 +58,7 @@ burrow_dual_delay(tap_proc, route_sel, time_click, sub_sel, fdbk_k, d2_lv_k, mix
 
         // Delay 2 wet level & normalization so overall wet bus stays balanced near 0 dB
         d2_g     = (d2_lv_k * 0.01) : si.smoo;
-        wet_norm = 1.18 / (1.0 + 0.55 * (d2_lv_k * 0.01));
+        wet_norm = (1.18 / (1.0 + 0.55 * (d2_lv_k * 0.01))) : si.smoo;
 
         // Constant-dry Zoom / Strymon Dry/Wet mix (0..50: unity dry + 0..1 wet; 50..100: 1..0 dry + unity wet)
         mix_m    = mix_k * 0.01;

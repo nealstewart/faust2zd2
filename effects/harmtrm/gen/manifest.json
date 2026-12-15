@@ -6,12 +6,12 @@
   "display": "HARM TRM",
   "badge": "HT",
   "description": "True-stereo Fender 6G12-A Brownface Harmonic Tremolo (144 Hz LPF / 636 Hz HPF out-of-phase split), Tube Bias-Vary, and Blackface Opto tremolo with stereo LFO spread and Tap Tempo sync. Thanks to Leo Fender & Valve Wizard.",
-  "dspload": 7.9,
+  "dspload": 12,
   "kernel": "harmtrm.c",
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 48,
+  "state_bytes": 56,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -87,5 +87,5 @@
   ],
   "footswitch": {},
   "credits": "Leo Fender (6G12-A Brownface Harmonic Tremolo & Blackface Opto/Bias Tremolo)",
-  "source_sha256": "666e871cf5738dabe1e2f092b146a0a8f7dcce454c9da188783e4b2d253bac64"
+  "source_sha256": "8b657a1f0d9d07175cfb107867d9b73097756b2c4b8fedd7bea0b2ed76c224e4"
 }

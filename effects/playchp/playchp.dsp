@@ -43,7 +43,7 @@ xa_k1 = ba.if(pred_sel<1.5,
         ba.if(pred_sel<3.5, -0.859375, -0.9375)));
 
 // ---- 2. Clock Rate, Anti-Alias Pre-Filter & ADPCM Slope-Overload Drive ----
-rate_step = min(1.0, 0.1360544+rate_knob*(0.370+0.4939456*rate_knob));
+rate_step = min(1.0, (6000.0+rate_knob*(16317.0+21783.0*rate_knob))/ma.SR);
 k_pre = aa.clip(0.14, 0.94, rate_step*0.88);
 adpcm_blend = min(1.0, adpcm_knob*2.0);
 drv_pre = 1.0+max(0.0, adpcm_knob-0.5)*8.0;

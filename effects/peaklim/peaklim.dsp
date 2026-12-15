@@ -95,7 +95,7 @@ process(l, r) = outL, outR
         knee_lo = ceil_lin-knee_w;
         // Soft target peak smoothly bends toward ceil_lin across [knee_lo, ceil_lin + knee_w]
         u = aa.clip(0.0, 1.0, (det_pk-knee_lo)/max(0.0001, 2.0*knee_w));
-        soft_pk = det_pk-0.5*knee_w*u*u;
+        soft_pk = det_pk-knee_w*u*u;
         tgt_pk = ba.if(det_pk<=knee_lo, det_pk, ba.if(det_pk>=ceil_lin+knee_w, ceil_lin, soft_pk));
         g_tgt = ba.if(det_pk>0.000001, min(1.0, tgt_pk/max(det_pk, 0.000001)), 1.0);
 

@@ -33,8 +33,8 @@ rate_raw = hslider("[4]Rate[style:knob][tooltip:Contact fault noise bandwidth (4
 shape_raw = hslider("[5]Fault[style:knob][tooltip:Fault character from dense oxidized fader chatter (0) to sparse failing-jack cutouts (1).]", 0.40, 0.0, 1.0, 0.001);
 sag_knob = hslider("[6]Sag[style:knob][tooltip:Coupled +/-15V rail-starvation and contact dropout depth.]", 0.72, 0.0, 1.0, 0.001);
 recov_raw = hslider("[7]Recov[style:knob][tooltip:Squared RC power-rail recovery time (2 ms micro-crackle to 400 ms molten sag).]", 0.35, 0.0, 1.0, 0.001);
-mix_knob = hslider("[8]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full broken console strip).]", 1.00, 0.0, 1.0, 0.001);
-level_knob = hslider("[9]Level[style:knob][curve:stock_vol][tooltip:Master output trim (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1);
+mix_knob = hslider("[8]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full broken console strip).]", 1.00, 0.0, 1.0, 0.001):si.smoo;
+level_knob = hslider("[9]Level[style:knob][curve:stock_vol][tooltip:Master output trim (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 SR = ma.SR;
 PI = ma.PI;
@@ -226,7 +226,9 @@ coupled_channel(sub_base, x_hi, dx_bus, sag_bus, delta_sag, n_ch) = out
         hi_drive = (x_hi*(0.30+0.70*vca_hi)*chatter+bleed_in)*pre_gain;
         hi_clip = dc_block(starved_clip_4x(hi_drive, sag_ch));
 
-        summed = sub_out+hi_clip*(0.18+0.82*vca_hi)+n_ch*(0.0008+0.003*drive_raw);
+        // Signal-gated analog noise floor (quiet on silence, blooms with drive/dropout)
+        noise_gate = min(1.0, dropout*2.0+abs(hi_clip)*4.0);
+        summed = sub_out+hi_clip*(0.18+0.82*vca_hi)+n_ch*(0.000015+noise_gate*(0.0006+0.0022*drive_raw));
         eq_out = tascam_eq(summed);
         darkened = dark_lpf(eq_out);
         // 4x oversampled summing-bus smash so Low/Mid/High boosts shred cleanly without foldback

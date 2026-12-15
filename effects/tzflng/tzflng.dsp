@@ -50,7 +50,7 @@ out_trim = 1.0/(1.0+0.32*abs(depth_mix)+0.28*abs(depth_mix)*abs(feedback));
 // ---- 1. Shared Stereo Speech Modulator ----
 non_periodic_drift = 0.40*no.lfnoise(0.35)+0.35*pd_osc(0.21)+0.25*pd_osc(0.37);
 
-mod_delay_smps(x_pk) = 22.0+419.0*(m_clamped*m_clamped)
+mod_delay_smps(x_pk) = pd_ms2samp(0.5+9.5*(m_clamped*m_clamped))
     with {
         vox_env = an.amp_follower_ud(0.010, 0.160, x_pk);
         env_push = min(1.0, vox_env*3.8)*env_depth*0.45;
@@ -78,8 +78,9 @@ flanger_stereo_step(wet_inL, wet_inR, t_modL, t_modR, prevL, prevR) = (wet_inL+f
 // ---- 4. Complete True-Stereo Process ----
 process(xL, xR) = (dryL, dryR, ((flanger_stereo_step(wet_inL, wet_inR, t_modL, t_modR)~(_, _)):!, !, _, _)):\(dL, dR, wL, wR).(ma.tanh((dL+depth_mix*wL)*out_trim)*level_knob, ma.tanh((dR+depth_mix*r_pol*wR)*out_trim)*level_knob)
     with {
-        dryL = de.delay(1024, 110.0, xL);
-        dryR = de.delay(1024, 110.0, xR);
+        dry_smps = pd_ms2samp(2.5)+1.0;
+        dryL = de.fdelay1(1024, dry_smps, xL);
+        dryR = de.fdelay1(1024, dry_smps, xR);
         t_modL = mod_delay_smps(max(abs(xL), abs(xR)));
         t_modR = max(11.0, t_modL*r_tap_mul);
         wet_inL = wet_bandpass(xL);

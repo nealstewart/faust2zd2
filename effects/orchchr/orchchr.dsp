@@ -31,7 +31,7 @@ mode_sel = hslider("Mode[1][values:SYMPH|DEEP|DUAL][tooltip:SPX90 mode (SYMPH = 
 rate_hz = hslider("Rate[2][zoom:lfo_sync][tooltip:Modulation speed (0.5 Hz = SPX90 #15 default; 0.1..6.0 Hz + BPM-synced note subdivisions).]", 0.5, 0.1, 6.0, 0.1);
 depth_knob = hslider("Depth[3][tooltip:Modulation sweep depth (50 = SPX90 #15 default +-2.0 ms; 100 = hardware max +-4.0 ms).]", 50, 0, 100, 1)*0.01:si.smoo;
 delay_knob = hslider("Delay[4][tooltip:Base voice delay and stereo spread (5..24 ms; 45 = ~13 ms classic sweet spot).]", 45, 0, 100, 1)*0.01:si.smoo;
-tone_knob = hslider("Tone[5][tooltip:SPX90 12 kHz DAC reconstruction LPF & 16-bit grit (0 = 15.5 kHz open, 40 = exact 12 kHz SPX90, 100 = dark 5.2 kHz).]", 40, 0, 100, 1)*0.01;
+tone_knob = hslider("Tone[5][tooltip:SPX90 12 kHz DAC reconstruction LPF (0 = 15.5 kHz open, 40 = exact 12 kHz SPX90, 100 = dark 5.2 kHz).]", 40, 0, 100, 1)*0.01;
 mix_knob = hslider("Mix[6][tooltip:Dry/Wet blend (0 = dry, 50 = classic stereo sheen, 100 = 100% wet).]", 50, 0, 100, 1)*0.01;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 
@@ -58,8 +58,7 @@ mod_smps = depth_knob*(0.68+0.32*depth_knob)*176.4;
 
 // Block-rate 2-pole SPX90 12 kHz DAC reconstruction LPF (0 -> 15.5 kHz, 40 -> 12.0 kHz, 100 -> 5.2 kHz)
 t_taper = tone_knob*(0.80+0.20*tone_knob);
-spx_fc = max(5200.0, 15500.0-t_taper*10300.0);
-grit_amt = 0.10+tone_knob*0.90;
+spx_fc = max(5200.0, 15500.0-t_taper*10300.0):si.smoo;
 
 mix_rad = mix_knob*(ma.PI*0.5);
 dry_gain = cos(mix_rad):si.smoo;

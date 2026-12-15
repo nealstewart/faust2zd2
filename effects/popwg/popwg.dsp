@@ -91,8 +91,8 @@ wet_gain = mix*0.50;
 
 // ---- 1. Onset Detector & Triggered Pitch-Envelope Generator (`~ _`) ----
 vox_hpf(x) = fi.highpass(2, 95.0, x);
-env_fast(x) = an.amp_follower_ud(0.06, 0.0015, x);
-env_slow(x) = an.amp_follower_ud(0.0015, 0.0003, x);
+env_fast(x) = an.amp_follower_ud(0.001, 0.020, x);
+env_slow(x) = an.amp_follower_ud(0.020, 0.080, x);
 
 trig_penv_step(x, prev_env) = next_env
     with {
@@ -130,7 +130,7 @@ ks_comb_step(exc, d_smps, prev_sig) = exc+fb_sig
         ks_tap = de.fdelay3(1024, d_smps, prev_sig);
         comb_tap = de.fdelay1(1024, max(3.0, d_smps*comb_ratio), prev_sig);
 
-        norm_g = 1.0/(1.0+abs(comb_g)*0.96);
+        norm_g = 1.0/(1.0+abs(comb_g));
         raw_loop = (ks_tap+comb_g*comb_tap)*norm_g;
 
         damped = fi.dcblocker(fi.lowpass(1, ks_lpf_hz, raw_loop));

@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 184,
+  "state_bytes": 188,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -114,5 +114,5 @@
   ],
   "footswitch": {},
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU); Martin Korth (nocash) & Neill Corlett (PS1 SPU/XA-ADPCM docs)",
-  "source_sha256": "2450fa8ab2b80466a45c99682c7ac63eb0669490c02c92a75903a6852292b63c"
+  "source_sha256": "f1c6fd64dcbb290a48576eede63aed8fa4b70be7575a6593a20b336e79813385"
 }

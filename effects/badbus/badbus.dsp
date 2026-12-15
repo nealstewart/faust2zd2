@@ -26,16 +26,16 @@ import("pedal.lib");
 
 // --- 9-Knob Broken Series Layout ---
 // Page 1: Failing Digital Bus & DAC
-wrap_knob = hslider("[0]Wrap[style:knob][tooltip:Bus overdrive into 2's-complement integer wrap-around and MSB frame-slip (0..100).]", 0.35, 0.0, 1.0, 0.001);
+wrap_knob = hslider("[0]Wrap[style:knob][tooltip:Bus overdrive into 2's-complement integer wrap-around and MSB frame-slip (0..100).]", 0.35, 0.0, 1.0, 0.001):si.smoo;
 clock_knob = hslider("[1]Clock[style:knob][tooltip:Base word-clock divisor and PLL unlock floor (0 = full rate, 100 = deep staircase aliasing).]", 0.28, 0.0, 1.0, 0.001);
-pins_knob = hslider("[2]Pins[style:knob][tooltip:Floating/cold-soldered DAC data-pin bit-XOR and quantization corruption (0..100).]", 0.45, 0.0, 1.0, 0.001);
+pins_knob = hslider("[2]Pins[style:knob][tooltip:Floating/cold-soldered DAC data-pin bit-XOR and quantization corruption (0..100).]", 0.45, 0.0, 1.0, 0.001):si.smoo;
 tone_knob = hslider("[3]Tone[style:knob][tooltip:Post-DAC reconstruction LPF to tame wrap/aliasing fizz (0 = dark 2.2 kHz, 78 = crisp, 100 = raw 19.5 kHz).]", 0.78, 0.0, 1.0, 0.001);
 
 // Page 2: Broken PLL/Contact Engine + Mix
 shape_raw = hslider("[4]Fault[style:knob][tooltip:Fault character from dense oxidized serial jitter (0) to sparse bus dropouts (1).]", 0.40, 0.0, 1.0, 0.001);
 sag_knob = hslider("[5]Sag[style:knob][tooltip:Coupled word-clock PLL unlock, frame-slip, pin-XOR, and ZOH latch depth.]", 0.65, 0.0, 1.0, 0.001);
 recov_raw = hslider("[6]Recov[style:knob][tooltip:Squared PLL re-lock recovery time (2 ms micro-slip to 400 ms sluggish clock hunt).]", 0.32, 0.0, 1.0, 0.001);
-mix_knob = hslider("[7]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full failing digital bus, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001);
+mix_knob = hslider("[7]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full failing digital bus, 70-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001):si.smoo;
 
 // Page 3: Output Trim
 level_knob = hslider("[8]Level[style:knob][curve:stock_vol][tooltip:Output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;

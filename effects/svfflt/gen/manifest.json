@@ -6,7 +6,7 @@
   "display": "SVF FLT",
   "badge": "SF",
   "description": "2x-oversampled 6-type ZDF analog filter (CLEAN SVF, Korg35 MS-20, Moog 24 dB Ladder, TB-303 Diode Ladder, Wasp CMOS, Sherman) with LP/BP/HP modes. Thanks to Vadim Zavalishin (ZDF theory), Will Pirkle (Korg35/diode ZDF), Andy Simper (Cytomic SVF), Lorenzo Della Cioppa (ladder ZDF fix), Bob Moog (ladder), Fumio Mieda (MS-20), Tadao Kikumoto (TB-303), Chris Huggett (Wasp), and Herman Gillis (Sherman).",
-  "dspload": 27.28,
+  "dspload": 38,
   "kernel": "svfflt.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -64,5 +64,5 @@
     }
   ],
   "credits": "Vadim Zavalishin (TPT/ZDF filter theory); Will Pirkle (Korg35 & diode-ladder ZDF models); Andy Simper (Cytomic SVF); Lorenzo Della Cioppa (ZDF ladder feedback correction); Bob Moog (24 dB transistor ladder); Fumio Mieda (Korg35 MS-20); Tadao Kikumoto (TB-303 diode ladder); Chris Huggett (EDP Wasp CMOS filter); Herman Gillis (Sherman Filterbank)",
-  "source_sha256": "2d7b8e2c819ce5504b272f981a53dab1e493bf5395056237081128f40d5e12cd"
+  "source_sha256": "56279d72f28d1c261b2a9ba8b9d6465f480e5d2cbeef5e59aac8e84148812ef6"
 }

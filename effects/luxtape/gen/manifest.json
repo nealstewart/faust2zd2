@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 184,
+  "state_bytes": 188,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -78,5 +78,5 @@
     }
   ],
   "credits": "Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis model)",
-  "source_sha256": "ef28d75f630338b0629b9a93faa4ad51e3f71fd702e5eca6571d3b7a8d571a18"
+  "source_sha256": "413c9fc29a1fb2bbe24bd9ebbcc3a91a88fdeb039d596390d0afd37a92f0b842"
 }

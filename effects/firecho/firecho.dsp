@@ -85,7 +85,7 @@ c7 = sel4(fir_sel, 0.0, -7.0, 12.0, 16.0)*fir_norm;
 
 // ---- 2. Block-Rate S-DSP Parameters ----
 // Delay in 44.1 kHz samples (room for 7 extra 32 kHz taps = ~9.65 samples)
-d_base = aa.clip(32.0, 32600.0, pd_ms2samp(time_ms));
+d_base = aa.clip(32.0, 32600.0, pd_ms2samp(time_ms)):si.smooth(0.9995);
 // Slight stereo offset (~2.2 ms on right) for authentic SNES stereo echo spread
 d_l = d_base;
 d_r = aa.clip(32.0, 32600.0, d_base+96.0);
@@ -109,7 +109,7 @@ wrap_inv = 1.0/(2.0*wrap_thr);
 // ---- 3. 32 kHz S-DSP ZOH Clock & 16-Bit Saturation / Wraparound ----
 snes_32k_step(x_in, ph, hold) = next_ph, next_hold, next_hold
     with {
-        ph_sum = ph+0.72562358;
+        ph_sum = ph+32000.0/ma.SR;
         // 32,000 / 44,100 Hz
         tk = ba.if(ph_sum>=1.0, 1.0, 0.0);
         next_ph = ph_sum-tk;
@@ -133,7 +133,7 @@ snes_sat_wrap(x) = sat_x*(1.0-wrap_knob)+wrap_x*wrap_knob
 snes_echo_step(d_smps, xin, w) = nw, wet_out
     with {
         // Single SDRAM tap + local 10-sample register shift chain (d0..d10)
-        d0 = de.delay(32768, d_smps, w);
+        d0 = de.fdelay1(32768, d_smps, w);
         d1 = d0';
         d2 = d1';
         d3 = d2';

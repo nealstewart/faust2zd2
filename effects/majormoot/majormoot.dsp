@@ -41,8 +41,8 @@ import("pedal.lib");
 mode_sel = hslider("Mode[1][values:RAMS|RUSS|OPAMP][tooltip:Major Moot voicing (RAMS = 1973 Ram's Head, RUSS = Green Russian, OPAMP = 1978 Op-Amp).]", 0, 0, 2, 1);
 sust_knob = hslider("Sust[2][tooltip:Dual-stage cascaded fuzz sustain (0 = woolly crunch, 70 = classic wall of fuzz, 100 = infinite sustain).]", 70, 0, 100, 1)*0.01:si.smoo;
 tone_knob = hslider("Tone[3][tooltip:Classic parallel LPF/HPF Major Moot tone stack (0 = dark bass, 50 = classic scooped noon, 100 = bright bite).]", 52, 0, 100, 1)*0.01:si.smoo;
-mids_knob = hslider("Mids[4][tooltip:1.05 kHz midrange contour (0 = deep scoop, 35 = stock Muff scoop, 55 = flat, 100 = band-cutting mid hump).]", 35, 0, 100, 1)*0.01;
-mix_knob = hslider("Mix[5][tooltip:Parallel dry/wet blend (100 = full Muff fuzz, 65-85 preserves chord clarity).]", 100, 0, 100, 1)*0.01;
+mids_knob = hslider("Mids[4][tooltip:1.05 kHz midrange contour (0 = deep scoop, 35 = stock Muff scoop, 55 = flat, 100 = band-cutting mid hump).]", 35, 0, 100, 1)*0.01:si.smoo;
+mix_knob = hslider("Mix[5][tooltip:Parallel dry/wet blend (100 = full Muff fuzz, 65-85 preserves chord clarity).]", 100, 0, 100, 1)*0.01:si.smoo;
 level_knob = hslider("Level[6][curve:stock_vol][tooltip:Output recovery level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
 
 // ---- 1. Mode-Specific Circuit Constants (Control-Rate) ----

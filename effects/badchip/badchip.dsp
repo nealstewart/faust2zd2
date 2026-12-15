@@ -33,8 +33,8 @@ import("pedal.lib");
 
 // --- 9-Knob Progressive Failure Layout ---
 // Page 1: Progressive SPU Damage & Tone (0 = healthy 1995 PS1 SPU)
-hdr_knob = hslider("[0]Header[style:knob][tooltip:XA header rot morph: 0=clean XA2 -> 33=hollow XA3/FLAT mismatch -> 66=resonant XA4 ring -> 100=shift-nibble 2x/4x bursts.]", 0.48, 0.0, 1.0, 0.001);
-gaus_knob = hslider("[1]Gauss[style:knob][tooltip:Gaussian ROM morph: 0=warm PS1 blanket -> 33=backwards/MSB phase scramble -> 66=anti-Gaussian ringing halo -> 100=inverted-tap comb.]", 0.52, 0.0, 1.0, 0.001);
+hdr_knob = hslider("[0]Header[style:knob][tooltip:XA header rot morph: 0=clean XA2 -> 33=hollow XA3/FLAT mismatch -> 66=resonant XA4 ring -> 100=shift-nibble 2x/4x bursts.]", 0.48, 0.0, 1.0, 0.001):si.smoo;
+gaus_knob = hslider("[1]Gauss[style:knob][tooltip:Gaussian ROM morph: 0=warm PS1 blanket -> 33=backwards/MSB phase scramble -> 66=anti-Gaussian ringing halo -> 100=inverted-tap comb.]", 0.52, 0.0, 1.0, 0.001):si.smoo;
 clk_knob = hslider("[2]Clock[style:knob][tooltip:SPU clock/buffer morph: 0=22.05 kHz VAG -> 33=Gaussian pitch droop -> 66=frozen h0/h1 smear -> 100=deep 3.5 kHz starve & voice stall.]", 0.38, 0.0, 1.0, 0.001);
 tone_knob = hslider("[3]Tone[style:knob][tooltip:Post-SPU reconstruction LPF to tame header-burst & anti-Gaussian comb fizz (0=dark 1.8 kHz, 78=crisp, 100=raw 19 kHz).]", 0.78, 0.0, 1.0, 0.001);
 
@@ -42,7 +42,7 @@ tone_knob = hslider("[3]Tone[style:knob][tooltip:Post-SPU reconstruction LPF to 
 shape_raw = hslider("[4]Fault[style:knob][tooltip:Failure pattern from dense oxidized SPU chatter (0) to sparse scratched-disc dropouts (1).]", 0.40, 0.0, 1.0, 0.001);
 sag_knob = hslider("[5]Sag[style:knob][tooltip:Master transient-triggered unit decay depth (0 = healthy 22.05 kHz PS1 SPU, 100 = haunted meltdown).]", 0.68, 0.0, 1.0, 0.001);
 recov_raw = hslider("[6]Recov[style:knob][tooltip:Squared SPU recovery time (2 ms micro-glitch to 400 ms slow-healing Gaussian melt).]", 0.38, 0.0, 1.0, 0.001);
-mix_knob = hslider("[7]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full failing PS1 SPU, 75-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001);
+mix_knob = hslider("[7]Mix[style:knob][tooltip:Parallel dry/wet blend (100 = full failing PS1 SPU, 75-85 preserves punch).]", 0.85, 0.0, 1.0, 0.001):si.smoo;
 
 // Page 3: Output Trim
 level_knob = hslider("[8]Level[style:knob][curve:stock_vol][tooltip:Master output trim (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;

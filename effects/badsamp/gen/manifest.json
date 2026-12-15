@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 104,
+  "state_bytes": 112,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -76,5 +76,5 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "c07652ecff93908ad3fdc80f44ca3ac50aff5efeea4e6fa564a14c51be5b043a"
+  "source_sha256": "158a1836098ed2aca63b76a012cf69af19621cb5faf8550baf49184aa54a22b1"
 }

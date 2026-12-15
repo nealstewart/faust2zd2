@@ -64,7 +64,7 @@
       "name": "Tone",
       "max": 100,
       "default": 40,
-      "explanation": "SPX90 12 kHz DAC reconstruction LPF & 16-bit grit (0 = 15.5 kHz open, 40 = exact 12 kHz SPX90, 100 = dark 5.2 kHz)."
+      "explanation": "SPX90 12 kHz DAC reconstruction LPF (0 = 15.5 kHz open, 40 = exact 12 kHz SPX90, 100 = dark 5.2 kHz)."
     },
     {
       "name": "Mix",
@@ -92,5 +92,5 @@
     }
   ],
   "footswitch": {},
-  "source_sha256": "edd3478ff78bc06eee763c67f8153bcf454642e194caa9844d491c9ff953eb5a"
+  "source_sha256": "c6ef1f20396c4e9d35be6d8f8ad6888249afb79d14f12c68c546e09fdad79131"
 }
