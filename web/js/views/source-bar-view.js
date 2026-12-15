@@ -88,7 +88,8 @@ export const sourceTabsView = ({
               }}
             >
               ${!layer.toggle && layer.running ? html`<span class="layer-dot ${layer.liveTone}"></span>` : null}
-              ${tab.label}
+              <span class="tab-label-full">${tab.label}</span>
+              <span class="tab-label-short">${tab.shortLabel || tab.label}</span>
             </button>
             ${layer.toggle
               ? html`
@@ -592,12 +593,20 @@ export const sourceBarView = ({
       }
     : null;
 
+  const ui = stores.ui;
+  const useMobileSourceDrawer = !compactSignal && Boolean(ui);
+
   return html`
     <section
       id=${id || nothing}
       class=${compactSignal
         ? watch(() => `source-bar${extraClass ? ` ${extraClass}` : ''}${compactSignal.value ? ' compact' : ''}`)
-        : `source-bar${extraClass ? ` ${extraClass}` : ''}`}
+        : useMobileSourceDrawer
+          ? watch(
+              () =>
+                `source-bar${extraClass ? ` ${extraClass}` : ''}${ui.sourceDrawerOpen.value ? ' mobile-source-open' : ''}`
+            )
+          : `source-bar${extraClass ? ` ${extraClass}` : ''}`}
     >
       <div class="source-bar-top">
         <div class="transport-cluster">
@@ -616,6 +625,21 @@ export const sourceBarView = ({
             `;
           })}
           ${tempoBoxView({ tempo: stores.tempo })}
+          ${useMobileSourceDrawer
+            ? watch(() => {
+                const open = ui.sourceDrawerOpen.value;
+                return html`
+                  <button
+                    id="mobileSourceToggleBtn"
+                    type="button"
+                    class="btn btn-sm mobile-only ${open ? 'btn-toggle active' : 'btn-ghost'}"
+                    aria-expanded=${String(open)}
+                    title="Show or hide active source controls"
+                    @click=${() => ui.toggleSourceDrawerOpen()}
+                  >${open ? 'Source ▴' : 'Source ▾'}</button>
+                `;
+              })
+            : null}
         </div>
 
         ${sourceTabsView({ tabs, sources: stores.sources, actions, onSelectTab })}

@@ -221,7 +221,7 @@ export const pedalboardView = ({ stores, actions }) => {
 
   return html`
     <main class="stage">
-      <div class="stage-toolbar">
+      <div class=${watch(() => `stage-toolbar${ui.chainsDrawerOpen.value ? ' chains-open' : ''}`)}>
         <div class="chain-info">
           <button
             id="openSidebarBtn"
@@ -241,6 +241,20 @@ export const pedalboardView = ({ stores, actions }) => {
             `;
           })}
           <span id="chainSummary" class="mono muted">${watch(chain.chainSummary)}</span>
+          ${watch(() => {
+            const open = ui.chainsDrawerOpen.value;
+            const dirty = chain.activeChainIdentity.value.dirty;
+            return html`
+              <button
+                id="mobileChainsToggleBtn"
+                type="button"
+                class="btn btn-sm mobile-only ${open ? 'btn-toggle active' : 'btn-ghost'}"
+                aria-expanded=${String(open)}
+                title="Load presets or save/clear pedalboard chain"
+                @click=${() => ui.toggleChainsDrawerOpen()}
+              >Chains${dirty ? '*' : ''} ${open ? '▴' : '▾'}</button>
+            `;
+          })}
         </div>
 
         ${watch(() => {
@@ -284,29 +298,31 @@ export const pedalboardView = ({ stores, actions }) => {
                 </optgroup>
               </select>
 
-              <button
-                id="saveChainBtn"
-                type="button"
-                class="btn btn-primary btn-sm"
-                title="Save current pedalboard chain to browser storage"
-                @click=${() => actions.saveChain()}
-              >${saveToastActive ? '✓ Saved' : 'Save Chain'}</button>
+              <div class="preset-actions">
+                <button
+                  id="saveChainBtn"
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  title="Save current pedalboard chain to browser storage"
+                  @click=${() => actions.saveChain()}
+                >${saveToastActive ? '✓ Saved' : 'Save Chain'}</button>
 
-              <button
-                id="deleteChainBtn"
-                type="button"
-                class="btn btn-ghost btn-sm"
-                ?hidden=${!activeSavedChainName}
-                title=${activeSavedChainName ? `Delete saved chain "${activeSavedChainName}"` : 'Delete the currently loaded saved chain'}
-                @click=${() => actions.deleteActiveSavedChain()}
-              >Delete</button>
+                <button
+                  id="deleteChainBtn"
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  ?hidden=${!activeSavedChainName}
+                  title=${activeSavedChainName ? `Delete saved chain "${activeSavedChainName}"` : 'Delete the currently loaded saved chain'}
+                  @click=${() => actions.deleteActiveSavedChain()}
+                >Delete</button>
 
-              <button
-                id="clearChainBtn"
-                type="button"
-                class="btn btn-ghost btn-sm"
-                @click=${() => chain.clearChain()}
-              >Clear Chain</button>
+                <button
+                  id="clearChainBtn"
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  @click=${() => chain.clearChain()}
+                >Clear Chain</button>
+              </div>
             </div>
           `;
         })}

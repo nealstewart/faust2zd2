@@ -1353,8 +1353,13 @@ button, input, select {
 
 /* Desktop pass-through wrappers so mobile grouping doesn't affect desktop layout */
 .topbar-head,
-.synth-extras {
+.synth-extras,
+.preset-actions {
   display: contents;
+}
+
+.tab-label-short {
+  display: none;
 }
 
 /* Sidebar header row & mobile drawer backdrop */
@@ -1424,15 +1429,15 @@ button, input, select {
     z-index: 30;
     flex-direction: column;
     align-items: stretch;
-    padding: 10px 12px;
-    gap: 10px;
+    padding: 8px 10px;
+    gap: 8px;
   }
 
   .topbar-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
   }
 
@@ -1443,9 +1448,9 @@ button, input, select {
   }
 
   .brand-logo {
-    width: 32px;
-    height: 32px;
-    font-size: 14px;
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
   }
 
   .brand h1 {
@@ -1460,21 +1465,23 @@ button, input, select {
   .topbar-mobile-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
   }
 
   #mobileBypassBtn {
-    min-width: 72px;
-    min-height: 40px;
-    padding: 0 12px;
-    font-size: 13px;
+    min-width: 68px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    border-radius: 8px;
   }
 
   #toggleMasterBtn {
-    min-height: 40px;
-    padding: 0 12px;
-    font-size: 13px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    border-radius: 8px;
   }
 
   .topbar-audio-cluster {
@@ -1493,13 +1500,33 @@ button, input, select {
 
   .topbar.master-open .master-bar.mobile-collapsible {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     width: 100%;
-    gap: 10px;
+    gap: 6px 10px;
     padding-top: 2px;
   }
 
   .topbar.master-open #globalBypassBtn {
     display: none;
+  }
+
+  .topbar.master-open .mini-slider {
+    flex: 1 1 100%;
+    min-height: 32px;
+    gap: 8px;
+  }
+
+  .topbar.master-open .mini-slider > span:first-child {
+    width: 34px;
+    flex-shrink: 0;
+  }
+
+  .topbar.master-open #panicBtn {
+    width: 100%;
+    min-height: 38px;
+    justify-content: center;
+    margin-top: 2px;
   }
 
   .scope-box canvas {
@@ -1513,7 +1540,7 @@ button, input, select {
 
   .mini-slider {
     flex: 1 1 110px;
-    min-height: 36px;
+    min-height: 34px;
   }
 
   .mini-slider input[type="range"] {
@@ -1522,37 +1549,148 @@ button, input, select {
     width: auto;
   }
 
-  /* Minimal source bar with large buttons */
+  /* Compact two-row source bar with collapsible detail drawer */
   .source-bar {
-    padding: 10px 12px;
-    gap: 10px;
+    padding: 8px 10px;
+    gap: 8px;
   }
 
   .source-bar-top {
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
+    gap: 8px;
+  }
+
+  .transport-cluster {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  #masterPauseBtn {
+    min-width: 78px;
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    justify-content: center;
+  }
+
+  #mobileSourceToggleBtn {
+    margin-left: auto;
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .tab-label-full {
+    display: none;
+  }
+
+  .tab-label-short {
+    display: inline;
   }
 
   .source-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
     width: 100%;
     padding: 3px;
-    border-radius: 10px;
+    border-radius: 9px;
   }
 
-  .tab-btn {
-    flex: 1;
-    min-height: 40px;
-    padding: 8px 6px;
-    font-size: 13px;
-    border-radius: 7px;
+  .source-tab-chip {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    border-radius: 6px;
+  }
+
+  .source-tab-chip .tab-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 36px;
+    padding: 4px 3px;
+    font-size: 11px;
+    border-radius: 6px 0 0 6px;
+    justify-content: center;
+    gap: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .source-tab-chip .tab-layer-toggle {
+    flex-shrink: 0;
+    min-width: 24px;
+    padding: 0 5px;
+    font-size: 9.5px;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .source-tab-chip .tab-layer-toggle .layer-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  /* Use display:contents so hidden secondary controls add zero vertical gap */
+  .source-bar-right {
+    display: contents;
+  }
+
+  .source-bar:not(.mobile-source-open) .source-bar-right .mini-slider {
+    display: none;
+  }
+
+  .source-bar.mobile-source-open .source-bar-right .mini-slider {
+    display: flex;
+    width: 100%;
+    padding: 6px 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 36px;
+  }
+
+  .source-bar-right #audioCtxState {
+    display: none;
+    width: 100%;
     text-align: center;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .source-bar-right #audioCtxState.needs-attention {
+    display: block;
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.12);
+  }
+
+  .source-bar:not(.mobile-source-open) .bench-source-panels {
+    display: none;
+  }
+
+  .source-bar.mobile-source-open .synth-extras {
+    display: flex;
+  }
+
+  .source-bar.mobile-source-open #toggleSynthExtrasBtn {
+    display: none !important;
   }
 
   .source-panel {
     flex: 1 1 100%;
     width: 100%;
-    gap: 10px;
+    gap: 8px;
     padding: 0;
     background: transparent;
     border: none;
@@ -1560,7 +1698,8 @@ button, input, select {
     box-shadow: none;
   }
 
-  #panel-synth {
+  #panel-synth,
+  #panel-drums {
     flex-wrap: wrap;
     overflow-x: visible;
   }
@@ -1569,7 +1708,8 @@ button, input, select {
     margin-left: 0;
   }
 
-  #panel-synth .synth-primary {
+  #panel-synth .synth-primary,
+  #panel-drums .synth-primary {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1580,24 +1720,37 @@ button, input, select {
     width: auto;
     flex: 1 1 auto;
     height: auto;
-    min-height: 44px;
-    font-size: 14px;
+    min-height: 42px;
+    font-size: 13px;
     justify-content: center;
-    border-radius: 9px;
+    border-radius: 8px;
   }
 
-  #acidRandBtn {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+  #acidRandBtn,
+  #drumRandBtn {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 38px;
     justify-content: center;
-    font-size: 17px;
-    border-radius: 9px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  #acidRandBtn::after {
+    content: " Randomize Acid Pattern";
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  #drumRandBtn::after {
+    content: " Randomize Drum Beat";
+    font-size: 12px;
+    font-weight: 700;
   }
 
   #toggleSynthExtrasBtn {
-    min-height: 44px;
+    min-height: 40px;
     padding: 0 13px;
     font-size: 13px;
     border-radius: 9px;
@@ -1891,19 +2044,22 @@ button, input, select {
     justify-content: center;
   }
 
-  /* Simplified stage toolbar with large action buttons */
+  /* Simplified stage toolbar with collapsible Chains/Presets drawer */
   .stage {
     min-height: 55vh;
   }
 
   .stage-toolbar {
-    padding: 10px 12px;
+    padding: 8px 10px;
     gap: 8px;
   }
 
   .chain-info {
+    display: flex;
+    align-items: center;
     width: 100%;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
   }
 
   .chain-label,
@@ -1912,46 +2068,114 @@ button, input, select {
   }
 
   #openSidebarBtn {
-    width: 100%;
-    min-height: 46px;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 12px;
     justify-content: center;
-    font-size: 14px;
-    border-radius: 10px;
+    font-size: 13px;
+    border-radius: 9px;
   }
 
-  .preset-group {
+  #chainBudget {
+    flex-shrink: 0;
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  #mobileChainsToggleBtn {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+
+  .stage-toolbar:not(.chains-open) .preset-group {
+    display: none;
+  }
+
+  .stage-toolbar.chains-open .preset-group {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     width: 100%;
-    flex-wrap: wrap;
     gap: 8px;
+    padding-top: 2px;
   }
 
-  .preset-group > .muted {
+  .preset-group > .muted,
+  #activeChainBadge {
     display: none;
   }
 
   .bpm-box {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     padding-right: 0;
     border-right: none;
+    flex-shrink: 1;
+    min-width: 0;
   }
 
-  .bpm-box .bpm-input,
+  .bpm-box > .muted {
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .bpm-box .bpm-input {
+    width: 50px;
+    min-height: 38px;
+    padding: 4px 4px;
+    text-align: center;
+    border-radius: 7px;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .bpm-box .bpm-input::-webkit-inner-spin-button,
+  .bpm-box .bpm-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
   .bpm-box .btn {
-    min-height: 40px;
+    min-height: 38px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    border-radius: 7px;
   }
 
   .preset-group .select-input {
-    flex: 1 1 180px;
+    flex: none;
+    width: 100%;
     min-width: 0;
-    min-height: 44px;
-    border-radius: 9px;
+    min-height: 40px;
+    border-radius: 8px;
+  }
+
+  .preset-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .preset-actions .btn {
+    flex: 1 1 0;
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    justify-content: center;
+    border-radius: 8px;
   }
 
   #clearChainBtn {
-    min-height: 44px;
-    padding: 8px 14px;
+    min-height: 40px;
+    padding: 6px 10px;
   }
 
   /* Vertical Accordion Pedalboard — only one effect open at a time */
@@ -2420,18 +2644,5 @@ button, input, select {
   .app-nav,
   .nav-ref-link {
     display: none;
-  }
-
-  .source-tab-chip {
-    flex: 1 1 auto;
-  }
-
-  .source-bar-right {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .chain-identity-badge {
-    max-width: 130px;
   }
 }
