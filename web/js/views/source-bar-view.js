@@ -15,6 +15,7 @@ import {
   DRUM_PATTERN_OPTIONS,
   KEYBOARD_NOTES,
   SOURCE_TABS,
+  SYNTH_COMBO_OPTIONS,
   SYNTH_PATTERN_OPTIONS,
   SYNTH_VOICE_OPTIONS,
 } from '../core/constants.js';
@@ -246,8 +247,9 @@ export const sourcePanelsView = ({
       const extrasOpen = synth.extrasOpen.value;
       const curVoice = synth.voice.value;
       const curPattern = synth.pattern.value;
+      const activeCombo = synth.activeComboId.value;
+      const comboMenuOpen = synth.comboMenuOpen.value;
       const tr = synth.transportLabels.value;
-      const showEnv = synth.showAcidEnv.value;
       const pressedMap = synth.pressedKeys.value;
 
       return html`
@@ -281,37 +283,106 @@ export const sourcePanelsView = ({
           </div>
 
           <div id="synthExtras" class="synth-extras${extrasOpen ? ' open' : ''}">
-            <div class="synth-selects">
-              <select
-                id="synthVoiceSelect"
-                class="select-input"
-                title="Synth voice"
-                .value=${curVoice}
-                @change=${(e) => synth.setParam({ voice: e.target.value })}
+            <div
+              class="synth-selects synth-combo-anchor"
+              @keydown=${(e) => {
+                if (e.key === 'Escape' && comboMenuOpen) synth.setComboMenuOpen(false);
+              }}
+            >
+              <div
+                class="synth-split-select${comboMenuOpen ? ' combo-menu-open' : ''}"
+                role="group"
+                aria-label="Synth Voice, Pattern, and Curated Combos"
               >
-                ${SYNTH_VOICE_OPTIONS.map((opt) => html`
-                  <option value=${opt.id} .selected=${curVoice === opt.id}>${opt.label}</option>
-                `)}
-              </select>
+                <div class="synth-seg synth-seg-voice">
+                  <span class="synth-seg-title">VOICE</span>
+                  <select
+                    id="synthVoiceSelect"
+                    class="synth-seg-select"
+                    aria-label="Synth Voice (Timbre)"
+                    title="Voice (Timbre) — tap to swap instrument"
+                    .value=${curVoice}
+                    @change=${(e) => synth.setParam({ voice: e.target.value })}
+                  >
+                    ${SYNTH_VOICE_OPTIONS.map((opt) => html`
+                      <option value=${opt.id} .selected=${curVoice === opt.id}>${opt.label}</option>
+                    `)}
+                  </select>
+                </div>
 
-              <select
-                id="acidPatternSelect"
-                class="select-input"
-                title="Synth sequence pattern (synced to toolbar BPM)"
-                .value=${curPattern}
-                @change=${(e) => actions.changeSynthPattern(e.target.value)}
-              >
-                ${SYNTH_PATTERN_OPTIONS.map((opt) => html`
-                  <option value=${opt.id} .selected=${curPattern === opt.id}>${opt.label}</option>
-                `)}
-              </select>
+                <div class="synth-seg synth-seg-pattern">
+                  <span class="synth-seg-title">PATTERN</span>
+                  <select
+                    id="acidPatternSelect"
+                    class="synth-seg-select"
+                    aria-label="Synth Pattern (Sequence)"
+                    title="Pattern (Notes &amp; Rhythm) — tap to swap sequence"
+                    .value=${curPattern}
+                    @change=${(e) => actions.changeSynthPattern(e.target.value)}
+                  >
+                    ${SYNTH_PATTERN_OPTIONS.map((opt) => html`
+                      <option value=${opt.id} .selected=${curPattern === opt.id}>${opt.label}</option>
+                    `)}
+                  </select>
+                </div>
+
+                <button
+                  id="synthComboBtn"
+                  type="button"
+                  class="synth-seg-combo${activeCombo !== '__custom__' ? ' matched' : ''}${comboMenuOpen ? ' open' : ''}"
+                  aria-haspopup="listbox"
+                  aria-expanded=${String(comboMenuOpen)}
+                  title="Pick both Voice + Pattern together"
+                  @click=${() => synth.toggleComboMenuOpen()}
+                >
+                  <span class="synth-seg-title">BOTH</span>
+                  <span class="synth-seg-combo-glyph" aria-hidden="true">${comboMenuOpen ? '★▴' : '★▾'}</span>
+                </button>
+              </div>
+
+              ${comboMenuOpen
+                ? html`
+                    <div
+                      class="synth-combo-backdrop"
+                      aria-hidden="true"
+                      @click=${() => synth.setComboMenuOpen(false)}
+                    ></div>
+                    <div
+                      id="synthComboPopover"
+                      class="synth-combo-popover"
+                      role="listbox"
+                      aria-label="Pick Voice and Pattern together"
+                    >
+                      <div class="synth-combo-list">
+                        ${SYNTH_COMBO_OPTIONS.map((opt) => {
+                          const vLabel = SYNTH_VOICE_OPTIONS.find((v) => v.id === opt.voice)?.label || opt.voice;
+                          const pLabel = SYNTH_PATTERN_OPTIONS.find((p) => p.id === opt.pattern)?.label || opt.pattern;
+                          const isSelected = activeCombo === opt.id;
+                          return html`
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected=${String(isSelected)}
+                              class="synth-combo-row${isSelected ? ' active' : ''}"
+                              data-combo-id=${opt.id}
+                              @click=${() => actions.changeSynthCombo(opt.id)}
+                            >
+                              <span class="synth-combo-cell synth-combo-voice">${vLabel}</span>
+                              <span class="synth-combo-cell synth-combo-pattern">${pLabel}</span>
+                            </button>
+                          `;
+                        })}
+                      </div>
+                    </div>
+                  `
+                : null}
             </div>
 
             <div class="synth-knobs-group">
               ${watch(() => miniKnobView({
                 id: 'acidCutoffSlider',
                 label: 'CUT',
-                title: '303 Filter Cutoff',
+                title: 'Filter Cutoff (works on all voices)',
                 value: synth.cutoff.value,
                 defaultValue: 38,
                 onChange: (v) => synth.setParam({ cutoff: v }),
@@ -319,16 +390,16 @@ export const sourcePanelsView = ({
               ${watch(() => miniKnobView({
                 id: 'acidResSlider',
                 label: 'RES',
-                title: '303 Filter Resonance (Squelch)',
+                title: 'Filter Resonance (works on all voices)',
                 value: synth.resonance.value,
                 defaultValue: 72,
                 onChange: (v) => synth.setParam({ resonance: v }),
               }))}
-              <span id="acidEnvGroup" class="acid-env-group" ?hidden=${!showEnv}>
+              <span id="acidEnvGroup" class="acid-env-group">
                 ${watch(() => miniKnobView({
                   id: 'acidFltEnvSlider',
                   label: 'F.ENV',
-                  title: '303 Filter Envelope (Depth & Decay)',
+                  title: 'Filter Envelope Depth & Decay',
                   value: synth.fltEnv.value,
                   defaultValue: 55,
                   onChange: (v) => synth.setParam({ fltEnv: v }),
@@ -336,7 +407,7 @@ export const sourcePanelsView = ({
                 ${watch(() => miniKnobView({
                   id: 'acidAmpEnvSlider',
                   label: 'A.ENV',
-                  title: '303 Amp Envelope (Gate & Release)',
+                  title: 'Amp Envelope Gate & Release',
                   value: synth.ampEnv.value,
                   defaultValue: 55,
                   onChange: (v) => synth.setParam({ ampEnv: v }),

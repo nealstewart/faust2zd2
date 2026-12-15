@@ -36,6 +36,60 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
   let sh101Voice = null;
   let synthMasterGain = null;
   const activePadEnvs = new Set();
+  const activeVoiceFilters = new Set();
+
+  function updateLiveFilter() {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const sy = getState().sources.synth;
+    const cutNorm = sy.cutoff / 100;
+    const resNorm = sy.resonance / 100;
+    const now = ctx.currentTime;
+
+    if (acidVoice && acidVoice.f1.context === ctx) {
+      const baseCut = 90 * Math.pow(31, cutNorm);
+      const q1 = 1.0 + resNorm * 14.5;
+      const q2 = 0.8 + resNorm * 7.5;
+      acidVoice.f1.Q.setTargetAtTime(q1, now, 0.015);
+      acidVoice.f2.Q.setTargetAtTime(q2, now, 0.015);
+      acidVoice.f1.frequency.setTargetAtTime(Math.max(70, baseCut), now, 0.025);
+      acidVoice.f2.frequency.setTargetAtTime(Math.max(80, baseCut * 1.15), now, 0.025);
+    }
+
+    if (sh101Voice && sh101Voice.f1.context === ctx) {
+      const baseCut = 110 * Math.pow(9, cutNorm);
+      const q1 = 0.7 + resNorm * 2.2;
+      sh101Voice.f1.Q.setTargetAtTime(q1, now, 0.015);
+      sh101Voice.f1.frequency.setTargetAtTime(Math.max(85, baseCut), now, 0.025);
+      sh101Voice.f2.frequency.setTargetAtTime(Math.max(85, baseCut), now, 0.025);
+    }
+
+    for (const entry of activeVoiceFilters) {
+      try {
+        if (entry.kind === 'pad') {
+          const baseCut = 180 * Math.pow(10, cutNorm);
+          entry.f1.frequency.setTargetAtTime(baseCut * 2.2, now, 0.03);
+          entry.f1.Q.setTargetAtTime(1.2 + resNorm * 5.2, now, 0.02);
+          if (entry.f2) {
+            entry.f2.frequency.setTargetAtTime(baseCut * 2.6, now, 0.03);
+            entry.f2.Q.setTargetAtTime(0.9 + resNorm * 2.6, now, 0.02);
+          }
+        } else if (entry.kind === 'saw_pad') {
+          const cutoff = 200 * Math.pow(40, cutNorm);
+          entry.f1.frequency.setTargetAtTime(cutoff, now, 0.025);
+          entry.f1.Q.setTargetAtTime(0.7 + resNorm * 5.5, now, 0.02);
+        } else if (entry.kind === 'guitar') {
+          const cutoff = 380 * Math.pow(24, cutNorm);
+          entry.f1.frequency.setTargetAtTime(cutoff, now, 0.02);
+          entry.f1.Q.setTargetAtTime(0.707 + resNorm * 5.5, now, 0.02);
+        } else if (entry.kind === 'pluck') {
+          const cutoff = 180 * Math.pow(28, cutNorm);
+          entry.f1.frequency.setTargetAtTime(cutoff, now, 0.02);
+          entry.f1.Q.setTargetAtTime(0.8 + resNorm * 8.5, now, 0.02);
+        }
+      } catch {}
+    }
+  }
 
   function ensureSynthMasterGain() {
     const ctx = getCtx();
@@ -140,10 +194,8 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     const sy = getState().sources.synth;
     const cutNorm = sy.cutoff / 100;
     const resNorm = sy.resonance / 100;
-    const patVal = sy.pattern;
-    const useEnv = patVal === 'acid1' || patVal === 'acid2' || patVal === 'sh101';
-    const fltEnvNorm = useEnv ? sy.fltEnv / 100 : 0.55;
-    const ampEnvNorm = useEnv ? sy.ampEnv / 100 : 0.55;
+    const fltEnvNorm = sy.fltEnv / 100;
+    const ampEnvNorm = sy.ampEnv / 100;
 
     const baseCut = 110 * Math.pow(9, cutNorm);
     const envHz = (70 + fltEnvNorm * 480) * (accent ? 1.35 : 1.0);
@@ -210,9 +262,8 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
 
     const cutNorm = sy.cutoff / 100;
     const resNorm = sy.resonance / 100;
-    const isAcidLine = sy.pattern === 'acid1' || sy.pattern === 'acid2';
-    const fltEnvNorm = isAcidLine ? sy.fltEnv / 100 : 0.55;
-    const ampEnvNorm = isAcidLine ? sy.ampEnv / 100 : 0.55;
+    const fltEnvNorm = sy.fltEnv / 100;
+    const ampEnvNorm = sy.ampEnv / 100;
 
     const baseCut = 90 * Math.pow(31, cutNorm);
     const envMult = 1.2 + fltEnvNorm * (accent ? 12.0 : 5.5);
@@ -263,49 +314,27 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     }
   }
 
-  function scheduleWholeSawNote(freq, when, noteDur, peakAmp = 0.42) {
-    const ctx = getCtx();
-    const inputBus = getInputBus();
-    if (!ctx || !inputBus) return;
-    const attack = 0.005;
-    const release = Math.min(0.04, noteDur * 0.1);
-    const holdEnd = Math.max(when + attack, when + noteDur - release);
-    const endTime = when + noteDur;
-
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(freq, when);
-
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, when);
-    env.gain.linearRampToValueAtTime(peakAmp, when + attack);
-    env.gain.setValueAtTime(peakAmp, holdEnd);
-    env.gain.exponentialRampToValueAtTime(0.0001, endTime);
-
-    osc.connect(env);
-    env.connect(inputBus);
-    osc.start(when);
-    osc.stop(endTime + 0.02);
-  }
-
   function schedulePadNote(freq, when, holdDur = 2.4, peakAmp = 0.14, pan = 0) {
     const ctx = getCtx();
     const synthBus = ensureSynthMasterGain();
     if (!ctx || !synthBus) return;
 
     const sy = getState().sources.synth;
-    const attack = 1.35;
-    const release = 2.4;
+    const cutNorm = sy.cutoff / 100;
+    const resNorm = sy.resonance / 100;
+    const fltEnvNorm = sy.fltEnv / 100;
+    const ampEnvNorm = sy.ampEnv / 100;
+
+    const attack = Math.min(holdDur * 0.65, 0.35 + ampEnvNorm * 1.35);
+    const release = 0.55 + ampEnvNorm * 2.4;
     const releaseStart = when + attack + holdDur;
     const endTime = releaseStart + release;
 
-    const cutNorm = sy.cutoff / 100;
-    const resNorm = sy.resonance / 100;
-
     const baseCut = 180 * Math.pow(10, cutNorm);
-    const peak1 = Math.min(8200, baseCut * 4.4);
-    const midDip = Math.min(4800, baseCut * 2.0);
-    const peak2 = Math.min(7200, baseCut * 3.5);
+    const envDepth = 0.35 + fltEnvNorm * 1.15;
+    const peak1 = Math.min(8200, baseCut * (1.2 + 3.2 * envDepth));
+    const midDip = Math.min(4800, baseCut * (1.0 + 1.0 * envDepth));
+    const peak2 = Math.min(7200, baseCut * (1.1 + 2.4 * envDepth));
     const tailCut = Math.max(95, baseCut * 0.6);
     const q1 = 1.2 + resNorm * 5.2;
     const q2 = 0.9 + resNorm * 2.6;
@@ -391,7 +420,9 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
       env.connect(synthBus);
     }
 
+    const filterEntry = { f1, f2, kind: 'pad' };
     activePadEnvs.add(env);
+    activeVoiceFilters.add(filterEntry);
     osc1.start(when);
     osc2.start(when);
     oscSub.start(when);
@@ -406,6 +437,7 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
 
     osc1.onended = () => {
       activePadEnvs.delete(env);
+      activeVoiceFilters.delete(filterEntry);
       try { env.disconnect(); } catch {}
     };
   }
@@ -418,12 +450,15 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     const sy = getState().sources.synth;
     const cutNorm = sy.cutoff / 100;
     const resNorm = sy.resonance / 100;
-    const cutoff = 280 * Math.pow(29.3, cutNorm);
-    const q = 0.7 + resNorm * 3.8;
+    const fltEnvNorm = sy.fltEnv / 100;
+    const ampEnvNorm = sy.ampEnv / 100;
+    const baseCut = 200 * Math.pow(40, cutNorm);
+    const peakCut = Math.min(11000, baseCut * (1.0 + fltEnvNorm * 2.8));
+    const q = 0.7 + resNorm * 5.5;
 
-    const attack = 0.32;
-    const release = 0.55;
-    const releaseStart = when + attack + Math.max(0.25, holdDur);
+    const attack = Math.min(holdDur * 0.5, 0.06 + ampEnvNorm * 0.42);
+    const release = 0.16 + ampEnvNorm * 0.72;
+    const releaseStart = when + attack + Math.max(0.15, holdDur);
     const endTime = releaseStart + release;
     const stopAt = endTime + 0.06;
 
@@ -438,7 +473,9 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
 
     const filt = ctx.createBiquadFilter();
     filt.type = 'lowpass';
-    filt.frequency.setValueAtTime(cutoff, when);
+    filt.frequency.setValueAtTime(baseCut, when);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(80, peakCut), when + Math.max(0.02, attack));
+    filt.frequency.exponentialRampToValueAtTime(Math.max(80, baseCut), endTime);
     filt.Q.setValueAtTime(q, when);
 
     const env = ctx.createGain();
@@ -453,7 +490,9 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     filt.connect(env);
     env.connect(synthBus);
 
+    const filterEntry = { f1: filt, kind: 'saw_pad' };
     activePadEnvs.add(env);
+    activeVoiceFilters.add(filterEntry);
     osc1.start(when);
     osc2.start(when);
     osc1.stop(stopAt);
@@ -461,6 +500,7 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
 
     osc1.onended = () => {
       activePadEnvs.delete(env);
+      activeVoiceFilters.delete(filterEntry);
       try { env.disconnect(); } catch {}
     };
   }
@@ -474,8 +514,11 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     const sy = getState().sources.synth;
     const cutNorm = sy.cutoff / 100;
     const resNorm = sy.resonance / 100;
+    const fltEnvNorm = sy.fltEnv / 100;
+    const ampEnvNorm = sy.ampEnv / 100;
 
-    const dur = Math.min(2.6, Math.max(0.55, holdDur + 0.55));
+    const effHold = holdDur * (0.45 + ampEnvNorm * 0.95);
+    const dur = Math.min(2.6, Math.max(0.35, effHold + 0.35 + ampEnvNorm * 0.35));
     const totalSamples = Math.floor(dur * sr);
     const period = sr / freq;
     const N = Math.max(8, Math.floor(period));
@@ -532,11 +575,14 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
 
     const lpf = ctx.createBiquadFilter();
     lpf.type = 'lowpass';
-    lpf.frequency.setValueAtTime(4200 + cutNorm * 4800, when);
-    lpf.Q.setValueAtTime(0.707, when);
+    const baseLpf = 380 * Math.pow(24, cutNorm);
+    const peakLpf = Math.min(11500, baseLpf * (1.0 + fltEnvNorm * 3.5));
+    lpf.frequency.setValueAtTime(peakLpf, when);
+    lpf.frequency.exponentialRampToValueAtTime(Math.max(120, baseLpf), when + Math.max(0.08, effHold * 0.6));
+    lpf.Q.setValueAtTime(0.707 + resNorm * 5.5, when);
 
     const env = ctx.createGain();
-    const relStart = when + Math.max(0.2, holdDur);
+    const relStart = when + Math.max(0.12, effHold);
     const endTime = when + dur;
     env.gain.setValueAtTime(peakAmp, when);
     env.gain.setValueAtTime(peakAmp, relStart);
@@ -548,19 +594,33 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     lpf.connect(env);
     env.connect(synthBus);
 
+    const filterEntry = { f1: lpf, kind: 'guitar' };
     activePadEnvs.add(env);
+    activeVoiceFilters.add(filterEntry);
     src.start(when);
     src.stop(endTime + 0.02);
     src.onended = () => {
       activePadEnvs.delete(env);
+      activeVoiceFilters.delete(filterEntry);
       try { env.disconnect(); } catch {}
     };
   }
 
-  function schedulePluckNote(freq, when, duration = 0.45) {
+  function schedulePluckNote(freq, when, duration = 0.45, peakAmp = 0.42) {
     const ctx = getCtx();
     const synthBus = ensureSynthMasterGain();
     if (!ctx || !synthBus) return;
+
+    const sy = getState().sources.synth;
+    const cutNorm = sy.cutoff / 100;
+    const resNorm = sy.resonance / 100;
+    const fltEnvNorm = sy.fltEnv / 100;
+    const ampEnvNorm = sy.ampEnv / 100;
+
+    const effDur = Math.max(0.12, duration * (0.45 + ampEnvNorm * 1.1));
+    const baseCut = 180 * Math.pow(28, cutNorm);
+    const peakCut = Math.min(11500, baseCut * (1.2 + fltEnvNorm * 6.5));
+    const fltDec = Math.max(0.06, Math.min(effDur, 0.08 + fltEnvNorm * 0.48));
 
     const env = ctx.createGain();
     env.connect(synthBus);
@@ -568,47 +628,91 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     const osc2 = ctx.createOscillator();
     const filt = ctx.createBiquadFilter();
     filt.type = 'lowpass';
+    filt.Q.setValueAtTime(0.8 + resNorm * 8.5, when);
 
     osc1.type = 'sawtooth';
     osc2.type = 'triangle';
     osc1.frequency.setValueAtTime(freq, when);
     osc2.frequency.setValueAtTime(freq * 2.002, when);
-    filt.frequency.setValueAtTime(3400, when);
-    filt.frequency.exponentialRampToValueAtTime(380, when + 0.35);
+    filt.frequency.setValueAtTime(peakCut, when);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(85, baseCut), when + fltDec);
     env.gain.setValueAtTime(0.001, when);
-    env.gain.linearRampToValueAtTime(0.42, when + 0.006);
-    env.gain.exponentialRampToValueAtTime(0.001, when + duration);
+    env.gain.linearRampToValueAtTime(peakAmp, when + 0.006);
+    env.gain.exponentialRampToValueAtTime(0.001, when + effDur);
+
+    const filterEntry = { f1: filt, kind: 'pluck' };
+    activePadEnvs.add(env);
+    activeVoiceFilters.add(filterEntry);
 
     osc1.connect(filt);
     osc2.connect(filt);
     filt.connect(env);
     osc1.start(when);
     osc2.start(when);
-    osc1.stop(when + duration + 0.05);
-    osc2.stop(when + duration + 0.05);
+    osc1.stop(when + effDur + 0.05);
+    osc2.stop(when + effDur + 0.05);
+    osc1.onended = () => {
+      activePadEnvs.delete(env);
+      activeVoiceFilters.delete(filterEntry);
+      try { env.disconnect(); } catch {}
+    };
   }
 
-  let strumToggle = 0;
+  function isMonoVoice(voice) {
+    return voice === 'acid_saw' || voice === 'acid_sqr' || voice === 'sh101';
+  }
 
-  function scheduleGuitarStrum(
+  function scheduleVoiceNote(
+    voice,
+    freq,
+    when,
+    dur,
+    { accent = false, slide = false, peakAmp = 0.24, pan = 0, monoOctaveUp = false } = {}
+  ) {
+    const v = voice === 'guitar_strum' ? 'guitar' : voice;
+    if (v === 'acid_saw' || v === 'acid_sqr') {
+      scheduleAcidStep(monoOctaveUp ? freq : freq, when, dur, accent, slide);
+    } else if (v === 'sh101') {
+      scheduleSh101Step(monoOctaveUp ? freq : freq, when, dur, accent, slide);
+    } else if (v === 'guitar') {
+      scheduleGuitarNote(freq, when, dur, peakAmp);
+    } else if (v === 'saw_pad') {
+      scheduleSimpleSawPadNote(freq, when, dur, peakAmp * 0.65);
+    } else if (v === 'pad') {
+      schedulePadNote(freq, when, dur, peakAmp * 0.65, pan);
+    } else {
+      schedulePluckNote(freq, when, dur, Math.min(0.42, peakAmp * 1.35));
+    }
+  }
+
+  function scheduleVoiceStrum(
+    voice,
     freqs,
     when,
-    { direction = 'down', holdDur = 0.85, peakAmp = 0.16, spreadSec = 0.017, mute = false } = {}
+    { direction = 'down', holdDur = 0.85, peakAmp = 0.16, spreadSec = 0.017, mute = false, accent = false } = {}
   ) {
+    const v = voice === 'guitar_strum' ? 'guitar' : voice;
+    if (isMonoVoice(v)) {
+      const f = direction === 'up' ? freqs[Math.min(freqs.length - 1, 2)] : freqs[0];
+      scheduleVoiceNote(v, f, when, mute ? holdDur * 0.35 : holdDur, { accent, slide: false });
+      return;
+    }
     const ordered = direction === 'up' ? [...freqs].reverse() : freqs;
     const n = ordered.length;
     const effHold = mute ? Math.min(0.14, holdDur * 0.35) : holdDur;
     ordered.forEach((f, idx) => {
-      // Slight human strum-rake acceleration + micro-jitter
       const jitter = (Math.random() - 0.5) * 0.0025;
       const t = Math.max(when, when + idx * spreadSec + jitter);
-      // Down-strums emphasize bass/root slightly; up-strums emphasize treble shimmer
       const posWeight =
         direction === 'up'
           ? 1.05 - (idx / Math.max(1, n - 1)) * 0.25
           : 1.08 - (idx / Math.max(1, n - 1)) * 0.22;
       const amp = peakAmp * posWeight * (mute ? 0.62 : 1.0);
-      scheduleGuitarNote(f, t, effHold, amp);
+      scheduleVoiceNote(v, f, t, effHold, {
+        accent,
+        peakAmp: amp,
+        pan: ((idx / Math.max(1, n - 1)) - 0.5) * 0.6,
+      });
     });
   }
 
@@ -616,7 +720,8 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     const ctx = getCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const voice = getState().sources.synth.voice;
+    const sy = getState().sources.synth;
+    const voice = sy.voice === 'guitar_strum' ? 'guitar' : sy.voice;
 
     if (voice === 'acid_saw' || voice === 'acid_sqr') {
       scheduleAcidStep(freq * 0.5, now, duration, true, false);
@@ -624,30 +729,12 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
       scheduleSh101Step(freq * 0.5, now, duration, true, false);
     } else if (voice === 'guitar') {
       scheduleGuitarNote(freq * 0.5, now, Math.max(0.95, duration * 1.8), 0.34);
-    } else if (voice === 'guitar_strum') {
-      // Open-voiced 6-string Jazzmaster maj9 chord rooted one octave below key
-      const root = freq * 0.5;
-      const chordFreqs = [
-        root,
-        root * Math.pow(2, 7 / 12),   // 5th
-        root * 2,                     // octave
-        root * Math.pow(2, 16 / 12),  // major 3rd
-        root * Math.pow(2, 19 / 12),  // high 5th
-        root * Math.pow(2, 26 / 12),  // lush 9th
-      ];
-      const dir = (strumToggle++ % 2 === 0) ? 'down' : 'up';
-      scheduleGuitarStrum(chordFreqs, now, {
-        direction: dir,
-        holdDur: Math.max(1.05, duration * 2.0),
-        peakAmp: 0.16,
-        spreadSec: dir === 'down' ? 0.018 : 0.013,
-      });
     } else if (voice === 'saw_pad') {
       scheduleSimpleSawPadNote(freq, now, Math.max(0.85, duration), 0.22);
     } else if (voice === 'pad') {
       schedulePadNote(freq, now, Math.max(1.2, duration), 0.24, 0);
     } else {
-      schedulePluckNote(freq, now, duration);
+      schedulePluckNote(freq, now, duration, 0.42);
     }
   }
 
@@ -679,11 +766,16 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     const bpm = s.tempo.bpm;
     const sy = s.sources.synth;
     const patVal = sy.pattern;
+    const voice = sy.voice === 'guitar_strum' ? 'guitar' : sy.voice;
 
     if (patVal === 'whole_saw') {
       const barDur = (60.0 / bpm) * 4.0;
       while (stepState.nextTime < ctx.currentTime + 0.2) {
-        scheduleWholeSawNote(110.0, stepState.nextTime, barDur * 0.94, 0.42);
+        scheduleVoiceNote(voice, 110.0, stepState.nextTime, barDur * 0.92, {
+          accent: true,
+          slide: false,
+          peakAmp: 0.34,
+        });
         stepState.nextTime += barDur;
         stepState.step++;
       }
@@ -694,7 +786,6 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
       const eighthDur = (60.0 / bpm) * 0.5;
       if (patVal === 'guitar_strum') {
         // Classic dreampop / shoegaze 8th-note strumming pattern: D - D U - U D U
-        // (1 = down accent, 2 = down, 3 = up, 4 = soft ghost up, 0 = rest)
         const strumSeq = [1, 0, 2, 3, 0, 3, 2, 4];
         while (stepState.nextTime < ctx.currentTime + 0.16) {
           const chords = sy.guitarChords;
@@ -707,17 +798,14 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
             const isUp = stroke === 3 || stroke === 4;
             const isAccent = stroke === 1;
             const isGhost = stroke === 4;
-            scheduleGuitarStrum(
-              isUp ? freqs.slice(2) : freqs,
-              stepState.nextTime,
-              {
-                direction: isUp ? 'up' : 'down',
-                holdDur: isAccent ? eighthDur * 3.8 : (isUp ? eighthDur * 2.2 : eighthDur * 2.8),
-                peakAmp: isAccent ? 0.17 : (isGhost ? 0.11 : 0.14),
-                spreadSec: isUp ? 0.012 : 0.017,
-                mute: isGhost,
-              }
-            );
+            scheduleVoiceStrum(voice, isUp ? freqs.slice(2) : freqs, stepState.nextTime, {
+              direction: isUp ? 'up' : 'down',
+              holdDur: isAccent ? eighthDur * 3.8 : (isUp ? eighthDur * 2.2 : eighthDur * 2.8),
+              peakAmp: isAccent ? 0.17 : (isGhost ? 0.11 : 0.14),
+              spreadSec: isUp ? 0.012 : 0.017,
+              mute: isGhost,
+              accent: isAccent,
+            });
           }
           stepState.nextTime += eighthDur;
           stepState.step++;
@@ -732,22 +820,20 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
         const stepInBar = stepState.step % 8;
         const chord = chords[barIdx];
         if (stepInBar === 0) {
-          chord.forEach((midi, sIdx) => {
-            scheduleGuitarNote(
-              midiToFreq(midi),
-              stepState.nextTime + sIdx * 0.014,
-              eighthDur * 5.2,
-              sIdx === 0 ? 0.22 : 0.16
-            );
+          const freqs = chord.map((m) => midiToFreq(m));
+          scheduleVoiceStrum(voice, freqs, stepState.nextTime, {
+            direction: 'down',
+            holdDur: eighthDur * 5.2,
+            peakAmp: 0.18,
+            spreadSec: 0.014,
+            accent: true,
           });
         } else {
           const sIdx = arpOrder[stepInBar] % chord.length;
-          scheduleGuitarNote(
-            midiToFreq(chord[sIdx]),
-            stepState.nextTime,
-            eighthDur * 3.0,
-            stepInBar === 4 ? 0.23 : 0.19
-          );
+          scheduleVoiceNote(voice, midiToFreq(chord[sIdx]), stepState.nextTime, eighthDur * 3.0, {
+            accent: stepInBar === 4,
+            peakAmp: stepInBar === 4 ? 0.23 : 0.19,
+          });
         }
         stepState.nextTime += eighthDur;
         stepState.step++;
@@ -756,25 +842,26 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     }
 
     if (isPadPattern(patVal)) {
-      const useSimpleSaw = patVal === 'detuned_saw_pad' || sy.voice === 'saw_pad';
+      const isLongSwell = patVal === 'dreamy_pad';
       const chordDur = (60.0 / bpm) * 8.0;
-      const holdDur = useSimpleSaw ? Math.max(1.2, chordDur - 0.55) : Math.max(1.8, chordDur - 0.8);
+      const holdDur = isLongSwell ? Math.max(1.8, chordDur - 0.8) : Math.max(1.2, chordDur - 0.55);
       const pans = [-0.45, -0.15, 0.15, 0.45];
       while (stepState.nextTime < ctx.currentTime + 0.25) {
         const chord = sy.padChords[stepState.step % sy.padChords.length];
-        chord.forEach((midi, i) => {
-          if (useSimpleSaw) {
-            scheduleSimpleSawPadNote(midiToFreq(midi), stepState.nextTime, holdDur, 0.11);
-          } else {
-            schedulePadNote(
-              midiToFreq(midi),
-              stepState.nextTime + i * 0.06,
-              holdDur,
-              0.125,
-              pans[i % pans.length]
-            );
-          }
-        });
+        if (isMonoVoice(voice)) {
+          scheduleVoiceNote(voice, midiToFreq(chord[0]), stepState.nextTime, holdDur, {
+            accent: true,
+            slide: false,
+          });
+        } else {
+          chord.forEach((midi, i) => {
+            const stagger = isLongSwell ? i * 0.06 : 0;
+            scheduleVoiceNote(voice, midiToFreq(midi), stepState.nextTime + stagger, holdDur, {
+              peakAmp: 0.18,
+              pan: pans[i % pans.length],
+            });
+          });
+        }
         stepState.nextTime += chordDur;
         stepState.step++;
       }
@@ -789,33 +876,19 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
       const prevStep = steps[(idx + 15) % 16];
       if (step && step.n !== null) {
         const freq = midiToFreq(step.n);
-        const voice = sy.voice;
-        if (voice === 'acid_saw' || voice === 'acid_sqr') {
-          scheduleAcidStep(freq, stepState.nextTime, stepDur, Boolean(step.a), Boolean(prevStep && prevStep.s));
-        } else if (voice === 'sh101') {
-          scheduleSh101Step(freq, stepState.nextTime, stepDur, Boolean(step.a), Boolean(prevStep && prevStep.s));
-        } else if (voice === 'guitar') {
-          scheduleGuitarNote(freq * 2, stepState.nextTime, Math.max(0.55, stepDur * 3.5), step.a ? 0.30 : 0.22);
-        } else if (voice === 'guitar_strum') {
-          const root = freq * 2;
-          const dir = (stepState.step % 2 === 0) ? 'down' : 'up';
-          scheduleGuitarStrum(
-            [root, root * Math.pow(2, 7 / 12), root * 2, root * Math.pow(2, 16 / 12), root * Math.pow(2, 26 / 12)],
-            stepState.nextTime,
-            {
-              direction: dir,
-              holdDur: Math.max(0.45, stepDur * 3.2),
-              peakAmp: step.a ? 0.16 : 0.12,
-              spreadSec: dir === 'down' ? 0.015 : 0.011,
-            }
-          );
-        } else if (voice === 'saw_pad') {
-          scheduleSimpleSawPadNote(freq * 2, stepState.nextTime, Math.max(0.6, stepDur * 3), 0.13);
-        } else if (voice === 'pad') {
-          schedulePadNote(freq * 2, stepState.nextTime, Math.max(1.2, stepDur * 4), 0.14, 0);
-        } else {
-          schedulePluckNote(freq * 2, stepState.nextTime, stepDur * 1.6);
-        }
+        const playFreq = isMonoVoice(voice) ? freq : freq * 2;
+        const dur = isMonoVoice(voice)
+          ? stepDur
+          : voice === 'pad'
+            ? Math.max(1.2, stepDur * 4)
+            : voice === 'guitar'
+              ? Math.max(0.55, stepDur * 3.5)
+              : Math.max(0.45, stepDur * 2.5);
+        scheduleVoiceNote(voice, playFreq, stepState.nextTime, dur, {
+          accent: Boolean(step.a),
+          slide: Boolean(prevStep && prevStep.s),
+          peakAmp: step.a ? 0.30 : 0.22,
+        });
       }
       stepState.nextTime += stepDur;
       stepState.step++;
@@ -824,6 +897,7 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
 
   return {
     ensureSynthMasterGain,
+    updateLiveFilter,
     triggerNoteNow,
     silenceMonoVoices,
     fadeOutActivePads,

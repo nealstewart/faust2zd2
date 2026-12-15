@@ -261,10 +261,20 @@ describe('Shared bench signal stores (telemetryStore, masterStore, tempoStore, s
     const sources = createSourcesStore({
       lastPausedSources: { synth: true, drums: false, sample: false },
     });
-    sources.synth.selectPattern('jangle_guitar');
+    sources.synth.selectCombo('jangle_guitar');
     assertEqual(sources.synth.voice.value, 'guitar');
+    assertEqual(sources.synth.pattern.value, 'jangle_guitar');
+    assertEqual(sources.synth.activeComboId.value, 'jangle_guitar');
+
+    // Selecting a pattern alone keeps the current voice independent
     sources.synth.selectPattern('sh101');
+    assertEqual(sources.synth.voice.value, 'guitar');
+    assertEqual(sources.synth.pattern.value, 'sh101');
+    assertEqual(sources.synth.activeComboId.value, '__custom__');
+
+    sources.synth.selectCombo('sh101_funk');
     assertEqual(sources.synth.voice.value, 'sh101');
+    assertEqual(sources.synth.pattern.value, 'sh101');
 
     sources.drums.selectPattern('electro808');
     assertEqual(sources.drums.kit.value, '808');

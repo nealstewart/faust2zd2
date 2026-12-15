@@ -44,7 +44,7 @@ describe('Cross-app shared bench store parity (Auditioner vs Studio)', () => {
         s.master.setParam({ inputGainPct: 135, synthDrumBalance: 25 });
         s.tempo.tapTempo(1000);
         s.tempo.tapTempo(1500);
-        s.sources.synth.selectPattern('jangle_guitar');
+        s.sources.synth.selectCombo('jangle_guitar');
         s.sources.drums.selectPattern('electro808');
         s.telemetry.recordMeters({
           inL: 0.4,

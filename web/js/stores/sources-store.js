@@ -11,16 +11,20 @@ import {
   DREAMY_PAD_CHORDS,
   DRUM_PATTERNS,
   JANGLE_GUITAR_CHORDS,
+  SYNTH_COMBO_OPTIONS,
   cloneDrumPattern,
   isGuitarPattern,
   isPadPattern,
 } from '../core/constants.js';
 import { batch, computed, readonly, signal } from '../core/signals.js';
 
+const normalizeVoiceId = (v) => (v === 'guitar_strum' ? 'guitar' : v);
+
 export function createSynthStore(initial = {}, { onStartedPlaying = null } = {}) {
   const playing = signal(Boolean(initial.playing ?? false));
-  const voice = signal(initial.voice ?? 'saw_pad');
+  const voice = signal(normalizeVoiceId(initial.voice ?? 'saw_pad'));
   const pattern = signal(initial.pattern ?? 'detuned_saw_pad');
+  const comboMenuOpen = signal(false);
   const cutoff = signal(clamp(0, 100, Number(initial.cutoff ?? 38)));
   const resonance = signal(clamp(0, 100, Number(initial.resonance ?? 72)));
   const fltEnv = signal(clamp(0, 100, Number(initial.fltEnv ?? 55)));
@@ -43,9 +47,13 @@ export function createSynthStore(initial = {}, { onStartedPlaying = null } = {})
   );
   const pressedKeys = signal({ ...(initial.pressedKeys || {}) });
 
-  const showAcidEnv = computed(() => {
+  const showAcidEnv = computed(() => true);
+
+  const activeComboId = computed(() => {
+    const v = voice.value;
     const p = pattern.value;
-    return p === 'acid1' || p === 'acid2' || p === 'sh101';
+    const match = SYNTH_COMBO_OPTIONS.find((c) => c.voice === v && c.pattern === p);
+    return match ? match.id : '__custom__';
   });
 
   const transportLabels = computed(() => {
@@ -68,6 +76,8 @@ export function createSynthStore(initial = {}, { onStartedPlaying = null } = {})
     playing: readonly(playing),
     voice: readonly(voice),
     pattern: readonly(pattern),
+    comboMenuOpen: readonly(comboMenuOpen),
+    activeComboId,
     cutoff: readonly(cutoff),
     resonance: readonly(resonance),
     fltEnv: readonly(fltEnv),
@@ -110,7 +120,10 @@ export function createSynthStore(initial = {}, { onStartedPlaying = null } = {})
     setParam(patch) {
       if (!patch || typeof patch !== 'object') return;
       batch(() => {
-        if (typeof patch.voice === 'string') voice.value = patch.voice;
+        if (typeof patch.voice === 'string') {
+          voice.value = normalizeVoiceId(patch.voice);
+          comboMenuOpen.value = false;
+        }
         if (patch.cutoff !== undefined) cutoff.value = clamp(0, 100, Math.round(Number(patch.cutoff)));
         if (patch.resonance !== undefined) resonance.value = clamp(0, 100, Math.round(Number(patch.resonance)));
         if (patch.fltEnv !== undefined) fltEnv.value = clamp(0, 100, Math.round(Number(patch.fltEnv)));
@@ -122,35 +135,44 @@ export function createSynthStore(initial = {}, { onStartedPlaying = null } = {})
       extrasOpen.value = !extrasOpen.peek();
     },
 
+    setComboMenuOpen(open) {
+      comboMenuOpen.value = Boolean(open);
+    },
+
+    toggleComboMenuOpen() {
+      comboMenuOpen.value = !comboMenuOpen.peek();
+    },
+
+    selectCombo(comboId) {
+      const combo = SYNTH_COMBO_OPTIONS.find((c) => c.id === comboId);
+      if (!combo) return;
+      batch(() => {
+        if (isGuitarPattern(combo.pattern)) {
+          guitarChords.value = JANGLE_GUITAR_CHORDS.map((c) => [...c]);
+        } else if (isPadPattern(combo.pattern)) {
+          padChords.value = DREAMY_PAD_CHORDS.map((c) => [...c]);
+        } else if (ACID_PATTERNS[combo.pattern]) {
+          acidSteps.value = ACID_PATTERNS[combo.pattern].map((s) => ({ ...s }));
+        }
+        voice.value = normalizeVoiceId(combo.voice);
+        pattern.value = combo.pattern;
+        comboMenuOpen.value = false;
+      });
+    },
+
     selectPattern(patternId) {
       const val = String(patternId || '');
       if (!val) return;
       batch(() => {
-        let nextVoice = voice.peek();
         if (isGuitarPattern(val)) {
-          nextVoice = val === 'guitar_strum' ? 'guitar_strum' : 'guitar';
           guitarChords.value = JANGLE_GUITAR_CHORDS.map((c) => [...c]);
         } else if (isPadPattern(val)) {
-          nextVoice = val === 'detuned_saw_pad' ? 'saw_pad' : 'pad';
           padChords.value = DREAMY_PAD_CHORDS.map((c) => [...c]);
-        } else {
-          if (ACID_PATTERNS[val]) {
-            acidSteps.value = ACID_PATTERNS[val].map((s) => ({ ...s }));
-          }
-          if (val === 'sh101') {
-            nextVoice = 'sh101';
-          } else if (
-            nextVoice === 'pad' ||
-            nextVoice === 'saw_pad' ||
-            nextVoice === 'sh101' ||
-            nextVoice === 'guitar' ||
-            nextVoice === 'guitar_strum'
-          ) {
-            nextVoice = 'acid_saw';
-          }
+        } else if (ACID_PATTERNS[val]) {
+          acidSteps.value = ACID_PATTERNS[val].map((s) => ({ ...s }));
         }
         pattern.value = val;
-        voice.value = nextVoice;
+        comboMenuOpen.value = false;
       });
     },
 

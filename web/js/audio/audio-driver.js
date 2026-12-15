@@ -139,6 +139,11 @@ export function createAudioDriver(stores, callbacks = {}, options = {}) {
     drumRack.ensureDrumMasterGain();
   }
 
+  function syncSynthFilter() {
+    if (!ctx) return;
+    synthRack.updateLiveFilter();
+  }
+
   function postSlotBpm(slotId, bpm) {
     if (!worklet) return;
     const qtrMs = 60000.0 / clamp(40, 300, bpm);
@@ -770,6 +775,7 @@ export function createAudioDriver(stores, callbacks = {}, options = {}) {
     setExternalParam,
     postMaster,
     syncMixBuses,
+    syncSynthFilter,
     addSlot,
     loadRawWasmSlot,
     removeSlot,

@@ -192,12 +192,11 @@ export const KEYBOARD_NOTES = Object.freeze([
 ]);
 
 export const SYNTH_VOICE_OPTIONS = Object.freeze([
-  { id: 'acid_saw', label: 'TB-303 Acid Saw' },
-  { id: 'acid_sqr', label: 'TB-303 Acid Square' },
-  { id: 'sh101',    label: 'SH-101 Rubbery Bass' },
-  { id: 'pluck',    label: 'Pluck' },
-  { id: 'guitar',       label: 'Jangle Guitar (Single-Coil)' },
-  { id: 'guitar_strum', label: 'Guitar Strum (Jazzmaster Chord)' },
+  { id: 'acid_saw', label: 'TB-303 Saw' },
+  { id: 'acid_sqr', label: 'TB-303 Square' },
+  { id: 'sh101',    label: 'SH-101 Bass' },
+  { id: 'pluck',    label: 'Synth Pluck' },
+  { id: 'guitar',   label: 'Single-Coil Guitar' },
   { id: 'saw_pad',  label: 'Detuned Saw Pad' },
   { id: 'pad',      label: 'Dreamy Pad' },
 ]);
@@ -205,14 +204,27 @@ export const SYNTH_VOICE_OPTIONS = Object.freeze([
 export const SYNTH_PATTERN_OPTIONS = Object.freeze([
   { id: 'acid1',           label: 'Acid 1 (Classic)' },
   { id: 'acid2',           label: 'Acid 2 (Phuture)' },
-  { id: 'sh101',           label: 'SH-101 Electro Funk' },
+  { id: 'sh101',           label: 'Electro Funk' },
   { id: 'ebm',             label: 'EBM Octave' },
   { id: 'minimal',         label: 'Dark Minimal' },
-  { id: 'jangle_guitar',   label: 'Jangle Guitar (Arp & Chords)' },
-  { id: 'guitar_strum',    label: 'Guitar Strum (Shoegaze Down/Up)' },
-  { id: 'detuned_saw_pad', label: 'Detuned Saw Pad' },
-  { id: 'dreamy_pad',      label: 'Dreamy Pad (Long)' },
-  { id: 'whole_saw',       label: 'Whole Note Saw (A2)' },
+  { id: 'jangle_guitar',   label: 'Jangle Arp & Chords' },
+  { id: 'guitar_strum',    label: 'Shoegaze Strum (D-DU-UDU)' },
+  { id: 'detuned_saw_pad', label: 'Slow Chords (2-Bar)' },
+  { id: 'dreamy_pad',      label: 'Long Swell Chords' },
+  { id: 'whole_saw',       label: 'Whole Note (A2)' },
+]);
+
+export const SYNTH_COMBO_OPTIONS = Object.freeze([
+  { id: 'saw_pad_chords',  label: 'Detuned Saw Pad · Slow Chords',  voice: 'saw_pad',  pattern: 'detuned_saw_pad' },
+  { id: 'dreamy_pad',      label: 'Dreamy Pad · Long Swell',        voice: 'pad',      pattern: 'dreamy_pad' },
+  { id: 'jangle_guitar',   label: 'Single-Coil · Jangle Arp',       voice: 'guitar',   pattern: 'jangle_guitar' },
+  { id: 'shoegaze_strum',  label: 'Single-Coil · Shoegaze Strum',   voice: 'guitar',   pattern: 'guitar_strum' },
+  { id: 'acid_classic',    label: 'TB-303 Saw · Acid 1',            voice: 'acid_saw', pattern: 'acid1' },
+  { id: 'acid_phuture',    label: 'TB-303 Square · Acid 2',         voice: 'acid_sqr', pattern: 'acid2' },
+  { id: 'sh101_funk',      label: 'SH-101 Bass · Electro Funk',     voice: 'sh101',    pattern: 'sh101' },
+  { id: 'ebm_octave',      label: 'TB-303 Saw · EBM Octave',        voice: 'acid_saw', pattern: 'ebm' },
+  { id: 'minimal_dark',    label: 'TB-303 Saw · Dark Minimal',      voice: 'acid_saw', pattern: 'minimal' },
+  { id: 'whole_saw_drone', label: 'TB-303 Saw · Whole Note (A2)',   voice: 'acid_saw', pattern: 'whole_saw' },
 ]);
 
 export const DRUM_KIT_OPTIONS = Object.freeze([

@@ -1351,6 +1351,216 @@ button, input, select {
   background: var(--border-hi);
 }
 
+#panel-synth:has(.combo-menu-open) {
+  overflow: visible;
+}
+
+/* Single combined 3-zone dropdown: [ VOICE / Voice ▾ | PATTERN / Pattern ▾ | BOTH / ★▾ ] */
+.synth-combo-anchor {
+  position: relative;
+  --synth-voice-col: 152px;
+  --synth-pattern-col: 186px;
+  --synth-combo-cap: 42px;
+}
+
+.synth-split-select {
+  display: grid;
+  grid-template-columns: var(--synth-voice-col) var(--synth-pattern-col) var(--synth-combo-cap);
+  align-items: stretch;
+  border: 1.5px solid var(--border-hi);
+  border-radius: 6px;
+  background: var(--bg-2);
+  overflow: hidden;
+  max-width: 100%;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.synth-split-select.combo-menu-open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+  border-radius: 6px 6px 0 0;
+}
+
+.synth-split-select.combo-menu-open .synth-seg {
+  background: var(--bg-1);
+}
+
+.synth-seg {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 2px 6px 2px;
+  transition: background 0.12s ease;
+}
+
+.synth-seg:hover,
+.synth-seg:focus-within {
+  background: var(--bg-1);
+}
+
+.synth-seg-title {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  line-height: 1.1;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.synth-seg-select {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 0 0;
+  margin: 0;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.synth-seg-pattern {
+  border-left: 1px solid var(--border);
+}
+
+.synth-seg-combo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 4px;
+  border: none;
+  border-left: 1px solid var(--border);
+  background: var(--bg-1);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.synth-seg-combo:hover {
+  background: var(--bg-3);
+  color: var(--text);
+}
+
+.synth-seg-combo.matched {
+  color: var(--accent-dark);
+}
+
+.synth-seg-combo.open {
+  background: var(--lcd-bg);
+  color: var(--lcd-text);
+  border-left-color: #06633d;
+}
+
+.synth-seg-combo.open .synth-seg-title {
+  color: var(--lcd-text);
+}
+
+.synth-seg-combo-glyph {
+  pointer-events: none;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.synth-combo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  background: transparent;
+}
+
+/* 2-column paired dropdown mirroring [ Voice | Pattern ] simultaneously */
+.synth-combo-popover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  z-index: 49;
+  background: var(--bg-2);
+  border: 1.5px solid var(--accent);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 10px 26px rgba(6, 24, 41, 0.22);
+  overflow: hidden;
+}
+
+.synth-combo-header {
+  display: grid;
+  grid-template-columns: var(--synth-voice-col) minmax(0, 1fr);
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: var(--text-dim);
+}
+
+.synth-combo-header > span {
+  padding: 5px 8px;
+}
+
+.synth-combo-header > span:last-child {
+  border-left: 1px solid var(--border);
+}
+
+.synth-combo-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.synth-combo-row {
+  display: grid;
+  grid-template-columns: var(--synth-voice-col) minmax(0, 1fr);
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid rgba(158, 192, 223, 0.32);
+  background: var(--bg-2);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.synth-combo-row:last-child {
+  border-bottom: none;
+}
+
+.synth-combo-row:hover {
+  background: var(--bg-3);
+}
+
+.synth-combo-row.active {
+  background: var(--lcd-bg);
+  color: var(--lcd-text);
+  font-weight: 800;
+}
+
+.synth-combo-cell {
+  padding: 6px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.synth-combo-pattern {
+  border-left: 1px solid rgba(158, 192, 223, 0.55);
+}
+
+.synth-combo-row.active .synth-combo-pattern {
+  border-left-color: rgba(4, 59, 36, 0.28);
+}
+
 /* Desktop pass-through wrappers so mobile grouping doesn't affect desktop layout */
 .topbar-head,
 .synth-extras,
@@ -1775,10 +1985,68 @@ button, input, select {
   }
 
   .synth-selects {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 8px;
     width: 100%;
+  }
+
+  .synth-combo-anchor {
+    --synth-combo-cap: 46px;
+  }
+
+  .synth-split-select {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--synth-combo-cap);
+    width: 100%;
+    border-radius: 8px;
+  }
+
+  .synth-split-select.combo-menu-open {
+    border-radius: 8px 8px 0 0;
+  }
+
+  .synth-combo-popover {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .synth-combo-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .synth-combo-row {
+    grid-template-columns: calc((100% - var(--synth-combo-cap)) / 2) minmax(0, 1fr);
+  }
+
+  .synth-combo-cell {
+    padding: 8px 8px;
+    font-size: 12px;
+  }
+
+  .synth-seg {
+    padding: 4px 8px 5px;
+  }
+
+  .synth-seg-title {
+    font-size: 9px;
+  }
+
+  .synth-seg-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 24px;
+    padding: 2px 0 0;
+    font-size: 13px;
+  }
+
+  .synth-seg-combo {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 4px;
+    font-size: 12px;
   }
 
   .synth-selects .select-input {
@@ -1787,6 +2055,12 @@ button, input, select {
     min-height: 40px;
     padding: 6px 10px;
     border-radius: 8px;
+  }
+
+  #panel-drums .synth-selects {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
   }
 
   .synth-knobs-group {

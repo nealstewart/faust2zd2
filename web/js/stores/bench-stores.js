@@ -97,10 +97,24 @@ export function bindBenchAudioEffects(bench, audio) {
     }
   });
 
+  let firstSynthFilter = true;
+  const disposeSynthFilter = effect(() => {
+    void sources.synth.cutoff.value;
+    void sources.synth.resonance.value;
+    if (firstSynthFilter) {
+      firstSynthFilter = false;
+      return;
+    }
+    if (audio.isReady() && typeof audio.syncSynthFilter === 'function') {
+      audio.syncSynthFilter();
+    }
+  });
+
   return () => {
     disposeMaster();
     disposeMixBus();
     disposeLoop();
+    disposeSynthFilter();
   };
 }
 
@@ -193,6 +207,11 @@ export function createBenchActions({ bench, audio }, deps = {}) {
         return Promise.resolve();
       }
       return startSynth();
+    },
+
+    changeSynthCombo(comboId) {
+      synth.selectCombo(comboId);
+      audio.resetSynthPatternPhase();
     },
 
     changeSynthPattern(patternId) {
