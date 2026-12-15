@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 136,
+  "state_bytes": 152,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -19,11 +19,13 @@
       "values": [
         "SINGLE",
         "DUAL",
+        "DUAL M",
         "TRI",
-        "PING"
+        "PING",
+        "MONO"
       ],
       "default": 0,
-      "explanation": "Tape head topology (SINGLE = classic stereo tape echo, DUAL = staggered 2-head bounce, TRI = RE-201 3-head wash, PING = stereo ping-pong)."
+      "explanation": "Tape head topology (SINGLE = stereo tape echo, DUAL = staggered 2-head stereo, DUAL M = mono-folded 2-head, TRI = RE-201 3-head wash, PING = stereo ping-pong, MONO = centered single-head mono)."
     },
     {
       "name": "Format",
@@ -109,5 +111,5 @@
   ],
   "footswitch": {},
   "credits": "Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis model)",
-  "source_sha256": "86c241a1e70c71e686c800510531aee871a22063bf5c416d56ee077b0b8c6299"
+  "source_sha256": "365154829f197e1b845e5b02c15ed81319c13b6825b69978c78d9212b51818f4"
 }

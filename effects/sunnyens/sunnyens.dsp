@@ -13,7 +13,7 @@
 //       * Asymmetric TDA1022 MOSFET soft saturation (even + odd harmonics)
 //       * 3x cubic Lagrange fractional delays + delay-coupled clock bandwidth breathing
 //       * 2-pole 12 dB/oct Sallen-Key reconstruction LPF + DC blocker
-//   - Four Modes: SOLNA (stereo), VP330 (darker vocal strings), WIDE (Haible), MONO (1974 sum)
+//   - Three Modes: SOLNA (classic), VP330 (darker vocal strings), WIDE (Haible) + Out (ST/MONO)
 //
 // Credits & Thanks: Freek Sangster (Bucket-Brigade Device invention); Jurgen Haible (Solina Triple Chorus analysis & stereo expansion).
 
@@ -32,50 +32,48 @@ import("stdfaust.lib");
 import("pedal.lib");
 
 // ---- 7 Knobs + Trailing Footswitch Toggle (2 Pages of 4 on Zoom MS-70CDR+) ----
-mode_sel = hslider("Mode[1][values:SOLNA|VP330|WIDE|MONO][tooltip:Ensemble voicing (SOLNA = stereo Solina, VP330 = dark vocal strings, WIDE = Haible wide, MONO = 1974 mono sum).]", 0, 0, 3, 1);
+mode_sel = hslider("Mode[1][values:SOLNA|VP330|WIDE][tooltip:Ensemble voicing (SOLNA = classic Solina, VP330 = dark vocal strings, WIDE = Haible wide).]", 0, 0, 2, 1);
 rate_knob = hslider("Rate[2][tooltip:Dual-LFO rate scale (50 = authentic 0.60 Hz slow + 6.0 Hz fast Solina speeds; S-curve fine control around 35..65).]", 50, 0, 100, 1)*0.01;
 depth_knob = hslider("Depth[3][tooltip:3-phase TDA1022 BBD sweep depth (65 = classic Solina string swirl; 45..85 is lush sweet spot).]", 65, 0, 100, 1)*0.01:si.smoo;
 shimm_knob = hslider("Shimm[4][tooltip:Fast 6 Hz vibrato shimmer balance (0 = pure slow 3-phase chorus, 50 = authentic Solina, 100 = intense bowed shimmer).]", 50, 0, 100, 1)*0.01:si.smoo;
 tone_knob = hslider("Tone[5][tooltip:12 dB/oct Sallen-Key BBD LPF & asymmetric saturation (0 = 14.5 kHz open, 50 = classic 11 kHz TDA1022, 100 = dark 4.2 kHz).]", 50, 0, 100, 1)*0.01;
 mix_knob = hslider("Mix[6][tooltip:Dry/Wet blend (50 = classic chorus, 85 = lush Solina wash, 100 = authentic 100% wet hardware Solina).]", 85, 0, 100, 1)*0.01;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
+out_mono = hslider("Out[8][values:ST|MONO][tooltip:Output routing (ST = stereo 3-phase spread, MONO = equal 3-voice 1974 mono sum onto L/R).]", 0, 0, 1, 1);
 
 // ---- 1. Hardware-Calibrated Mode Tables & Sweet-Spot Tapers (Block-Rate) ----
-sel4(m, v0, v1, v2, v3) = ba.if(m<0.5,
-    v0,
-    ba.if(m<1.5,
-        v1,
-        ba.if(m<2.5, v2, v3)));
+sel3(m, v0, v1, v2) = ba.if(m<0.5, v0, ba.if(m<1.5, v1, v2));
+is_mono = out_mono>0.5;
 
 r_dev = rate_knob-0.5;
 rate_trim = max(0.35, 1.0+0.65*r_dev+3.6*r_dev*r_dev*r_dev);
 
-slow_hz = sel4(mode_sel, 0.60, 0.48, 0.55, 0.60)*rate_trim;
-fast_hz = sel4(mode_sel, 6.00, 5.40, 6.20, 6.00)*rate_trim;
+slow_hz = sel3(mode_sel, 0.60, 0.48, 0.55)*rate_trim;
+fast_hz = sel3(mode_sel, 6.00, 5.40, 6.20)*rate_trim;
 
 // Center TDA1022 BBD delay (~5.5 ms = 242 smp in SOLNA/MONO, ~6.4 ms in VP330/WIDE)
-base_smps = sel4(mode_sel, 242.0, 282.0, 295.0, 242.0);
+base_smps = sel3(mode_sel, 242.0, 282.0, 295.0);
 d_scale = depth_knob*(1.72-0.34*depth_knob);
-slow_exc = d_scale*sel4(mode_sel, 92.0, 105.0, 112.0, 92.0);
+slow_exc = d_scale*sel3(mode_sel, 92.0, 105.0, 112.0);
 shimm_taper = shimm_knob*(0.65+0.35*shimm_knob);
-fast_exc = d_scale*shimm_taper*sel4(mode_sel, 32.0, 24.0, 34.0, 32.0);
+fast_exc = d_scale*shimm_taper*sel3(mode_sel, 32.0, 24.0, 34.0);
 
-g1L = sel4(mode_sel, 0.85, 0.78, 0.95, 0.58);
-g2L = sel4(mode_sel, 0.58, 0.60, 0.45, 0.58);
-g3L = sel4(mode_sel, 0.15, 0.28, 0.00, 0.58);
-g1R = sel4(mode_sel, 0.15, 0.28, 0.00, 0.58);
-g2R = sel4(mode_sel, 0.58, 0.60, 0.45, 0.58);
-g3R = sel4(mode_sel, 0.85, 0.78, 0.95, 0.58);
-tone_bias = sel4(mode_sel, 0.00, 0.14, -0.06, 0.04);
+g1L = ba.if(is_mono, 0.58, sel3(mode_sel, 0.85, 0.78, 0.95));
+g2L = ba.if(is_mono, 0.58, sel3(mode_sel, 0.58, 0.60, 0.45));
+g3L = ba.if(is_mono, 0.58, sel3(mode_sel, 0.15, 0.28, 0.00));
+g1R = ba.if(is_mono, 0.58, sel3(mode_sel, 0.15, 0.28, 0.00));
+g2R = ba.if(is_mono, 0.58, sel3(mode_sel, 0.58, 0.60, 0.45));
+g3R = ba.if(is_mono, 0.58, sel3(mode_sel, 0.85, 0.78, 0.95));
+tone_bias = sel3(mode_sel, 0.00, 0.14, -0.06);
 
 // ---- 2. Block-Rate Sallen-Key BBD Filter, Asymmetric Saturation & Mix ----
 tone_eff = aa.clip(0.0, 1.0, tone_knob+tone_bias);
 tone_taper = tone_eff*(0.72+0.28*tone_eff);
 // Block-rate 12 dB/oct Sallen-Key cutoff (0 -> 14.5 kHz, 50 -> 11.0 kHz TDA1022, 100 -> 4.2 kHz)
-bbd_fc = max(4200.0, 14500.0-tone_taper*10300.0);
+bbd_fc = max(4200.0, 14500.0-tone_taper*10300.0):si.smoo;
 
-bbd_drv = 1.0+tone_eff*0.25;
-bbd_inv = 1.0/bbd_drv;
+bbd_drv = (1.0+tone_eff*0.25):si.smoo;
+bbd_inv = (1.0/(1.0+tone_eff*0.25)):si.smoo;
 asym_bias = 0.05;
 asym_dc = pd_soft_clip(asym_bias);
 
@@ -112,8 +110,12 @@ bbd_pre(x) = x:rc_hpf80:pd_svf_lp(bbd_fc, 0.76):bbd_sat;
 bbd_post(x) = x:pd_svf_lp(bbd_fc, 0.76):(_<:_-pd_ema(0.002, _));
 
 // ---- 5. Stereo-In -> 3-Voice Analog-Modeled Solina String Ensemble ----
-process(xL, xR) = (xL*dry_gain+wetL*wet_gain)*level_knob, (xR*dry_gain+wetR*wet_gain)*level_knob
+process(xL, xR) = (dryL*dry_gain+wetL*wet_gain)*level_knob, (dryR*dry_gain+wetR*wet_gain)*level_knob
     with {
+        dM = 0.5*(xL+xR);
+        dryL = ba.if(is_mono, dM, xL);
+        dryR = ba.if(is_mono, dM, xR);
+
         inL = bbd_pre(xL*0.85+xR*0.15);
         inR = bbd_pre(xR*0.85+xL*0.15);
 

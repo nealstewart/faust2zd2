@@ -32,15 +32,16 @@ declare zd2_footswitch "true";
 import("stdfaust.lib");
 import("pedal.lib");
 
-// ---- 8 Knobs (2 Pages of 4 on Zoom MS-70CDR+) ----
-mode_sel = hslider("Mode[1][values:STONE|PH2 10|PH2 12|BIPHS][tooltip:Phaser topology (STONE = 4-stage Small Stone, PH2 10 = Boss PH-2 Mode I, PH2 12 = Boss PH-2 Mode II, BIPHS = 6-stage stereo Bi-Phase).]", 1, 0, 3, 1);
-rate_hz = hslider("Rate[2][zoom:lfo_sync][tooltip:LFO sweep speed (0.07..10.0 Hz + BPM-synced note subdivisions; 0.45 Hz classic 4AD swirl).]", 0.45, 0.07, 10.0, 0.01);
-depth_k = hslider("Depth[3][tooltip:Exponential notch sweep depth (0..100).]", 70, 0, 100, 1)*0.01;
-res_k = hslider("Res[4][tooltip:Resonant feedback / Small Stone Color intensity (0..100).]", 55, 0, 100, 1)*0.01;
-center_k = hslider("Center[5][tooltip:Manual notch center frequency bias (0 = dark bass sweep, 50 = classic vocal mid, 100 = bright glassy highs).]", 50, 0, 100, 1)*0.01;
-spread_k = hslider("Spread[6][tooltip:Stereo L/R LFO phase offset (0 = mono linked, 65 = wide Lush stereo, 100 = 180-deg Bi-Phase swirl).]", 65, 0, 100, 1)*0.01;
-mix_k = hslider("Mix[7][tooltip:Dry/Wet phase cancellation blend (50 = classic unity maximum notch cancellation, 100 = vibrato-like wet).]", 50, 0, 100, 1)*0.01:si.smoo;
-level_k = hslider("Level[8][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
+// ---- 9 Knobs (3 Pages on Zoom MS-70CDR+) ----
+mode_sel = hslider("Mode[1][values:STONE|PH2 10|PH2 12|BIPHS|STN M|P10 M|P12 M|BIP M][tooltip:Phaser topology & output (0..3 stereo: STONE 4-stage, PH2 10, PH2 12, BIPHS 6-stage; 4..7 mono-summed: STN M, P10 M, P12 M, BIP M).]", 1, 0, 7, 1);
+rate_hz = hslider("Rate[2][zoom:lfo_sync][tooltip:Primary / Left LFO sweep speed (0.07..10.0 Hz + BPM-synced note subdivisions; 0.45 Hz classic 4AD swirl).]", 0.45, 0.07, 10.0, 0.01);
+depth_k = hslider("Depth[3][tooltip:Exponential notch sweep depth (0..100).]", 70, 0, 100, 1)*0.01:si.smoo;
+res_k = hslider("Res[4][tooltip:Resonant feedback / Small Stone Color intensity (0..100).]", 55, 0, 100, 1)*0.01:si.smoo;
+center_k = hslider("Center[5][tooltip:Manual notch center frequency bias (0 = dark bass sweep, 50 = classic vocal mid, 100 = bright glassy highs).]", 50, 0, 100, 1)*0.01:si.smoo;
+spread_k = hslider("Spread[6][tooltip:Stereo L/R LFO phase offset when Rate2 = 0 (0 = mono linked, 65 = wide Lush stereo, 100 = 180-deg Bi-Phase swirl).]", 65, 0, 100, 1)*0.01:si.smoo;
+rate2_hz = hslider("Rate2[7][unit:Hz][tooltip:Independent Right-channel LFO rate for asynchronous Mu-Tron Bi-Phase polyrhythms (0.00 = linked to Rate + Spread; 0.07..10.0 Hz = free R sweep).]", 0.0, 0.0, 10.0, 0.01);
+mix_k = hslider("Mix[8][tooltip:Dry/Wet phase cancellation blend (50 = classic unity maximum notch cancellation, 100 = vibrato-like wet).]", 50, 0, 100, 1)*0.01:si.smoo;
+level_k = hslider("Level[9][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 
 SR = ma.SR;
 PI = ma.PI;
@@ -53,32 +54,39 @@ ema_hz(hz) = u*(1.0-u*(0.47537-u*(0.12210-0.01324*u)))
 sel4(m, v0, v1, v2, v3) = ba.if(m<0.5, v0, ba.if(m<1.5, v1, ba.if(m<2.5, v2, v3)));
 
 // ---- 1. Block-Rate Mode, Sweep Range & Feedback Coefficients ----
-mode_i = int(aa.clip(0.0, 3.0, floor(mode_sel+0.5)));
-is_stone = ba.if(mode_i==0, 1.0, 0.0);
-is_biph = ba.if(mode_i==3, 1.0, 0.0);
+mode_raw = int(aa.clip(0.0, 7.0, floor(mode_sel+0.5)));
+is_mono = mode_raw>=4;
+mode_i = ba.if(is_mono, mode_raw-4, mode_raw);
+w_stone = ba.if(mode_i==0, 1.0, 0.0):si.smoo;
+w_ph10 = ba.if(mode_i==1, 1.0, 0.0):si.smoo;
+w_ph12 = ba.if(mode_i==2, 1.0, 0.0):si.smoo;
+w_biph = max(0.0, 1.0-w_stone-w_ph10-w_ph12);
 
 // Feedback gain (bounded <= 0.80 for lush vocal resonance without self-oscillation)
-fb_g = res_k*sel4(mode_sel, 0.76, 0.72, 0.68, 0.74);
+fb_g = res_k*(w_stone*0.76+w_ph10*0.72+w_ph12*0.68+w_biph*0.74);
 // Subtle cross-channel feedback in BIPHS mode
-x_fb = is_biph*0.22;
+x_fb = w_biph*0.22;
 
 dc_a = ema_hz(18.0);
 
 // Center frequency bias & exponential octave sweep span
 // Base center spans ~180 Hz .. 2,400 Hz; Depth sweeps +/-2.6 octaves (70 Hz .. 7 kHz in STONE)
 oct_center = 7.49+center_k*3.70;
-oct_span = depth_k*sel4(mode_sel, 2.75, 2.35, 2.15, 2.50);
+oct_span = depth_k*(w_stone*2.75+w_ph10*2.35+w_ph12*2.15+w_biph*2.50);
 
 // Dry/wet phase mix (50% = exact 0.5*dry + 0.5*wet maximum notch depth, boosted slightly for unity RMS)
 mix_c = aa.clip(0.0, 1.0, mix_k);
 dry_g = 1.0-mix_c;
 wet_g = mix_c;
 
-// ---- 2. Stereo Phase-Offset Quasi-Logarithmic LFO ----
-// Spread 0..100 maps 0..180 deg (0..pi rad); BIPHS adds extra stereo width
-ph_rad = min(PI, (spread_k+is_biph*0.25)*PI);
+// ---- 2. Stereo Phase-Offset / Dual-Rate Quasi-Logarithmic LFO ----
+// Spread 0..100 maps 0..180 deg (0..pi rad); BIPHS adds extra stereo width.
+// When Rate2 > 0, Right channel runs on an independent asynchronous LFO (Bi-Phase polyrhythm).
+ph_rad = min(PI, (spread_k+w_biph*0.25)*PI);
 lfoL = pd_osc(rate_hz);
-lfoR = pd_oscp(rate_hz, ph_rad);
+lfoR_sync = pd_oscp(rate_hz, ph_rad);
+lfoR_free = pd_osc(max(0.07, rate2_hz));
+lfoR = ba.if(rate2_hz>0.03, lfoR_free, lfoR_sync);
 
 // Map LFO [-1, +1] -> 1st-order bilinear all-pass coefficient g = (tan(pi*f/SR) - 1) / (tan(pi*f/SR) + 1)
 apf_coeff(lfo_v) = (t-1.0)/(t+1.0)
@@ -110,18 +118,24 @@ chain12(g, x) = y
         s10 = ap1(g, s9);
         s11 = ap1(g, s10);
         s12 = ap1(g, s11);
-        y = sel4(mode_sel, s4, s10, s12, s6);
+        y = w_stone*s4+w_ph10*s10+w_ph12*s12+w_biph*s6;
     };
 
 // ---- 4. Stereo Resonant Phaser Core with OTA Soft-Clipped Feedback ----
+ota_sat(x) = s_n+w_stone*(s_s-s_n)
+    with {
+        s_n = pd_soft_clip_adaa(x);
+        s_s = pd_soft_clip_adaa(x*1.12)*0.92;
+    };
+
 phaser_step(inL, inR, fbL, fbR) = outL, outR
     with {
         // Negative feedback gives classic Small Stone / PH-2 vocal resonance
         f_inL = inL-fb_g*((1.0-x_fb)*fbL+x_fb*fbR);
         f_inR = inR-fb_g*((1.0-x_fb)*fbR+x_fb*fbL);
         // Gentle OTA saturation in STONE / feedback path
-        satL = ba.if(is_stone>0.5, pd_soft_clip_adaa(f_inL*1.12)*0.92, pd_soft_clip_adaa(f_inL));
-        satR = ba.if(is_stone>0.5, pd_soft_clip_adaa(f_inR*1.12)*0.92, pd_soft_clip_adaa(f_inR));
+        satL = ota_sat(f_inL);
+        satR = ota_sat(f_inR);
         rawL = chain12(gL, satL);
         rawR = chain12(gR, satR);
         outL = rawL-pd_ema(dc_a, rawL);
@@ -130,10 +144,19 @@ phaser_step(inL, inR, fbL, fbR) = outL, outR
 
 phaser_core(inL, inR) = phaser_step(inL, inR)~(_, _);
 
-// Unity makeup with resonance gain compensation (keeps Depth=100 x Res=100 controlled)
-out_mkup = (1.0+0.26*sin(mix_c*PI))/(1.0+0.34*fb_g);
+// Unity makeup with resonance gain compensation (fades to exact 1.0 at Mix=0 so dry never drops)
+out_mkup = (1.0+1.04*mix_c*(1.0-mix_c))/(1.0+0.34*fb_g*min(1.0, 2.0*mix_c));
 
 process(xL, xR) = (xL, xR, phaser_core(xL, xR)):mix_out
     with {
-        mix_out(dL, dR, wL, wR) = (dL*dry_g+wL*wet_g)*out_mkup*level_k, (dR*dry_g+wR*wet_g)*out_mkup*level_k;
+        mono_w_g = ba.if(rate2_hz>0.03, 0.64, 0.50+0.14*min(1.0, spread_k+w_biph*0.25));
+        mix_out(dL, dR, wL, wR) = (dryL*dry_g+wetL*wet_g)*out_mkup*level_k, (dryR*dry_g+wetR*wet_g)*out_mkup*level_k
+            with {
+                dM = 0.5*(dL+dR);
+                wM = (wL+wR)*mono_w_g;
+                dryL = ba.if(is_mono, dM, dL);
+                dryR = ba.if(is_mono, dM, dR);
+                wetL = ba.if(is_mono, wM, wL);
+                wetR = ba.if(is_mono, wM, wR);
+            };
     };

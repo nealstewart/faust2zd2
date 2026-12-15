@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 80,
+  "state_bytes": 96,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -70,7 +70,7 @@
       "name": "Width",
       "max": 100,
       "default": 40,
-      "explanation": "Stereo desync (independent L/R micro-offset and occasional single-channel C2 dropouts)."
+      "explanation": "Stereo desync (0 = true mono out with 100% C2 dropouts on L/R; 1..100 = L/R micro-offset and single-channel C2 dropouts)."
     },
     {
       "name": "LPF",
@@ -105,5 +105,5 @@
   ],
   "footswitch": {},
   "credits": "Markus Popp / Oval (scratched-CD skip & read-error aesthetic)",
-  "source_sha256": "9ba176a3fcc8c02ba0324e500481dbab5be4814d4fa3e91471808344f3a29a15"
+  "source_sha256": "20208dd084f9db4e740f3194fa0c42c966304a1ea4336de44868df6caf1df722"
 }

@@ -33,13 +33,13 @@ import("pedal.lib");
 // Note: smoothing (`si.smoo`) is applied AFTER block-rate parameter math (`exp`,
 // `sqrt`, `1/mag_levels`, jitter curve) so Faust hoists all transcendentals and
 // divisions out of the 16-sample C674x audio loop.
-mode_sel = hslider("Mode[1][values:PING|DUAL|MONO|WIDE][tooltip:RF5C164 stereo echo routing (Ping-Pong, Dual 1:0.75, Mono, Wide Inverted).]", 0, 0, 3, 1);
+mode_sel = hslider("Mode[1][values:PING|DUAL|DUAL M|MONO|WIDE][tooltip:RF5C164 echo routing (Ping-Pong, Dual 1:0.75 stereo, Dual 1:0.75 mono-folded, Single-tap Mono, Wide Inverted).]", 0, 0, 4, 1);
 time_click = hslider("Time[2][time_sync:20..740][tooltip:Delay time: 20..740 ms (clicks 0..720), then 1/16..1/4. synced to pedal BPM.]", 300, 0, 727, 1);
 fdbk_knob = hslider("Fdbk[3][tooltip:Echo feedback repeats (0..95).]", 52, 0, 95, 1)*0.01;
 rate_khz = hslider("Rate[4][unit:kHz][tooltip:Ricoh RF5C164 PCM clock rate (4..33 kHz). Lower clocks also add S&H clock jitter & tap drift (33 = crystal-locked).]", 22, 4, 33, 1);
 bits_knob = hslider("Bits[5][tooltip:8-bit sign-magnitude PCM grit (0 = clean 16-bit CD-DA, 55 = authentic 8-bit RF5C164, 100 = crunchy 5-bit).]", 55, 0, 100, 1)*0.01;
 tone_knob = hslider("Tone[6][tooltip:Sega CD analog output low-pass filter (0 = dark, 100 = bright).]", 62, 0, 100, 1)*0.01;
-attack_knob = hslider("Attack[7][tooltip:BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear).]", 0, 0, 100, 1)*0.01;
+attack_knob = hslider("Attack[7][tooltip:BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear).]", 0, 0, 100, 1)*0.01:si.smoo;
 mix_knob = hslider("Mix[8][tooltip:Dry/Wet delay mix (0 = dry, 50 = unity dry + wet, 100 = 100% wet).]", 42, 0, 100, 1)*0.01;
 level_knob = hslider("Level[9][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 
@@ -51,7 +51,7 @@ clkjit_knob = jit_t*(0.25+0.75*jit_t);
 
 // ---- 1. Block-Rate Parameters ----
 time_ms = pd_time_sync_ms(time_click, 20.0, 740.0, pd_bpm);
-d_base = max(44.0, min(32550.0, pd_ms2samp(time_ms)));
+d_base = max(44.0, min(32550.0, pd_ms2samp(time_ms))):si.smooth(0.9995);
 
 // Feedback cap at 0.94 to stay musical & bounded (smoothed post-clamp)
 fb = min(0.94, fdbk_knob):si.smoo;
@@ -88,17 +88,19 @@ clk_step = aa.clip(0.068, 0.73814, clk_step_base*(1.0+jit_depth*sh_rand));
 tap_jit = pd_ema(0.015, sh_rand)*tap_jit_amt;
 
 // Mode flags (parenthesized for Faust `&` precedence!)
-is_ping = (mode_sel<0.5);
-is_dual = (mode_sel>0.5)&(mode_sel<1.5);
-is_mono = (mode_sel>1.5)&(mode_sel<2.5);
-is_wide = (mode_sel>2.5);
+mode_i = int(aa.clip(0.0, 4.0, floor(mode_sel+0.5)));
+is_ping = (mode_i==0);
+is_dual = (mode_i==1);
+is_dual_m = (mode_i==2);
+is_mono = (mode_i==3);
+is_wide = (mode_i==4);
 
 // Delay tap positions with subtle RF5C164 clock-drift modulation
 // (MONO locks R to L so repeats stay truly centered even with clock jitter)
 d_l = aa.clip(44.0, 32600.0, d_base+tap_jit);
 d_r = aa.clip(44.0,
     32600.0,
-    ba.if(is_dual, d_base*0.75, d_base)+ba.if(is_mono, tap_jit, 0.0-tap_jit));
+    ba.if(is_dual|is_dual_m, d_base*0.75, d_base)+ba.if(is_mono, tap_jit, 0.0-tap_jit));
 
 // Fractional-clock ZOH sample-and-hold driven by jittered RF5C164 phase increment
 // Feedback state (ph, hold) is LAST so `(rf5c_sh_step(x) ~ (_, _))` binds `~ (_, _)` to (ph, hold).
@@ -137,8 +139,8 @@ segacd_step(inL, inR, wL, wR) = nwL, nwR, wetL, wetR
 
         // Stereo feedback routing by mode
         mono_in = 0.5*(inL+inR);
-        injL = ba.if(is_ping, mono_in, ba.if(is_mono, mono_in, inL));
-        injR = ba.if(is_ping, 0.0, ba.if(is_mono, mono_in, inR));
+        injL = ba.if(is_ping|is_mono|is_dual_m, mono_in, inL);
+        injR = ba.if(is_ping, 0.0, ba.if(is_mono|is_dual_m, mono_in, inR));
 
         fbL = ba.if(is_ping, fltR, ba.if(is_wide, 0.0-fltR, fltL));
         fbR = ba.if(is_ping, fltL, ba.if(is_wide, fltL, fltR));
@@ -146,8 +148,9 @@ segacd_step(inL, inR, wL, wR) = nwL, nwR, wetL, wetR
         nwL = pd_sat16(injL+fb*fbL);
         nwR = pd_sat16(injR+fb*fbR);
 
-        wetL = fltL;
-        wetR = ba.if(is_mono, fltL, ba.if(is_wide, 0.0-fltR, fltR));
+        wet_dual_m = 0.7071068*(fltL+fltR);
+        wetL = ba.if(is_dual_m, wet_dual_m, fltL);
+        wetR = ba.if(is_dual_m, wet_dual_m, ba.if(is_mono, fltL, ba.if(is_wide, 0.0-fltR, fltR)));
     };
 
 process(xL, xR) = (segacd_step(inL, inR)~(_, _)):!, !, mixL, mixR

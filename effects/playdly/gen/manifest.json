@@ -20,10 +20,13 @@
         "ECHO",
         "PING",
         "TAPE",
-        "DARK"
+        "TAPE M",
+        "DARK",
+        "DARK M",
+        "MONO"
       ],
       "default": 0,
-      "explanation": "Echo topology (ECHO = PS1 stereo, PING = ping-pong, TAPE = multi-head space echo, DARK = deep BBD dub)."
+      "explanation": "Echo topology (ECHO = PS1 stereo, PING = ping-pong, TAPE = multi-head stereo, TAPE M = mono-folded multi-head, DARK = deep BBD stereo, DARK M = mono-folded BBD, MONO = centered single-tap mono)."
     },
     {
       "name": "Time",
@@ -102,5 +105,5 @@
   ],
   "footswitch": {},
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)",
-  "source_sha256": "33710c5678fcb21e68d98cceb625da851d419ec290318fd03fa1687257cbbf3c"
+  "source_sha256": "cfc6c054d3d412ff64fa0ddc53139a76d2587b612654e4cb2688098ae0cfed71"
 }

@@ -214,9 +214,9 @@
     },
     {
       "name": "Sprd",
-      "max": 100,
-      "default": 75,
-      "explanation": "SE-50 stereo pan spread, +-8 cent micro-detune, and 0/7/14 ms pre-delay."
+      "max": 200,
+      "default": 175,
+      "explanation": "SE-50 spread: 0..+100 = stereo pan + +-8 ct detune + 0/7/14 ms pre-delay; -100..0 = mono spread (equal-level L=R voices + detune + pre-delay)."
     },
     {
       "name": "Level",
@@ -226,5 +226,5 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "d94679d75e5eb058c0dfd5b04f43c8a5d7aa77193e6929bd667f06e8100e731c"
+  "source_sha256": "1194d716de9df865a81ad30582ac300585881827290aeeeb39e04ea195f5553b"
 }

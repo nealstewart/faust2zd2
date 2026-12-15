@@ -41,11 +41,13 @@ delay_knob = hslider("Delay[4][tooltip:Base voice delay offset (4..24 ms; tight 
 tone_knob = hslider("Tone[5][tooltip:PS1 4-point Gaussian interpolation darkening (0 = bright, 100 = warm hazy 90s ROMpler).]", 45, 0, 100, 1)*0.01:si.smoo;
 mix_knob = hslider("Mix[6][tooltip:Dry/Wet blend (0 = dry, 50 = classic chorus, 100 = 100% wet vibrato).]", 50, 0, 100, 1)*0.01;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
+out_mono = hslider("Out[8][values:ST|MONO][tooltip:Output routing (ST = wide stereo, MONO = unity-folded mono sum of all voices onto L/R).]", 0, 0, 1, 1);
 
 // ---- 1. Mode Tables (Hoisted to Block-Rate) ----
 sel3(m, v0, v1, v2) = ba.if(m<0.5,
     v0,
     ba.if(m<1.5, v1, v2));
+is_mono = out_mono>0.5;
 
 // Voice 3 ensemble blend (0 in DUAL, strong in TRIO, medium in NEGV)
 v3_gain = sel3(mode_sel, 0.00, 0.62, 0.40);
@@ -84,8 +86,12 @@ spu_gauss_wet(x) = pd_sat16(pd_ema(g_alpha, pd_ema(g_alpha, spu_hpf1(spu_hpf1(x)
 
 // ---- 5. Complete Stereo 3-Voice PS1 Chorus ----
 // Multiple `de.fdelay3(2048, ...)` reads on `inL` / `inR` share 2 x 2048-float SDRAM buffers (16 KB)
-process(xL, xR) = (xL*dry_gain+wetL*wet_gain)*level_knob, (xR*dry_gain+wetR*wet_gain)*level_knob
+process(xL, xR) = (dryL*dry_gain+wetL*wet_gain)*level_knob, (dryR*dry_gain+wetR*wet_gain)*level_knob
     with {
+        dM = 0.5*(xL+xR);
+        dryL = ba.if(is_mono, dM, xL);
+        dryR = ba.if(is_mono, dM, xR);
+
         inL = spu_gauss_wet(xL);
         inR = spu_gauss_wet(xR);
 
@@ -99,6 +105,10 @@ process(xL, xR) = (xL*dry_gain+wetL*wet_gain)*level_knob, (xR*dry_gain+wetR*wet_
         v2R = de.fdelay3(2048, d2, inR);
         v3R = de.fdelay3(2048, d3, inR);
 
-        wetL = (v1L+v3_gain*v3R)*wet_norm;
-        wetR = (r_pol*v2R+v3_gain*v3L)*wet_norm;
+        wetL_st = (v1L+v3_gain*v3R)*wet_norm;
+        wetR_st = (r_pol*v2R+v3_gain*v3L)*wet_norm;
+        wetM = (0.70710678*(v1L+r_pol*v2R)+v3_gain*0.5*(v3L+v3R))*wet_norm;
+
+        wetL = ba.if(is_mono, wetM, wetL_st);
+        wetR = ba.if(is_mono, wetM, wetR_st);
     };

@@ -11,19 +11,20 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 64,
+  "state_bytes": 80,
   "scaffold": "cleanroom",
   "params": [
     {
       "name": "Mode",
       "values": [
         "DUAL",
+        "DUAL M",
         "SYNC",
         "MONO",
         "WIDE"
       ],
       "default": 0,
-      "explanation": "Stereo delay-accent routing (Dual 1:0.75, Synced L/R, Mono, Wide Inverted)."
+      "explanation": "Delay-accent routing (Dual 1:0.75 stereo, Dual 1:0.75 mono-folded, Synced L/R, Single-tap Mono, Wide Inverted)."
     },
     {
       "name": "Time",
@@ -84,5 +85,5 @@
     }
   ],
   "credits": "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)",
-  "source_sha256": "21daeba3c5ef53abd772fc11798b899db8c527aadc97f0904315135a442a5ee7"
+  "source_sha256": "38cc85d8c9aed05069138a194b626bcc869c2a0af84a4c8e9c46cce28d7c71a6"
 }

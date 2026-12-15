@@ -6,12 +6,12 @@
   "display": "LUSH PHS",
   "badge": "LP",
   "description": "Zero-SDRAM 4/10/12-stage OTA & stereo phaser inspired by EHX Small Stone (4-stage + Color), Boss PH-2 Super Phaser (10/12-stage), and Mu-Tron Bi-Phase (STONE, PH2 10, PH2 12, BIPHS). Thanks to David Cockerell (Small Stone), Mike Beigel (Bi-Phase), and Emma Anderson / Lush.",
-  "dspload": 33.24,
+  "dspload": 33,
   "kernel": "lushphs.c",
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 160,
+  "state_bytes": 188,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -20,16 +20,20 @@
         "STONE",
         "PH2 10",
         "PH2 12",
-        "BIPHS"
+        "BIPHS",
+        "STN M",
+        "P10 M",
+        "P12 M",
+        "BIP M"
       ],
       "default": 1,
-      "explanation": "Phaser topology (STONE = 4-stage Small Stone, PH2 10 = Boss PH-2 Mode I, PH2 12 = Boss PH-2 Mode II, BIPHS = 6-stage stereo Bi-Phase)."
+      "explanation": "Phaser topology & output (0..3 stereo: STONE 4-stage, PH2 10, PH2 12, BIPHS 6-stage; 4..7 mono-summed: STN M, P10 M, P12 M, BIP M)."
     },
     {
       "name": "Rate",
       "max": 109,
       "default": 3,
-      "explanation": "LFO sweep speed (0.07..10.0 Hz + BPM-synced note subdivisions; 0.45 Hz classic 4AD swirl).",
+      "explanation": "Primary / Left LFO sweep speed (0.07..10.0 Hz + BPM-synced note subdivisions; 0.45 Hz classic 4AD swirl).",
       "bpm_sync": true,
       "lfo_sync": {
         "min_dhz": 1,
@@ -71,7 +75,13 @@
       "name": "Spread",
       "max": 100,
       "default": 65,
-      "explanation": "Stereo L/R LFO phase offset (0 = mono linked, 65 = wide Lush stereo, 100 = 180-deg Bi-Phase swirl)."
+      "explanation": "Stereo L/R LFO phase offset when Rate2 = 0 (0 = mono linked, 65 = wide Lush stereo, 100 = 180-deg Bi-Phase swirl)."
+    },
+    {
+      "name": "Rate2",
+      "max": 100,
+      "default": 0,
+      "explanation": "Independent Right-channel LFO rate for asynchronous Mu-Tron Bi-Phase polyrhythms (0.00 = linked to Rate + Spread; 0.07..10.0 Hz = free R sweep)."
     },
     {
       "name": "Mix",
@@ -100,5 +110,5 @@
   ],
   "footswitch": {},
   "credits": "David Cockerell (Electro-Harmonix Small Stone OTA phaser); Mike Beigel (Mu-Tron Bi-Phase); Emma Anderson / Lush (12-stage 4AD phaser sound)",
-  "source_sha256": "796ce9e2b62e860961d9aa8bd728ee6001fb5dc8f42adc1d7a73c05a80ba25f8"
+  "source_sha256": "d1e91f63e77b29f41e117ff9179b4d562b0e038714b2f09ec2b27ece7d24cedf"
 }

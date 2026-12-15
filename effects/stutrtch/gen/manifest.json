@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 120,
+  "state_bytes": 128,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -31,10 +31,13 @@
       "values": [
         "STOMP",
         "SLICE",
-        "BOTH"
+        "BOTH",
+        "STM M",
+        "SLC M",
+        "BTH M"
       ],
       "default": 2,
-      "explanation": "When random sources re-roll Ratchet, SRR, and BRR: on STOMP, every SLICE wrap, or BOTH."
+      "explanation": "When random sources re-roll Ratchet, SRR, and BRR (0..2 stereo: STOMP, SLICE, BOTH; 3..5 mono center without pan scatter: STM M, SLC M, BTH M)."
     },
     {
       "name": "SRR",
@@ -86,5 +89,5 @@
     }
   ],
   "footswitch": {},
-  "source_sha256": "6396446043737598eb86a4c73534145dd3cbad1158c95586a25de9f1df188ff1"
+  "source_sha256": "517b8ce3d8c86bd910e43f051f56ce9550ca1a5ee7ee802d32255f7b5d45acb1"
 }

@@ -38,15 +38,16 @@ declare zd2_sdram_limit "705600";
 import("stdfaust.lib");
 import("pedal.lib");
 
-// ---- 8 Knobs + Trailing Footswitch Toggle (2 Pages of 4 on Zoom MS-70CDR+) ----
+// ---- 9 Knobs + Trailing Footswitch Toggle (Zoom MS-70CDR+) ----
 mode_sel = hslider("Mode[1][values:DMM CH|DMM VB|ECHO 4|SWELL][tooltip:Delay engine (DMM CH = Memory Man Chorus, DMM VB = Memory Man Vibrato, ECHO 4 = Echorec 4-head, SWELL = Echorec 4-head Swell).]", 0, 0, 3, 1);
 time_click = hslider("Time[2][time_sync:40..1200][tooltip:Delay time: 40..1200 ms (clicks 0..1160), then 1/16..1/4. synced to pedal BPM (default 360 ms).]", 320, 0, 1167, 1);
 fdbk_k = hslider("Fdbk[3][tooltip:Repeats / Swell regeneration (0..100; self-oscillates musically past 85).]", 48, 0, 100, 1)*0.01:si.smoo;
-mod_k = hslider("Mod[4][tooltip:DMM Chorus/Vibrato depth or Echorec magnetic drum flutter (0..100).]", 40, 0, 100, 1)*0.01;
-drive_k = hslider("Drive[5][tooltip:2N5087 DMM input preamp warmth & BBD overload saturation (0..100).]", 30, 0, 100, 1)*0.01;
-tone_k = hslider("Tone[6][tooltip:MN3005 BBD reconstruction LPF (0 = dark 1.5 kHz, 55 = classic 3.2 kHz DMM, 100 = 6.5 kHz).]", 55, 0, 100, 1)*0.01;
+mod_k = hslider("Mod[4][tooltip:DMM Chorus/Vibrato depth or Echorec magnetic drum flutter (0..100).]", 40, 0, 100, 1)*0.01:si.smoo;
+drive_k = hslider("Drive[5][tooltip:2N5087 DMM input preamp warmth & BBD overload saturation (0..100).]", 30, 0, 100, 1)*0.01:si.smoo;
+tone_k = hslider("Tone[6][tooltip:MN3005 BBD reconstruction LPF (0 = dark 1.5 kHz, 55 = classic 3.2 kHz DMM, 100 = 6.5 kHz).]", 55, 0, 100, 1)*0.01:si.smoo;
 mix_k = hslider("Mix[7][tooltip:Dry/Wet blend (0 = dry, 45 = classic Memory Man wash, 100 = 100% wet).]", 45, 0, 100, 1)*0.01:si.smoo;
 level_k = hslider("Level[8][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
+out_mono = hslider("Out[9][values:ST|MONO][tooltip:Output routing (ST = stereo / wide-panned Echorec, MONO = balanced 4-head mono sum onto L/R).]", 0, 0, 1, 1);
 
 SR = ma.SR;
 PI = ma.PI;
@@ -66,13 +67,20 @@ sel4(m, v0, v1, v2, v3) = ba.if(m<0.5, v0, ba.if(m<1.5, v1, ba.if(m<2.5, v2, v3)
 
 // ---- 1. Block-Rate Mode, Time Sync, BBD Filter & Feedback Coefficients ----
 mode_i = int(aa.clip(0.0, 3.0, floor(mode_sel+0.5)));
-is_echo4 = ba.if(mode_i==2, 1.0, 0.0);
-is_swell = ba.if(mode_i==3, 1.0, 0.0);
-is_multi = is_echo4+is_swell;
+is_mono = out_mono>0.5;
+is_echo4_raw = ba.if(mode_i==2, 1.0, 0.0);
+is_swell_raw = ba.if(mode_i==3, 1.0, 0.0);
+is_swell = is_swell_raw:si.smoo;
+is_multi = (is_echo4_raw+is_swell_raw):si.smoo;
 
-// Tap Tempo / free ms time with smooth analog BBD clock inertia (~24 ms)
+// Tap Tempo / free ms time with smooth analog BBD clock inertia (~24 ms, snapped on startup)
 time_ms = pd_time_sync_ms(time_click, 40.0, 1200.0, pd_bpm);
-t_samps = pd_ema(ema_ms(24.0), max(1600.0*sr_sc, pd_ms2samp(time_ms)));
+t_target = max(1600.0*sr_sc, pd_ms2samp(time_ms));
+t_a = ema_ms(24.0);
+t_samps = (t_step(t_target)~_)
+    with {
+        t_step(tgt, prev) = ba.if(prev<1.0, tgt, prev+t_a*(tgt-prev));
+    };
 
 // Feedback scales up to 1.06 past Fdbk=85% for musical analog BBD self-oscillation
 fb_g = fdbk_k*1.06;
@@ -129,12 +137,15 @@ mem_tank_step(inL, inR, wL, wR) = nwL, nwR, wetL, wetR
         h1R = pd_fdelay1_n(BUF_N, d1R, wR);
 
         // Wide-panned 4-head Echorec stereo image (H1 L-biased, H2 R-biased, H3 L-biased, H4 stereo)
-        m4L = (0.72*h1L+0.30*h2L+0.78*h3L+0.68*h4L)*0.56;
-        m4R = (0.30*h1R+0.72*h2R+0.32*h3R+0.68*h4R)*0.56;
+        m4L_st = (0.72*h1L+0.30*h2L+0.78*h3L+0.68*h4L)*0.56;
+        m4R_st = (0.30*h1R+0.72*h2R+0.32*h3R+0.68*h4R)*0.56;
+        m4M = (h1L+h2L+h3L+h4L)*0.364;
 
-        // Feedback source: Head 4 in DMM/ECHO 4; all 4 heads summed in SWELL mode
-        fb_srcL = ba.if(is_swell>0.5, (h1L+h2L+h3L+h4L)*0.30, h4L);
-        fb_srcR = ba.if(is_swell>0.5, (h1R+h2R+h3R+h4R)*0.30, h4R);
+        // Feedback source: Head 4 in DMM/ECHO 4; all 4 heads summed (0.25 each) in SWELL mode
+        sw_fbL = (h1L+h2L+h3L+h4L)*0.25;
+        sw_fbR = (h1R+h2R+h3R+h4R)*0.25;
+        fb_srcL = h4L+is_swell*(sw_fbL-h4L);
+        fb_srcR = h4R+is_swell*(sw_fbR-h4R);
 
         // Slight cross-stereo glue (12%) + progressive BBD darkening & soft-clip self-oscillation
         fbL = (0.88*fb_srcL+0.12*fb_srcR)*fb_g;
@@ -144,14 +155,18 @@ mem_tank_step(inL, inR, wL, wR) = nwL, nwR, wetL, wetR
         nwL = dc_blk(de_emph(bbd_lp2(pd_soft_clip_adaa(pre_emph(inL+fbL)))));
         nwR = dc_blk(de_emph(bbd_lp2(pd_soft_clip_adaa(pre_emph(inR+fbR)))));
 
-        wetL = ba.if(is_multi>0.5, m4L, h4L);
-        wetR = ba.if(is_multi>0.5, m4R, h4R);
+        wetL_st = h4L+is_multi*(m4L_st-h4L);
+        wetR_st = h4R+is_multi*(m4R_st-h4R);
+        wetM = h4L+is_multi*(m4M-h4L);
+
+        wetL = ba.if(is_mono, wetM, wetL_st);
+        wetR = ba.if(is_mono, wetM, wetR_st);
     };
 
 mem_tank(inL, inR) = (mem_tank_step(inL, inR)~(_, _)):!, !, _, _;
 
 // ---- 5. Complete Stereo Memory Man / Echorec Engine ----
-process(xL, xR) = (xL, xR, mem_tank(cL, cR)):mix_out
+process(xL, xR) = (xL, xR, mem_tank(tL, tR)):mix_out
     with {
         // 2N5087 discrete preamp saturation -> NE570 BBD compander
         pL = pd_soft_clip_adaa(xL*drv_in)*drv_mkup;
@@ -159,6 +174,14 @@ process(xL, xR) = (xL, xR, mem_tank(cL, cR)):mix_out
         comp = pd_bbd_attack_st(0.45+0.35*drive_k, pL, pR);
         cL = comp:_, !;
         cR = comp:!, _;
+        cM = 0.5*(cL+cR);
+        tL = ba.if(is_mono, cM, cL);
+        tR = ba.if(is_mono, cM, cR);
 
-        mix_out(dL, dR, wL, wR) = (dL*dry_g+pd_soft_clip(wL*0.84)*wet_g)*level_k, (dR*dry_g+pd_soft_clip(wR*0.84)*wet_g)*level_k;
+        mix_out(dL, dR, wL, wR) = (dryL*dry_g+pd_soft_clip(wL*0.84)*wet_g)*level_k, (dryR*dry_g+pd_soft_clip(wR*0.84)*wet_g)*level_k
+            with {
+                dM = 0.5*(dL+dR);
+                dryL = ba.if(is_mono, dM, dL);
+                dryR = ba.if(is_mono, dM, dR);
+            };
     };

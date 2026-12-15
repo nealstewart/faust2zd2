@@ -46,15 +46,15 @@ import("helpers.lib");
 
 // ---- 9 Knobs + Trailing Footswitch Toggle (3 Pages on Zoom MS-70CDR+) ----
 // Page 1: Tape Transport & Head Topology
-mode_sel = hslider("Mode[1][values:SINGLE|DUAL|TRI|PING][tooltip:Tape head topology (SINGLE = classic stereo tape echo, DUAL = staggered 2-head bounce, TRI = RE-201 3-head wash, PING = stereo ping-pong).]", 0, 0, 3, 1);
+mode_sel = hslider("Mode[1][values:SINGLE|DUAL|DUAL M|TRI|PING|MONO][tooltip:Tape head topology (SINGLE = stereo tape echo, DUAL = staggered 2-head stereo, DUAL M = mono-folded 2-head, TRI = RE-201 3-head wash, PING = stereo ping-pong, MONO = centered single-head mono).]", 0, 0, 5, 1);
 fmt_sel = hslider("Format[2][values:30IPS|REEL|7.5IPS|CRO2|FERRIC|VHS][tooltip:Tape format inside the echo loop (30IPS = mastering AES, REEL = 15 IPS studio, 7.5IPS = vintage reel, CRO2 = Type II chrome, FERRIC = Type I warm, VHS = linear video tape).]", 1, 0, 5, 1);
 time_click = hslider("Time[3][time_sync:20..1200][tooltip:Tape delay time: 20..1200 ms (clicks 0..1180), then 1/16..1/4. synced to pedal BPM.]", 340, 0, 1187, 1);
 fdbk_k = hslider("Fdbk[4][tooltip:Tape loop feedback / regeneration (0..98%; blooms into warm magnetic self-oscillation near max).]", 48, 0, 98, 1);
 
 // Page 2: Magnetic Saturation, Tone, Mechanics & Mix
-drive = hslider("Drive[5][tooltip:Record preamp FET bloom & Jiles-Atherton magnetic flux saturation inside the tape loop (0..100).]", 50, 0, 100, 1)*0.01;
-tone = hslider("Tone[6][tooltip:Playhead HF contour, NAB/IEC de-emphasis & progressive repeat darkening (0 = dark vintage tape, 100 = bright fresh tape).]", 55, 0, 100, 1)*0.01;
-flutter = hslider("Flutter[7][tooltip:Wow, flutter, Brownian pinch-roller drift, capstan drag, and FM-to-AM spacing-loss shimmer (0..100).]", 30, 0, 100, 1)*0.01;
+drive = hslider("Drive[5][tooltip:Record preamp FET bloom & Jiles-Atherton magnetic flux saturation inside the tape loop (0..100).]", 50, 0, 100, 1)*0.01:si.smoo;
+tone = hslider("Tone[6][tooltip:Playhead HF contour, NAB/IEC de-emphasis & progressive repeat darkening (0 = dark vintage tape, 100 = bright fresh tape).]", 55, 0, 100, 1)*0.01:si.smoo;
+flutter = hslider("Flutter[7][tooltip:Wow, flutter, Brownian pinch-roller drift, capstan drag, and FM-to-AM spacing-loss shimmer (0..100).]", 30, 0, 100, 1)*0.01:si.smoo;
 mix_k = hslider("Mix[8][tooltip:Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).]", 45, 0, 100, 1);
 
 // Page 3: Output & Trails
@@ -67,7 +67,7 @@ D_MIN = 4.0;
 D_MAX = 65200.0;
 // ~1478 ms ceiling (ample headroom for 1200 ms + wow/flutter/drag)
 
-mode_i = int(aa.clip(0.0, 3.0, floor(mode_sel+0.5)));
+mode_i = int(aa.clip(0.0, 5.0, floor(mode_sel+0.5)));
 fmt_i = int(aa.clip(0.0, 5.0, floor(fmt_sel+0.5)));
 
 // Division-free 1 - exp(-2*pi*hz/SR) and 1 - exp(-1/(0.001*ms*SR)) helpers
@@ -112,20 +112,24 @@ fmt_mod_scale = ba.selectn(6, fmt_i, 0.65, 1.00, 1.25, 1.50, 1.85, 2.00);
 fmt_hiss_max = ba.selectn(6, fmt_i, 0.0012, 0.0020, 0.0045, 0.0110, 0.0220, 0.0320);
 
 // ---- 1. Mode Topology Tables (Control-Rate) ----
-// Order: 0=SINGLE, 1=DUAL, 2=TRI, 3=PING
-same_fb_mul = ba.selectn(4, mode_i, 0.90, 0.84, 0.80, 0.00);
-cross_fb_mul = ba.selectn(4, mode_i, 0.10, 0.16, 0.20, 1.00);
-r_time_mul = ba.selectn(4, mode_i, 1.015, 1.00, 1.00, 1.00);
-head2_gain = ba.selectn(4, mode_i, 0.00, 0.62, 0.58, 0.00);
-head1_gain = ba.selectn(4, mode_i, 0.00, 0.00, 0.45, 0.00);
-wet_mode_nrm = ba.selectn(4, mode_i, 1.00, 0.78, 0.66, 1.00);
-is_ping = ba.if(mode_i==3, 1.0, 0.0);
+// Order: 0=SINGLE, 1=DUAL, 2=DUAL M, 3=TRI, 4=PING, 5=MONO
+same_fb_mul = ba.selectn(6, mode_i, 0.90, 0.84, 0.84, 0.80, 0.00, 1.00);
+cross_fb_mul = ba.selectn(6, mode_i, 0.10, 0.16, 0.16, 0.20, 1.00, 0.00);
+r_time_mul = ba.selectn(6, mode_i, 1.015, 1.00, 1.00, 1.00, 1.00, 1.00);
+head2_gain = ba.selectn(6, mode_i, 0.00, 0.62, 0.62, 0.58, 0.00, 0.00);
+head1_gain = ba.selectn(6, mode_i, 0.00, 0.00, 0.00, 0.45, 0.00, 0.00);
+wet_mode_nrm = ba.selectn(6, mode_i, 1.00, 0.78, 0.68, 0.66, 1.00, 1.00);
+is_dual_any = (mode_i==1)|(mode_i==2);
+is_dual_m = (mode_i==2);
+is_tri = (mode_i==3);
+is_ping = (mode_i==4);
+is_mono_mode = (mode_i==5);
 
 // ---- 2. Delay Time (BPM-Synced + Mechanical Capstan Inertia), Feedback & Mix ----
 time_ms = pd_time_sync_ms(time_click, 20.0, 1200.0, pd_bpm);
 // Mechanical capstan inertia (~28 ms EMA) for smooth tape-speed pitch slewing on Time turns
 alpha_time = ema_ms(28.0);
-time_s = pd_ema(alpha_time, aa.clip(441.0, 53500.0, pd_ms2samp(time_ms)));
+time_s = pd_ema(alpha_time, aa.clip(441.0, 58000.0, pd_ms2samp(time_ms)));
 
 // Feedback scales up to 1.04 at Fdbk=98% (magnetic hysteresis ceiling keeps self-oscillation warm & bounded)
 fb_g = (fdbk_k*0.01)*1.06:si.smoo;
@@ -222,7 +226,7 @@ tape_echo_tank(xL, xR, hissL, hissR, modL, modR, wL, wR) = nwL, nwR, wetL, wetR
         d3L = aa.clip(D_MIN, D_MAX, time_s+modL);
         d3R = aa.clip(D_MIN, D_MAX, time_s*r_time_mul+modR);
         d2L = aa.clip(D_MIN, D_MAX, time_s*0.6666667+modL*0.67);
-        d2R = aa.clip(D_MIN, D_MAX, time_s*ba.if(mode_i==1, 0.5000000, 0.6666667)+modR*0.55);
+        d2R = aa.clip(D_MIN, D_MAX, time_s*ba.if(is_dual_any, 0.5000000, 0.6666667)+modR*0.55);
         d1L = aa.clip(D_MIN, D_MAX, time_s*0.3333333+modL*0.33);
         d1R = aa.clip(D_MIN, D_MAX, time_s*0.3500000+modR*0.35);
 
@@ -235,22 +239,26 @@ tape_echo_tank(xL, xR, hissL, hissR, modL, modR, wL, wR) = nwL, nwR, wetL, wetR
         t1R = de.fdelay1(BUF_N, d1R, wR);
 
         // Feedback return (Head 3 + subtle Head 2 glue in TRI mode)
-        fb_srcL = t3L+ba.if(mode_i==2, 0.18*t2L, 0.0);
-        fb_srcR = t3R+ba.if(mode_i==2, 0.18*t2R, 0.0);
+        fb_srcL = t3L+ba.if(is_tri, 0.18*t2L, 0.0);
+        fb_srcR = t3R+ba.if(is_tri, 0.18*t2R, 0.0);
         fbL = (same_fb_mul*fb_srcL+cross_fb_mul*fb_srcR)*fb_g;
         fbR = (same_fb_mul*fb_srcR+cross_fb_mul*fb_srcL)*fb_g;
 
-        // Ping-pong mono-to-L injection vs true-stereo injection
-        injL = ba.if(is_ping>0.5, 0.7071068*(xL+xR), xL);
-        injR = ba.if(is_ping>0.5, 0.0, xR);
+        // Ping-pong mono-to-L injection vs mono-summed injection vs true-stereo injection
+        mono_in = 0.5*(xL+xR);
+        injL = ba.if(is_ping, 0.7071068*(xL+xR), ba.if(is_dual_m|is_mono_mode, mono_in, xL));
+        injR = ba.if(is_ping, 0.0, ba.if(is_dual_m|is_mono_mode, mono_in, xR));
 
         // Record head + magnetic tape hysteresis + reproduce EQ directly in the loop
         nwL = pd_soft_clip(tape_loop_ch(hissL, bw_a_l, injL+fbL));
         nwR = pd_soft_clip(tape_loop_ch(hissR, bw_a_r, injR+fbR));
 
         // Multi-head wet sum with mode-calibrated level normalization
-        wetL = (t3L+head2_gain*t2L+head1_gain*t1L)*wet_mode_nrm;
-        wetR = (t3R+head2_gain*t2R+head1_gain*t1R)*wet_mode_nrm;
+        wetL_st = (t3L+head2_gain*t2L+head1_gain*t1L)*wet_mode_nrm;
+        wetR_st = (t3R+head2_gain*t2R+head1_gain*t1R)*wet_mode_nrm;
+        wet_dual_m = (t3L+head2_gain*(t2L+t2R))*wet_mode_nrm;
+        wetL = ba.if(is_dual_m, wet_dual_m, wetL_st);
+        wetR = ba.if(is_dual_m, wet_dual_m, ba.if(is_mono_mode, wetL_st, wetR_st));
     };
 
 process(xL, xR) = (xL, xR, (tape_echo_tank(xL, xR, hiss_l, hiss_r, mod_l, mod_r)~(_, _):!, !, _, _)):mix_out

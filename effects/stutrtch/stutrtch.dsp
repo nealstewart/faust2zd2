@@ -43,7 +43,7 @@ import("pedal.lib");
 // ---- 9 Pedal Knobs (+ trailing ON/OFF LATCH/UNLATCH defaulting to UNLATCH) ----
 slice_knob = hslider("Slice[1][tooltip:Base stutter slice length on an exponential curve (25 ms to 2,000 ms).]", 45, 0, 100, 1)*0.01;
 ratch_knob = hslider("Ratch[2][tooltip:Random ratchet subdivision depth (0 = steady 1x loop, 100 = wide random 1/2x..8x jumps & scatter).]", 35, 0, 100, 1)*0.01;
-rndmd_knob = hslider("RndMd[3][values:STOMP|SLICE|BOTH][tooltip:When random sources re-roll Ratchet, SRR, and BRR: on STOMP, every SLICE wrap, or BOTH.]", 2, 0, 2, 1);
+rndmd_knob = hslider("RndMd[3][values:STOMP|SLICE|BOTH|STM M|SLC M|BTH M][tooltip:When random sources re-roll Ratchet, SRR, and BRR (0..2 stereo: STOMP, SLICE, BOTH; 3..5 mono center without pan scatter: STM M, SLC M, BTH M).]", 2, 0, 5, 1);
 srr_knob = hslider("SRR[4][tooltip:Random Sample Rate Reduction ceiling (0 = off / 44.1 kHz, 100 = random ZOH down to ~1.5 kHz).]", 40, 0, 100, 1)*0.01;
 brr_knob = hslider("BRR[5][tooltip:Random Bit Rate Reduction ceiling (0 = off, 100 = random bitcrushing down to ~2.5-bit).]", 35, 0, 100, 1)*0.01;
 lpf_knob = hslider("LPF[6][tooltip:Driven emulated analog 2-pole resonant LPF cutoff (350 Hz warm dub to 16 kHz open).]", 100, 0, 100, 1)*0.01;
@@ -52,19 +52,22 @@ level_knob = hslider("Level[8][curve:stock_vol][tooltip:Stutter wet output level
 mix_knob = hslider("Mix[9][tooltip:Dry vs. stutter wet crossfade when active (0..100%).]", 100, 0, 100, 1)*0.01:si.smoo;
 
 // ---- Block-Rate Parameter Scaling ----
-// Exponential Slice: 25 ms (1,102 smps) .. 2,000 ms (88,200 smps @ 44.1 kHz)
+// Exponential Slice: 25 ms .. 2,000 ms (capped to fit 131k ring at 44.1/48 kHz)
 slice_ms = 25.0*(1.0+4.0*slice_knob+15.0*slice_knob*slice_knob+60.0*slice_knob*slice_knob*slice_knob);
-base_win_smps = aa.clip(1102.0, 88200.0, slice_ms*44.1);
+base_win_smps = aa.clip(1102.0, 96000.0, pd_ms2samp(slice_ms));
 
 // Exponential Driven Analog LPF cutoff: 350 Hz .. 16,000 Hz
-lpf_hz = aa.clip(350.0, 16000.0, 350.0*(1.0+3.0*lpf_knob+11.7*lpf_knob*lpf_knob+30.0*lpf_knob*lpf_knob*lpf_knob));
+lpf_hz = aa.clip(350.0, 16000.0, 350.0*(1.0+3.0*lpf_knob+11.7*lpf_knob*lpf_knob+30.0*lpf_knob*lpf_knob*lpf_knob)):si.smoo;
 
-// Exponential Clean HPF cutoff: 40 Hz .. 3,500 Hz (bypassed when hpf_knob <= 0.005)
-hpf_hz = aa.clip(40.0, 3500.0, 40.0*(1.0+4.0*hpf_knob+17.5*hpf_knob*hpf_knob+65.0*hpf_knob*hpf_knob*hpf_knob));
+// Exponential Clean HPF cutoff: 40 Hz .. 3,500 Hz (smoothly crossfaded when HPF = 0)
+hpf_hz = aa.clip(40.0, 3500.0, 40.0*(1.0+4.0*hpf_knob+17.5*hpf_knob*hpf_knob+65.0*hpf_knob*hpf_knob*hpf_knob)):si.smoo;
+hpf_on = ba.if(hpf_knob>0.005, 1.0, 0.0):si.smoo;
 
-// RndMd flags
-roll_on_stomp = ba.if(rndmd_knob<0.5, 1.0, ba.if(rndmd_knob>1.5, 1.0, 0.0));
-roll_on_slice = ba.if(rndmd_knob>0.5, 1.0, 0.0);
+// RndMd flags (values 0..2 = stereo scatter, values 3..5 = mono center without scatter)
+is_mono = rndmd_knob>2.5;
+rnd_base = ba.if(is_mono, rndmd_knob-3.0, rndmd_knob);
+roll_on_stomp = ba.if(rnd_base<0.5, 1.0, ba.if(rnd_base>1.5, 1.0, 0.0));
+roll_on_slice = ba.if(rnd_base>0.5, 1.0, 0.0);
 
 // ---- 1. Footswitch-Linked Capture State Machine (UNLATCH=RETRO, LATCH=AUTO) ----
 cap_state_step(fsw, is_unlatch, trans_trig, prev_cnt) = next_cnt
@@ -136,9 +139,9 @@ stut_engine_step(mono_in, is_frozen, stomp_edge, n1, n2, n3, prev_ph, prev_win, 
         s_ota = pd_soft_clip(s_brr*2.5)*0.40;
         s_lpf = fi.svf.lp(lpf_hz, 0.87, s_ota);
 
-        // Clean, Undriven 2-Pole Butterworth HPF (Q = 0.7071, bypassed when HPF = 0)
+        // Clean, Undriven 2-Pole Butterworth HPF (Q = 0.7071, smoothly crossfaded when HPF = 0)
         s_hpf = fi.svf.hp(hpf_hz, 0.70710678, s_lpf);
-        s_filt = ba.if(hpf_knob>0.005, s_hpf, s_lpf);
+        s_filt = s_lpf+hpf_on*(s_hpf-s_lpf);
 
         // Anti-click 24-sample (~0.54 ms) attack & tail fade (full legato sustain)
         env_atk = aa.clip(0.0, 1.0, next_ph*0.0416667);
@@ -147,15 +150,17 @@ stut_engine_step(mono_in, is_frozen, stomp_edge, n1, n2, n3, prev_ph, prev_win, 
     };
 
 // ---- 4. Full Stereo Process Graph ----
-process(xL, xR) = (xL+mix_knob*(wetL-xL)), (xR+mix_knob*(wetR-xR))
+process(xL, xR) = (inL+mix_knob*(wetL-inL)), (inR+mix_knob*(wetR-inR))
     with {
         mono_in = 0.5*(xL+xR);
+        inL = ba.if(is_mono, mono_in, xL);
+        inR = ba.if(is_mono, mono_in, xR);
         fsw = pd_fsw_active;
         is_unlatch = pd_is_unlatch;
 
-        // Transient detector for LATCH -> AUTO mode
-        env_fast = an.amp_follower_ud(0.030, 0.0005, mono_in);
-        env_slow = an.amp_follower_ud(0.0012, 0.0002, mono_in);
+        // Transient detector for LATCH -> AUTO mode (att/rel in seconds: fast < slow)
+        env_fast = an.amp_follower_ud(0.001, 0.025, mono_in);
+        env_slow = an.amp_follower_ud(0.025, 0.080, mono_in);
         trans_trig = (env_fast-env_slow)>0.045;
 
         // Capture & freeze state (UNLATCH = RETRO, LATCH = AUTO)
@@ -171,13 +176,13 @@ process(xL, xR) = (xL+mix_knob*(wetL-xL)), (xR+mix_knob*(wetR-xR))
         // Run unified 3-wire recursive stutter engine -> 4th output is stut_sig
         stut_sig = (stut_engine_step(mono_in, is_frozen, stomp_edge, n1, n2, n3)~(_, _, _)):!, !, !, _;
 
-        // Peak-normalized stereo scatter (never exceeds unity) & click-free freeze crossfade
+        // Peak-normalized stereo scatter (disabled in mono modes) & click-free freeze crossfade
         pan_rnd = ba.latch(stomp_edge, n1);
-        scatter = (pan_rnd*2.0-1.0)*0.28*ratch_knob;
+        scatter = ba.if(is_mono, 0.0, (pan_rnd*2.0-1.0)*0.28*ratch_knob);
         pan_norm = 1.0/(1.0+abs(scatter));
         pan_l = (1.0+scatter)*pan_norm;
         pan_r = (1.0-scatter)*pan_norm;
         xfade_env = pd_ema(0.009, ba.if(is_frozen>0.5, 1.0, 0.0));
-        wetL = xL+xfade_env*(stut_sig*pan_l-xL);
-        wetR = xR+xfade_env*(stut_sig*pan_r-xR);
+        wetL = inL+xfade_env*(stut_sig*pan_l-inL);
+        wetR = inR+xfade_env*(stut_sig*pan_r-inR);
     };

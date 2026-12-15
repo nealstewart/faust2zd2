@@ -80,6 +80,15 @@
       "curve": "stock_vol"
     },
     {
+      "name": "Out",
+      "values": [
+        "ST",
+        "MONO"
+      ],
+      "default": 0,
+      "explanation": "Output routing (ST = wide stereo, MONO = unity-folded mono sum of all voices onto L/R)."
+    },
+    {
       "name": "ON/OFF",
       "values": [
         "LATCH",
@@ -93,5 +102,5 @@
   ],
   "footswitch": {},
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)",
-  "source_sha256": "e53d9fe86dddf3ff2f3327fce0ae7dfa3ffaf009a4cf8dfbf69aafe8ca3a8b7e"
+  "source_sha256": "d6ec2b822d1f0a3ffaa38f36819825139f2f1c41f01b6b4286e4bff0669a7cbf"
 }

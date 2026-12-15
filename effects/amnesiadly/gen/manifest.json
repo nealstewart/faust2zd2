@@ -6,12 +6,12 @@
   "display": "AMNESIA DL",
   "badge": "MM",
   "description": "EHX Deluxe Memory Man (MN3005 BBD + Chorus/Vibrato + NE570 compander + 2.1 kHz pre/de-emphasis) & Binson Echorec 4-head magnetic drum swell up to 1200 ms (DMM CH, DMM VB, ECHO 4, SWELL). Thanks to Howard Davis (Memory Man), Bonfiglio Bini (Echorec), and Freek Sangster (BBD).",
-  "dspload": 25.16,
+  "dspload": 25,
   "kernel": "amnesiadly.c",
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 112,
+  "state_bytes": 136,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -83,6 +83,15 @@
       "curve": "stock_vol"
     },
     {
+      "name": "Out",
+      "values": [
+        "ST",
+        "MONO"
+      ],
+      "default": 0,
+      "explanation": "Output routing (ST = stereo / wide-panned Echorec, MONO = balanced 4-head mono sum onto L/R)."
+    },
+    {
       "name": "ON/OFF",
       "values": [
         "LATCH",
@@ -96,5 +105,5 @@
   ],
   "footswitch": {},
   "credits": "Howard Davis (Electro-Harmonix Deluxe Memory Man circuit); Bonfiglio Bini (Binson Echorec magnetic drum echo); Freek Sangster (Bucket-Brigade Device invention)",
-  "source_sha256": "895728efc6c2ead5299487f109595b4d262b62ac3bb2dcbc4ed897556bda4d67"
+  "source_sha256": "642012b762230f291aaff4fac00e5889482924005e93d41a5c32dc5a4af6a03a"
 }

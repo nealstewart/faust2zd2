@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 112,
+  "state_bytes": 120,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -19,11 +19,10 @@
       "values": [
         "SOLNA",
         "VP330",
-        "WIDE",
-        "MONO"
+        "WIDE"
       ],
       "default": 0,
-      "explanation": "Ensemble voicing (SOLNA = stereo Solina, VP330 = dark vocal strings, WIDE = Haible wide, MONO = 1974 mono sum)."
+      "explanation": "Ensemble voicing (SOLNA = classic Solina, VP330 = dark vocal strings, WIDE = Haible wide)."
     },
     {
       "name": "Rate",
@@ -63,6 +62,15 @@
       "curve": "stock_vol"
     },
     {
+      "name": "Out",
+      "values": [
+        "ST",
+        "MONO"
+      ],
+      "default": 0,
+      "explanation": "Output routing (ST = stereo 3-phase spread, MONO = equal 3-voice 1974 mono sum onto L/R)."
+    },
+    {
       "name": "ON/OFF",
       "values": [
         "LATCH",
@@ -76,5 +84,5 @@
   ],
   "footswitch": {},
   "credits": "Freek Sangster (Bucket-Brigade Device invention); Jurgen Haible (Solina Triple Chorus analysis & stereo expansion)",
-  "source_sha256": "747e500204be855b97c7ea3be049ef35d5db2ff8a85c918144a56be78f03feea"
+  "source_sha256": "3b31f4d645bdea3292f7fe4587fcd098c2e0c516eb9d0211ef0874cde2076806"
 }

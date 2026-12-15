@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 104,
+  "state_bytes": 112,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -19,11 +19,12 @@
       "values": [
         "PING",
         "DUAL",
+        "DUAL M",
         "MONO",
         "WIDE"
       ],
       "default": 0,
-      "explanation": "RF5C164 stereo echo routing (Ping-Pong, Dual 1:0.75, Mono, Wide Inverted)."
+      "explanation": "RF5C164 echo routing (Ping-Pong, Dual 1:0.75 stereo, Dual 1:0.75 mono-folded, Single-tap Mono, Wide Inverted)."
     },
     {
       "name": "Time",
@@ -102,5 +103,5 @@
   ],
   "footswitch": {},
   "credits": "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)",
-  "source_sha256": "d69ac4b672478792a92313523bf19dc8a643b79121ddd32cc3837db7a7a4313e"
+  "source_sha256": "d7d67af06a2071cf0489bdcda486c8d79039dacceff3b82c333bbec0201ebcb5"
 }

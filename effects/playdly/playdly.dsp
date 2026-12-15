@@ -35,7 +35,7 @@ import("stdfaust.lib");
 import("pedal.lib");
 
 // ---- 9 Knobs + Trailing Footswitch Toggle ----
-mode_sel = hslider("Mode[1][values:ECHO|PING|TAPE|DARK][tooltip:Echo topology (ECHO = PS1 stereo, PING = ping-pong, TAPE = multi-head space echo, DARK = deep BBD dub).]", 0, 0, 3, 1);
+mode_sel = hslider("Mode[1][values:ECHO|PING|TAPE|TAPE M|DARK|DARK M|MONO][tooltip:Echo topology (ECHO = PS1 stereo, PING = ping-pong, TAPE = multi-head stereo, TAPE M = mono-folded multi-head, DARK = deep BBD stereo, DARK M = mono-folded BBD, MONO = centered single-tap mono).]", 0, 0, 6, 1);
 time_click = hslider("Time[2][time_sync:20..700][tooltip:Delay time: 20..700 ms (clicks 0..680), then 1/16..1/4. synced to pedal BPM.]", 300, 0, 687, 1);
 fdbk_knob = hslider("Fdbk[3][tooltip:Repeat feedback (0..95%; saturates safely into warm self-oscillation near max).]", 52, 0, 95, 1)*0.01:si.smoo;
 tone_knob = hslider("Tone[4][tooltip:SPU vIIR / BBD clock darkening on repeats (0 = bright 8.5 kHz SPU, 100 = dark 1.2 kHz BBD).]", 48, 0, 100, 1)*0.01:si.smoo;
@@ -46,43 +46,29 @@ mix_knob = hslider("Mix[8][tooltip:Dry/Wet blend (0 = dry, 50 = unity dry + wet,
 level_knob = hslider("Level[9][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 
 // ---- 1. Mode & Beat-Sync Tables (Hoisted to Block-Rate) ----
-sel4(m, v0, v1, v2, v3) = ba.if(m<0.5,
-    v0,
-    ba.if(m<1.5,
-        v1,
-        ba.if(m<2.5, v2, v3)));
-
-sel8(m, v0, v1, v2, v3, v4, v5, v6, v7) = ba.if(m<0.5,
-    v0,
-    ba.if(m<1.5,
-        v1,
-        ba.if(m<2.5,
-            v2,
-            ba.if(m<3.5,
-                v3,
-                ba.if(m<4.5,
-                    v4,
-                    ba.if(m<5.5,
-                        v5,
-                        ba.if(m<6.5, v6, v7)))))));
+// Order: 0=ECHO, 1=PING, 2=TAPE, 3=TAPE M, 4=DARK, 5=DARK M, 6=MONO
+mode_i = int(aa.clip(0.0, 6.0, floor(mode_sel+0.5)));
 
 // Single-knob Zoom-style Time: 0..680 = 20..700 ms, 681..687 = 1/16..1/4. @ pd_bpm
 time_ms = pd_time_sync_ms(time_click, 20.0, 700.0, pd_bpm);
 
 // Same-side vs cross-side feedback routing
-same_fb_mul = sel4(mode_sel, 0.80, 0.00, 0.72, 0.62);
-cross_fb_mul = sel4(mode_sel, 0.22, 1.00, 0.30, 0.42);
+same_fb_mul = ba.selectn(7, mode_i, 0.80, 0.00, 0.72, 0.72, 0.62, 0.62, 1.00);
+cross_fb_mul = ba.selectn(7, mode_i, 0.22, 1.00, 0.30, 0.30, 0.42, 0.42, 0.00);
 // Right channel time ratio (slight detune in ECHO/DARK, exact in PING/TAPE)
-r_time_mul = sel4(mode_sel, 1.03, 1.00, 1.00, 1.04);
+r_time_mul = ba.selectn(7, mode_i, 1.03, 1.00, 1.00, 1.00, 1.04, 1.00, 1.00);
 // Secondary multi-head tap mix (active in TAPE mode, subtle in DARK)
-head2_gain = sel4(mode_sel, 0.00, 0.00, 0.52, 0.22);
+head2_gain = ba.selectn(7, mode_i, 0.00, 0.00, 0.52, 0.52, 0.22, 0.22, 0.00);
 // Extra darkening bias in DARK BBD mode
-dark_bias = sel4(mode_sel, 0.00, 0.04, 0.08, 0.24);
+dark_bias = ba.selectn(7, mode_i, 0.00, 0.04, 0.08, 0.08, 0.24, 0.24, 0.00);
 // Ping-pong mono-to-L input injection flag
-is_ping = ba.if((mode_sel>0.5)&(mode_sel<1.5), 1.0, 0.0);
+mono_mh_nrm = ba.if(mode_i==3, 0.90, 0.97);
+is_ping = (mode_i==1);
+is_mono_mh = (mode_i==3)|(mode_i==5);
+is_mono_single = (mode_i==6);
 
 // ---- 2. Block-Rate Coefficients ----
-base_smps = aa.clip(441.0, 30870.0, pd_ms2samp(time_ms));
+base_smps = aa.clip(441.0, 30870.0, pd_ms2samp(time_ms)):si.smooth(0.9995);
 // vIIR 1-pole damping coefficient: 0.86 (bright SPU) -> 0.14 (dark MN3005 BBD)
 tone_eff = aa.clip(0.0, 1.0, tone_knob+dark_bias);
 v_iir = max(0.12, 0.86-tone_eff*0.72);
@@ -132,14 +118,18 @@ ps1_dly_step(xL, xR, sL, sR, wL, wR) = nwL, nwR, outL, outR
         fbL = spu_grit((same_fb_mul*dampedL+cross_fb_mul*dampedR)*fb_gain);
         fbR = spu_grit((same_fb_mul*dampedR+cross_fb_mul*dampedL)*fb_gain);
 
-        injL = ba.if(is_ping>0.5, 0.707*(sL+sR), sL);
-        injR = ba.if(is_ping>0.5, 0.0, sR);
+        mono_s = 0.5*(sL+sR);
+        injL = ba.if(is_ping, 0.707*(sL+sR), ba.if(is_mono_mh|is_mono_single, mono_s, sL));
+        injR = ba.if(is_ping, 0.0, ba.if(is_mono_mh|is_mono_single, mono_s, sR));
 
         nwL = pd_sat16(injL+fbL);
         nwR = pd_sat16(injR+fbR);
 
-        wetL = dampedL+head2_gain*tapL2;
-        wetR = dampedR+head2_gain*tapR2;
+        wetL_st = dampedL+head2_gain*tapL2;
+        wetR_st = dampedR+head2_gain*tapR2;
+        wet_mh = (dampedL+head2_gain*(tapL2+tapR2))*mono_mh_nrm;
+        wetL = ba.if(is_mono_mh, wet_mh, wetL_st);
+        wetR = ba.if(is_mono_mh, wet_mh, ba.if(is_mono_single, wetL_st, wetR_st));
 
         outL = (xL*dry_gain+wetL*wet_gain)*level_knob;
         outR = (xR*dry_gain+wetR*wet_gain)*level_knob;

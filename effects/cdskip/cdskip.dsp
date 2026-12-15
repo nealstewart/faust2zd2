@@ -50,24 +50,26 @@ skip_knob = hslider("Skip[2][tooltip:Tracking jump & laser-hunt depth (0 = locke
 error_knob = hslider("Error[3][tooltip:CIRC / Reed-Solomon error concealment burst rate (C2 mute dropouts, ZOH sample-freeze chirps, PCM bit-error crackle).]", 50, 0, 100, 1)*0.01;
 rndmd_knob = hslider("RndMd[4][values:STOMP|SLICE|BOTH][tooltip:When tracking jumps, laser slip, and error bursts re-roll: on STOMP, every SLICE wrap, or BOTH.]", 2, 0, 2, 1);
 click_knob = hslider("Click[5][tooltip:Sector splice hardness (100 = razor-sharp 0-sample CD jump, 0 = smooth 3.6 ms anti-click fade).]", 75, 0, 100, 1)*0.01;
-width_knob = hslider("Width[6][tooltip:Stereo desync (independent L/R micro-offset and occasional single-channel C2 dropouts).]", 40, 0, 100, 1)*0.01;
+width_knob = hslider("Width[6][tooltip:Stereo desync (0 = true mono out with 100% C2 dropouts on L/R; 1..100 = L/R micro-offset and single-channel C2 dropouts).]", 40, 0, 100, 1)*0.01;
 lpf_knob = hslider("LPF[7][tooltip:Clean undriven 2-pole Butterworth LPF cutoff (500 Hz to 16 kHz; 100 = completely open/bypassed).]", 100, 0, 100, 1)*0.01;
-level_knob = hslider("Level[8][curve:stock_vol][tooltip:Wet output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1);
-mix_knob = hslider("Mix[9][tooltip:Dry vs. wet crossfade when active (0..100%).]", 100, 0, 100, 1)*0.01;
+level_knob = hslider("Level[8][curve:stock_vol][tooltip:Wet output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
+mix_knob = hslider("Mix[9][tooltip:Dry vs. wet crossfade when active (0..100%).]", 100, 0, 100, 1)*0.01:si.smoo;
 
 // ---- Block-Rate Parameter Scaling ----
 // Beat-syncable Slice: 4..1,000 ms (clicks 0..996), then 1/32..1/1 synced to pd_bpm (up to 1,450 ms / 64k ring)
 // Uses a balanced binary tree (`ba.selectn`) so Faust compiles in ~0.14 s instead of 50+ s.
+sr_ms = ma.SR*0.001;
 note_idx = int(aa.clip(0.0, 10.0, floor(slice_click-996.5)));
 note_beats = ba.selectn(11, note_idx, 0.125, 0.25, 0.33333333, 0.5, 0.66666667, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0);
 slice_ms = select2(slice_click>996.5, 4.0+slice_click, min(1450.0, (60000.0/pd_bpm)*note_beats));
-base_win_smps = aa.clip(176.4, 63945.0, slice_ms*44.1);
+base_win_smps = aa.clip(176.4, 63945.0, slice_ms*sr_ms);
 
-// Exponential Clean Butterworth LPF cutoff: 500 Hz .. 16,000 Hz (bypassed when LPF = 100)
-lpf_hz = aa.clip(500.0, 16000.0, 500.0*(1.0+3.0*lpf_knob+10.0*lpf_knob*lpf_knob+18.0*lpf_knob*lpf_knob*lpf_knob));
+// Exponential Clean Butterworth LPF cutoff: 500 Hz .. 16,000 Hz (smoothly crossfaded at LPF = 100)
+lpf_hz = aa.clip(500.0, 16000.0, 500.0*(1.0+3.0*lpf_knob+10.0*lpf_knob*lpf_knob+18.0*lpf_knob*lpf_knob*lpf_knob)):si.smoo;
+lpf_on = select2(lpf_knob<0.995, 0.0, 1.0):si.smoo;
 
-// Splice anti-click ramp: 0 smps at Click=100, 160 smps (~3.63 ms) at Click=0
-fade_smps = (1.0-click_knob)*160.0;
+// Splice anti-click ramp: 0 smps at Click=100, ~3.63 ms at Click=0
+fade_smps = (1.0-click_knob)*(3.628*sr_ms);
 inv_fade = 1.0/max(1.0, fade_smps);
 
 // RndMd flags
@@ -121,8 +123,8 @@ cdskip_core_step(mono_in, is_frozen, stomp_edge, r1, r2, prev_ph, prev_win, prev
             0.0,
             slip_dir*cur_w*(0.35+0.65*skip_knob));
         raw_rd = prev_rd+cur_w+select2(do_roll, 0.0, slip_smps);
-        rd_hi = select2(raw_rd>=64001.0, raw_rd, raw_rd-64001.0);
-        rd_wrap = select2(rd_hi<1.0, rd_hi, rd_hi+64000.0);
+        rd_mod = raw_rd-floor(raw_rd*(1.0/64000.0))*64000.0;
+        rd_wrap = aa.clip(1.0, 64000.0, select2(rd_mod<1.0, rd_mod, rd_mod+64000.0));
         next_rd = select2(is_frozen<0.5,
             select2(stomp_edge>0.5,
                 select2(wrapped, prev_rd, rd_wrap),
@@ -145,9 +147,10 @@ cdskip_playback(xL, xR, is_frozen, r1, next_ph, next_win, next_rd, loop_sig, do_
         s5 = ma.frac(roll_seed*151.73+0.891);
 
         // Stereo desync micro-offset (0..27 ms) & single-channel drop
-        stereo_off = s4*1200.0*width_knob;
+        stereo_off = s4*(27.2*sr_ms)*width_knob;
         rd_r_raw = next_rd+stereo_off;
-        rd_r = select2(rd_r_raw>=64001.0, rd_r_raw, rd_r_raw-64001.0);
+        rd_r_mod = rd_r_raw-floor(rd_r_raw*(1.0/64000.0))*64000.0;
+        rd_r = aa.clip(1.0, 64000.0, select2(rd_r_mod<1.0, rd_r_mod, rd_r_mod+64000.0));
 
         raw_L = de.delay(65536, next_rd, loop_sig');
         raw_R = de.delay(65536, rd_r, loop_sig');
@@ -205,9 +208,11 @@ cdskip_playback(xL, xR, is_frozen, r1, next_ph, next_win, next_rd, loop_sig, do_
                 int(sig_z_R*4.0)*0.25),
             -sig_z_R);
 
-        // Apply error concealment & mute dropouts
+        // Apply error concealment & mute dropouts (Width=0 -> true mono outL == outR)
+        is_mono = width_knob<=0.005;
+        pcm_R_eff = select2(is_mono, pcm_R, pcm_L);
         err_L = select2(is_pcm>0.5, sig_z_L, pcm_L)*mute_L;
-        err_R = select2(is_pcm>0.5, sig_z_R, pcm_R)*mute_R;
+        err_R = select2(is_pcm>0.5, sig_z_R, pcm_R_eff)*mute_R;
 
         // Splice hardness envelope (Click=100 -> 0-sample hard jump; Click=0 -> 3.6 ms fade)
         env_atk = aa.clip(0.0, 1.0, (next_ph+1.0)*inv_fade);
@@ -216,21 +221,24 @@ cdskip_playback(xL, xR, is_frozen, r1, next_ph, next_win, next_rd, loop_sig, do_
         sp_L = err_L*env_sp;
         sp_R = err_R*env_sp;
 
-        // Clean, undriven 2-pole Butterworth LPF (Q = 0.70710678; bypassed at LPF = 100)
+        // Clean, undriven 2-pole Butterworth LPF (Q = 0.70710678; smoothly crossfaded at LPF = 100)
         lpf_L = fi.svf.lp(lpf_hz, 0.70710678, sp_L);
         lpf_R = fi.svf.lp(lpf_hz, 0.70710678, sp_R);
-        filt_L = select2(lpf_knob<0.995, sp_L, lpf_L);
-        filt_R = select2(lpf_knob<0.995, sp_R, lpf_R);
+        filt_L = sp_L+lpf_on*(lpf_L-sp_L);
+        filt_R = sp_R+lpf_on*(lpf_R-sp_R);
 
         out_L = filt_L*level_knob;
         out_R = filt_R*level_knob;
 
         // Smooth footswitch engage/release crossfade (~2.5 ms) & dry/wet Mix
+        dM = 0.5*(xL+xR);
+        inL = select2(is_mono, xL, dM);
+        inR = select2(is_mono, xR, dM);
         xfade_env = pd_ema(0.009, select2(is_frozen>0.5, 0.0, 1.0));
-        wetL = xL+xfade_env*(out_L-xL);
-        wetR = xR+xfade_env*(out_R-xR);
-        fin_L = xL+mix_knob*(wetL-xL);
-        fin_R = xR+mix_knob*(wetR-xR);
+        wetL = inL+xfade_env*(out_L-inL);
+        wetR = inR+xfade_env*(out_R-inR);
+        fin_L = inL+mix_knob*(wetL-inL);
+        fin_R = inR+mix_knob*(wetR-inR);
     };
 
 // ---- 4. Full Stereo Process Graph ----

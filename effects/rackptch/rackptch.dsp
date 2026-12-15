@@ -43,7 +43,7 @@ v3_st = hslider("V3 St[5][values:-24|-23|-22|-21|-20|-19|-18|-17|-16|-15|-14|-13
 v3_lv = hslider("V3 Lv[6][tooltip:Voice 3 mix level (0..100, scaled for unity 3-voice sum).]", 55, 0, 100, 1)*0.01:si.smoo;
 dry_k = hslider("Dry[7][tooltip:Dry vocal level fed with pitch swarm into Drive (100 is unity).]", 75, 0, 100, 1)*0.01:si.smoo;
 fdbk_k = hslider("Fdbk[8][tooltip:SE-50 pitch feedback (10-35 metallic halo, 50-90 cascading spirals).]", 10, 0, 100, 1)*0.01:si.smoo;
-sprd_k = hslider("Sprd[9][tooltip:SE-50 stereo pan spread, +-8 cent micro-detune, and 0/7/14 ms pre-delay.]", 75, 0, 100, 1)*0.01:si.smoo;
+sprd_k = hslider("Sprd[9][tooltip:SE-50 spread: 0..+100 = stereo pan + +-8 ct detune + 0/7/14 ms pre-delay; -100..0 = mono spread (equal-level L=R voices + detune + pre-delay).]", 75, -100, 100, 1)*0.01:si.smoo;
 level_knob = hslider("Level[10][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 
 // ---- 1. Block-Rate Pitch Ratios, Stereo Spread, Pre-Delays & Brownian Wander ----
@@ -54,8 +54,12 @@ st1 = floor(v1_st+0.5)-24.0;
 st2 = floor(v2_st+0.5)-24.0;
 st3 = floor(v3_st+0.5)-24.0;
 
-det = 0.00463*sprd_k;
-wander = 0.0006*drift*sprd_k;
+sprd_amt = abs(sprd_k);
+sprd_pan = max(0.0, sprd_k);
+is_mono_sprd = (sprd_k<0.0);
+
+det = 0.00463*sprd_amt;
+wander = 0.0006*drift*sprd_amt;
 
 r1 = ba.semi2ratio(st1)*(1.0-det)*(1.0-wander);
 r2 = ba.semi2ratio(st2);
@@ -68,11 +72,11 @@ dp3 = (1.0-r3)*0.0006666667;
 
 // Haas stereo pre-delays (0 ms / 7 ms / 14 ms at Sprd = 100)
 base1 = 132.0;
-base2 = 132.0+308.0*sprd_k;
-base3 = 132.0+616.0*sprd_k;
+base2 = 132.0+308.0*sprd_amt;
+base3 = 132.0+616.0*sprd_amt;
 
 // Stereo panorama gains (V1 Left, V2 Center, V3 Right; 0.55x 3-voice unity scaling)
-side_atten = 1.0-0.72*sprd_k;
+side_atten = 1.0-0.72*sprd_pan;
 g1L = v1_lv*0.55;
 g1R = v1_lv*0.55*side_atten;
 g2L = v2_lv*0.55;
@@ -114,12 +118,13 @@ d3A = p3A*1500.0+base3;
 d3B = p3B*1500.0+base3;
 
 // ---- 3. 32 kHz / 12-Bit Boss SE-50 Rack DAC Clock & Quantizer ----
+dac_step = 32000.0/ma.SR;
 dac_clk_step(ph) = ba.if(ph_sum>=1.0, ph_sum-1.0, ph_sum)
     with {
-        ph_sum = ph+0.72562358;
+        ph_sum = ph+dac_step;
     };
 dac_ph = (dac_clk_step~_);
-dac_trig = ba.if(dac_ph<0.72562358, 1.0, 0.0);
+dac_trig = ba.if(dac_ph<dac_step, 1.0, 0.0);
 
 // ---- 4. Mono-In / Stereo-Out Pitch Tank with 32 kHz DAC Feedback (`~`) ----
 // Authentic Boss SE-50 Alg.12 topology (pairs directly after mono-in FaustVFE):
@@ -129,7 +134,7 @@ dac_trig = ba.if(dac_ph<0.72562358, 1.0, 0.0);
 //   - True-stereo dry pass-through (`inL * dry_k`, `inR * dry_k`)
 se50_tank(inL, inR, fb) = fb_next, outL, outR
     with {
-        hp = fi.highpass(1, 135.0, inL+pd_soft_clip(fb*fdbk_gain));
+        hp = fi.highpass(1, 135.0, 0.5*(inL+inR)+pd_soft_clip(fb*fdbk_gain));
         aa_sig = 0.50*hp+0.50*(hp');
         t1A = pd_fdelay1(d1A, aa_sig);
         t1B = pd_fdelay1(d1B, aa_sig);
@@ -144,8 +149,9 @@ se50_tank(inL, inR, fb) = fb_next, outL, outR
         wetR = v1*g1R+v2*g2R+v3*g3R;
         preL = pd_ema(0.62, wetL);
         preR = pd_ema(0.62, wetR);
+        dithR = ba.if(is_mono_sprd, dith, 0.0-dith);
         holdL = ba.latch(dac_trig, pd_quant12(pd_soft_clip(preL)+dith));
-        holdR = ba.latch(dac_trig, pd_quant12(pd_soft_clip(preR)-dith));
+        holdR = ba.latch(dac_trig, pd_quant12(pd_soft_clip(preR)+dithR));
         dacPostL = pd_ema(0.58, holdL);
         dacPostR = pd_ema(0.58, holdR);
         fb_next = 0.5*(dacPostL+dacPostR);
