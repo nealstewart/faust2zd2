@@ -16,6 +16,7 @@ session/
 firmware-update/
 samples/
 local-notes/
+PUBLIC_HOSTING_DESIGN.md
 *.log
 
 # Effect binaries never live in this repo, only sources.
