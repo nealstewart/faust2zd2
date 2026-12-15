@@ -2,7 +2,10 @@
 
 **Write custom guitar & synth effects for Zoom MultiStomp Plus pedals (like the MS-70CDR+) in [Faust](https://faust.grame.fr/) instead of hand-coding low-level C.**
 
-`faust2zd2` compiles Faust `.dsp` effects into hardware-ready `.ZD2` / `.ZIC` modules, runs automated audio, aliasing, and DSP-load checks, and safely backs up and installs effects over USB-MIDI. It includes 52 hardware-verified effects (see [effects.md](effects.md)).
+`faust2zd2` compiles Faust `.dsp` effects into hardware-ready `.ZD2` / `.ZIC` modules, runs automated audio, aliasing, and DSP-load checks, and safely backs up and installs effects over USB-MIDI. It includes 60 hardware-verified effects (see [effects.md](effects.md)).
+
+> [!NOTE]
+> **Unofficial open-source project.** `faust2zd2` is an independent, community-developed tool and is not affiliated with, sponsored by, or endorsed by Zoom Corporation or any other hardware manufacturer. All product names and trademarks are the property of their respective owners and are used solely to describe compatibility and historical DSP inspiration.
 
 > [!WARNING]
 > **Experimental software — use at your own risk.** Loading unofficial custom effects onto a physical Zoom MultiStomp Plus pedal carries risk; bugs could crash, freeze, or otherwise affect your pedal. Always back up your pedal first (see `vendor/stomphacks/SAFETY.md`) and test new effects in an unsaved patch slot.

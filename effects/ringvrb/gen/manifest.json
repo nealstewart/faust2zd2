@@ -77,5 +77,5 @@
   ],
   "footswitch": {},
   "credits": "R. Belmont, ElSemi & Kingshriek (Sega Saturn YMF292 SCSP DSP documentation); Manfred Schroeder (all-pass diffusers); Michael Gerzon (Hadamard FDN reverb)",
-  "source_sha256": "bfbd6bc1b39c03d1ea2e93050925ae2c49b4243b54bccb53088d814c8841c226"
+  "source_sha256": "d8496fb748429ac63d62b4fe676818a4fac902f3c69a56b132cc93ce758d9cea"
 }

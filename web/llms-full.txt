@@ -429,7 +429,7 @@ pd_fsw_active = 1.0;
 pd_is_unlatch = 1.0;
 
 // Pedal global BPM (Tap Tempo / host BPM module). Evaluates to 120.0 in
-// standard desktop FAUST compilers; in `zoom-faust-fx` maps directly to
+// standard desktop FAUST compilers; in `faust2zd2` maps directly to
 // `coef[SH_COEFF_BPM]` (populated from host `ctx[34](7, 4000)` on hardware
 // and from the toolbar BPM / Tap Tempo in the WebAssembly auditioner).
 pd_bpm = 120.0;
@@ -478,7 +478,7 @@ pd_svf_peak(fc, q, x) = fi.svf.peak(fc, q, x);
 
 // Wavetable-free sine/cosine oscillators & stock-style Q31 LFOs (0 KB SDRAM).
 // In standard desktop/WASM FAUST these expand directly to `os.*` primitives;
-// in `zoom-faust-fx` C674x builds they lower into a stock-style two-loop Q31
+// in `faust2zd2` C674x builds they lower into a stock-style two-loop Q31
 // LFO generator (Loop 1 streaming `ctx[9..10]`, Loop 2 audio) with zero LUTs
 // and automatic phase sharing across LFOs driven by the same `rate` signal.
 pd_lf_sawpos(f)          = os.lf_sawpos(f);

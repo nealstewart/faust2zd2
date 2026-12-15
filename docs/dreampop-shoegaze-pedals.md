@@ -1,12 +1,12 @@
 # Dreampop & Shoegaze Package — Hardware Inspirations & YouTube Watchlist
 
-A historical reference and YouTube watchlist covering all **18 pedals and rack units** that inspired the 7-effect Dreampop & Shoegaze package in `zoom-faust-fx` (`outoffocus`, `revgaze`, `glidvib`, `etherrvb`, `amnesiadly`, `lushphs`, `avalonflg`). Videos prioritize historical deep-dives and rig stories first, followed by focused audio demos.
+A historical reference and YouTube watchlist covering all **18 pedals and rack units** that inspired the 7-effect Dreampop & Shoegaze package in `faust2zd2` (`outoffocus`, `revgaze`, `glidvib`, `etherrvb`, `amnesiadly`, `lushphs`, `avalonflg`). Videos prioritize historical deep-dives and rig stories first, followed by focused audio demos.
 
 ---
 
 ## Quick Map: Effects → Inspiring Hardware
 
-| `zoom-faust-fx` Effect | Display | Inspiring Pedals & Rack Units |
+| `faust2zd2` Effect | Display | Inspiring Pedals & Rack Units |
 |---|---|---|
 | [`outoffocus`](../effects/outoffocus/outoffocus.dsp) | `OUTOFFOCUS` | Yamaha FX500 (*Patch #40 OutOfFocus*), Catalinbread OutOfFocus, Keeley Loomer (*Focus*) |
 | [`revgaze`](../effects/revgaze/revgaze.dsp) | `REV GAZE` | Yamaha SPX90 (*Reverse Gate*), DigiTech HardWire RV-7 / Polara (*Reverse*), Boss SG-1 Slow Gear |

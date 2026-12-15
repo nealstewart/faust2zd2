@@ -91,5 +91,5 @@
   ],
   "footswitch": {},
   "credits": "Manfred Schroeder (all-pass diffusion); Michael Gerzon (unitary Hadamard FDN); Jean-Marc Jot (T60-matched FDN damping); Pete Celi (Strymon BigSky Cloud/Shimmer); Brady Smith & Seth McCarroll (OBNE Dark Star)",
-  "source_sha256": "8887029029f2d8bd5793be06797ce1b0962748a8381cad1d098b153d06564b5c"
+  "source_sha256": "34a905e614e2bf798c4be3a71ae777026256ad2c76fa4d507db6a425f198b9e1"
 }

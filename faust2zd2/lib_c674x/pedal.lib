@@ -1,4 +1,4 @@
-// zoom_faust_fx/lib_c674x/pedal.lib
+// faust2zd2/lib_c674x/pedal.lib
 //
 // C674x-target compiler-shadowed `pedal.lib` prepended via `-I` ahead of
 // `effects/pedal.lib` when compiling `.dsp` files with `faust` in `faust_bridge.py`.
