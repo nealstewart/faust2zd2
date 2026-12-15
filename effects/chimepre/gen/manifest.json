@@ -1,0 +1,86 @@
+{
+  "name": "Chime Pre",
+  "filename": "XXCHMPRE",
+  "id": "070014d0",
+  "version": "1.00",
+  "display": "CHIME PR",
+  "badge": "CP",
+  "description": "True-stereo 4x-oversampled jangly indie rock preamp inspired by the Vox AC30 Top Boost, Roland JC-120 Bright preamp, Dallas Rangemaster treble booster, and starved-rail JFET sag (AC30, JC120, TREB, SAG). Thanks to Dick Denney & Tom Jennings (Vox AC30), Ikutaro Kakehashi (JC-120), and Gary Hurst (Rangemaster).",
+  "dspload": 50.77,
+  "kernel": "chimepre.c",
+  "kernel_section": "text",
+  "allow_stack": true,
+  "opt_for_space": null,
+  "state_bytes": 168,
+  "scaffold": "cleanroom",
+  "params": [
+    {
+      "name": "Mode",
+      "values": [
+        "AC30",
+        "JC120",
+        "TREB",
+        "SAG"
+      ],
+      "default": 0,
+      "explanation": "Preamp voicing (AC30 = Vox Top Boost, JC120 = Roland Bright clean, TREB = Rangemaster jangle boost, SAG = starved-rail JFET chime)."
+    },
+    {
+      "name": "Gain",
+      "max": 100,
+      "default": 36,
+      "explanation": "Preamp gain & bright-cap chime (20 = glassy clean jangle, 36 = AC30 edge-of-breakup, 85 = indie crunch)."
+    },
+    {
+      "name": "Bass",
+      "max": 100,
+      "default": 50,
+      "explanation": "Low-end body & tightness (0 = tight -6 dB, 50 = balanced, 100 = full +6 dB @ 130 Hz)."
+    },
+    {
+      "name": "Chime",
+      "max": 100,
+      "default": 62,
+      "explanation": "Top Boost / JC-120 upper-mid & treble jangle shelf (0 = warm, 62 = classic indie sparkle, 100 = bright chime)."
+    },
+    {
+      "name": "Cut",
+      "max": 100,
+      "default": 28,
+      "explanation": "Vox AC30 Top Cut high-frequency damper (0 = 15 kHz open, 28 = classic chime, 100 = warm 3.2 kHz rolloff)."
+    },
+    {
+      "name": "Sag",
+      "max": 100,
+      "default": 30,
+      "explanation": "Class-A GZ34 rectifier / starved-rail dynamic sag & 2nd-harmonic bloom (0..100)."
+    },
+    {
+      "name": "Mix",
+      "max": 100,
+      "default": 100,
+      "explanation": "Parallel dry/wet blend (100 = full preamp, 50..80 = sparkling parallel chime)."
+    },
+    {
+      "name": "Level",
+      "max": 100,
+      "default": 80,
+      "explanation": "Master output level (80 is unity).",
+      "curve": "stock_vol"
+    },
+    {
+      "name": "ON/OFF",
+      "values": [
+        "LATCH",
+        "UNLATCH"
+      ],
+      "default": 0,
+      "footswitch_toggle": true,
+      "trailing": true,
+      "explanation": "LATCH: normal toggle. UNLATCH: momentary while held."
+    }
+  ],
+  "footswitch": {},
+  "credits": "Dick Denney & Tom Jennings (Vox AC30 Top Boost); Ikutaro Kakehashi (Roland JC-120); Gary Hurst (Dallas Rangemaster)",
+  "source_sha256": "7eb467f7e84079b76c464fdf5b10f36b34793f72e12a04d6a134f8c0c2f14711"
+}

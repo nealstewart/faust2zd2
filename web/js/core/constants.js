@@ -7,6 +7,33 @@ export const MAX_CHAIN_SLOTS = 6;
 export const SAVED_CHAINS_KEY = 'faust2zd2_saved_chains_v1';
 
 export const PRESETS = Object.freeze({
+  smiths_jangle: [
+    'jnglcmp',
+    {
+      slug: 'chimepre',
+      params: { Mode: 0, Gain: 36, Bass: 48, Chime: 68, Cut: 24, Sag: 32, Mix: 100, Level: 80 },
+    },
+    'harmtrm',
+    {
+      slug: 'amnesiadly',
+      params: { Mode: 0, Time: 280, Fdbk: 36, Mod: 32, Drive: 22, Tone: 62, Mix: 32, Level: 80 },
+    },
+  ],
+  jc120_indie_dream: [
+    'jnglcmp',
+    {
+      slug: 'chimepre',
+      params: { Mode: 1, Gain: 28, Bass: 46, Chime: 72, Cut: 18, Sag: 15, Mix: 100, Level: 80 },
+    },
+    {
+      slug: 'glidvib',
+      params: { Mode: 0, Rate: 3.6, Depth: 38, Rise: 220, Drift: 25, Tone: 74, Mix: 65, Level: 80 },
+    },
+    {
+      slug: 'outoffocus',
+      params: { Decay: 68, Mod: 48, Symph: 35, PreD: 19, Tone: 70, Mix: 45, Level: 80 },
+    },
+  ],
   souvlaki_wall: [
     'jnglcmp',
     'taxidrv',
@@ -144,6 +171,8 @@ export const PRESETS = Object.freeze({
 });
 
 export const PRESET_OPTIONS = Object.freeze([
+  { id: 'smiths_jangle', label: 'Indie Jangle: AC30 Top Boost (Jngl Cmp → Chime Pre AC30 → Harm Trm → AmnesiaDly)' },
+  { id: 'jc120_indie_dream', label: 'Indie Dream: JC-120 Bright (Jngl Cmp → Chime Pre JC120 → Glid Vib → OutOfFocus)' },
   { id: 'souvlaki_wall', label: 'Slowdive: Souvlaki Wall (Jngl Cmp → Blue Drv → AmnesiaDly → OutOfFocus → Lux Hall)' },
   { id: 'loveless_glide', label: 'MBV: Loveless Glide Fuzz (Glid Vib → Rev Gaze → Major Moot → Lux Tape)' },
   { id: 'lush_4ad_shimmer', label: 'Lush: Spooky 4AD Shimmer (Jngl Cmp → Gnaw → Lush Phs → Avalon Flg → MV2 Bloom)' },
