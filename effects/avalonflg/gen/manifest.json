@@ -1,0 +1,104 @@
+{
+  "name": "Avalon Flg",
+  "filename": "XXAVLFLG",
+  "id": "060014c0",
+  "version": "1.00",
+  "display": "AVALON FLG",
+  "badge": "MF",
+  "description": "EHX Electric Mistress (SAD1024/MN3007 0.25 ms silvery comb + Filter Matrix) & Boss BF-2 Flanger (MN3207 1..13 ms swirl) (MISTR, MATRX, BF-2, 4AD ST). Thanks to David Cockerell (Electric Mistress), Freek Sangster (BBD), and Robin Guthrie & Miki Berenyi.",
+  "dspload": 20.35,
+  "kernel": "avalonflg.c",
+  "kernel_section": "text",
+  "allow_stack": true,
+  "opt_for_space": null,
+  "state_bytes": 88,
+  "scaffold": "cleanroom",
+  "params": [
+    {
+      "name": "Mode",
+      "values": [
+        "MISTR",
+        "MATRX",
+        "BF-2",
+        "4AD ST"
+      ],
+      "default": 0,
+      "explanation": "Flanger engine (MISTR = Electric Mistress, MATRX = Filter Matrix static comb, BF-2 = Boss BF-2 1..13 ms, 4AD ST = wide stereo chime)."
+    },
+    {
+      "name": "Rate",
+      "max": 109,
+      "default": 3,
+      "explanation": "Triangle LFO sweep rate (0.06..10.0 Hz + BPM sync; 0.35 Hz classic Robin Guthrie sweep).",
+      "bpm_sync": true,
+      "lfo_sync": {
+        "min_dhz": 1,
+        "max_dhz": 100,
+        "step_dhz": 1,
+        "notes": [
+          "1/32",
+          "1/16",
+          "1/8T",
+          "1/16.",
+          "1/8",
+          "1/4T",
+          "1/8.",
+          "1/4",
+          "1/4.",
+          "1/2"
+        ]
+      }
+    },
+    {
+      "name": "Range",
+      "max": 100,
+      "default": 55,
+      "explanation": "Sweep depth / Electric Mistress Range (0..100)."
+    },
+    {
+      "name": "Manual",
+      "max": 100,
+      "default": 35,
+      "explanation": "Base delay offset (and frozen Filter Matrix comb pitch in MATRX mode, 0..100)."
+    },
+    {
+      "name": "Color",
+      "max": 100,
+      "default": 60,
+      "explanation": "Resonant feedback intensity (Electric Mistress Color / BF-2 Res, 0..100)."
+    },
+    {
+      "name": "Tone",
+      "max": 100,
+      "default": 70,
+      "explanation": "BBD pre/de-emphasis & reconstruction brightness (0 = dark 3 kHz BBD, 70 = classic 6..9 kHz chime, 100 = 14 kHz open)."
+    },
+    {
+      "name": "Mix",
+      "max": 100,
+      "default": 50,
+      "explanation": "Dry/Wet comb depth (50 = classic unity Electric Mistress/BF-2 comb cancellation, 100 = wet vibrato)."
+    },
+    {
+      "name": "Level",
+      "max": 100,
+      "default": 80,
+      "explanation": "Master output level (80 is unity).",
+      "curve": "stock_vol"
+    },
+    {
+      "name": "ON/OFF",
+      "values": [
+        "LATCH",
+        "UNLATCH"
+      ],
+      "default": 0,
+      "footswitch_toggle": true,
+      "trailing": true,
+      "explanation": "LATCH: normal toggle. UNLATCH: momentary while held."
+    }
+  ],
+  "footswitch": {},
+  "credits": "David Cockerell (Electro-Harmonix Electric Mistress & Filter Matrix); Freek Sangster (Bucket-Brigade Device invention); Robin Guthrie / Cocteau Twins & Miki Berenyi / Lush (4AD flanger sound)",
+  "source_sha256": "efbc469ec4bfa14541937fa26466b7da84971051f2b626a2014dd0d64d9e6f83"
+}
