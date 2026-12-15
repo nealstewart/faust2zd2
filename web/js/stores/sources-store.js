@@ -128,7 +128,7 @@ export function createSynthStore(initial = {}, { onStartedPlaying = null } = {})
       batch(() => {
         let nextVoice = voice.peek();
         if (isGuitarPattern(val)) {
-          nextVoice = 'guitar';
+          nextVoice = val === 'guitar_strum' ? 'guitar_strum' : 'guitar';
           guitarChords.value = JANGLE_GUITAR_CHORDS.map((c) => [...c]);
         } else if (isPadPattern(val)) {
           nextVoice = val === 'detuned_saw_pad' ? 'saw_pad' : 'pad';
@@ -143,7 +143,8 @@ export function createSynthStore(initial = {}, { onStartedPlaying = null } = {})
             nextVoice === 'pad' ||
             nextVoice === 'saw_pad' ||
             nextVoice === 'sh101' ||
-            nextVoice === 'guitar'
+            nextVoice === 'guitar' ||
+            nextVoice === 'guitar_strum'
           ) {
             nextVoice = 'acid_saw';
           }

@@ -57,6 +57,12 @@ export const buildStepView = ({ stores, actions }) => {
                     class="btn btn-ghost btn-sm"
                     @click=${() => actions.downloadIconPngs()}
                   >↓ Download Icon PNGs (72×97 &amp; 102×128)</button>
+                  <a
+                    href="https://github.com/nealstewart/faust2zd2#readme"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-ghost btn-sm"
+                  >Install faust2zd2 (README) ↗</a>
                 </div>
 
                 <div class="step-footer">

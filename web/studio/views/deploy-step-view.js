@@ -34,9 +34,11 @@ export const deployStepView = ({ stores, actions }) => {
                 <h2>Local Build &amp; Safe Pedal Install (Serverless Mode)</h2>
                 <span class="status-pill">Local CLI / Podman</span>
               </div>
-              <p class="step-lead" style="margin:2px 0 6px;">
+              <p class="step-lead" style="margin:2px 0 10px;">
                 Final TI TMS320C674x <code>.ZD2</code> compilation and fail-safe <code>FLST_SEQ.ZT2</code> USB-MIDI
-                transfers run through the verified Python toolchain (or Podman container) to protect pedal flash storage.
+                transfers run locally. Download your effect files below, then install <code>faust2zd2</code>
+                (see the <a href="https://github.com/nealstewart/faust2zd2#readme" target="_blank" rel="noopener noreferrer">README</a>)
+                to build and install it on your pedal.
               </p>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                 <button
@@ -49,14 +51,13 @@ export const deployStepView = ({ stores, actions }) => {
                   class="btn btn-ghost btn-sm"
                   @click=${() => actions.downloadIconPngs()}
                 >↓ Download Icon PNGs (72×97 &amp; 102×128)</button>
+                <a
+                  href="https://github.com/nealstewart/faust2zd2#readme"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-ghost btn-sm"
+                >Install faust2zd2 (README) ↗</a>
               </div>
-              <div class="icon-rail-label">Option A — Launch Full Studio Container (Web MIDI enabled)</div>
-              <pre class="mono cli-snippet" style="margin-bottom:10px;">podman compose up</pre>
-              <div class="icon-rail-label">Option B — Build &amp; Install via CLI</div>
-              <pre class="mono cli-snippet">mkdir -p effects/${rawSlug} &amp;&amp; mv ${rawSlug}.dsp icon_*.png effects/${rawSlug}/
-faust2zd2 build ${rawSlug}
-faust2zd2 check ${rawSlug}
-faust2zd2 pedal install ${rawSlug} --dry-run</pre>
               <div class="step-footer">
                 <button
                   type="button"

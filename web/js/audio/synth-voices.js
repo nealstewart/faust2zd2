@@ -588,6 +588,30 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
     osc2.stop(when + duration + 0.05);
   }
 
+  let strumToggle = 0;
+
+  function scheduleGuitarStrum(
+    freqs,
+    when,
+    { direction = 'down', holdDur = 0.85, peakAmp = 0.16, spreadSec = 0.017, mute = false } = {}
+  ) {
+    const ordered = direction === 'up' ? [...freqs].reverse() : freqs;
+    const n = ordered.length;
+    const effHold = mute ? Math.min(0.14, holdDur * 0.35) : holdDur;
+    ordered.forEach((f, idx) => {
+      // Slight human strum-rake acceleration + micro-jitter
+      const jitter = (Math.random() - 0.5) * 0.0025;
+      const t = Math.max(when, when + idx * spreadSec + jitter);
+      // Down-strums emphasize bass/root slightly; up-strums emphasize treble shimmer
+      const posWeight =
+        direction === 'up'
+          ? 1.05 - (idx / Math.max(1, n - 1)) * 0.25
+          : 1.08 - (idx / Math.max(1, n - 1)) * 0.22;
+      const amp = peakAmp * posWeight * (mute ? 0.62 : 1.0);
+      scheduleGuitarNote(f, t, effHold, amp);
+    });
+  }
+
   function triggerNoteNow(freq, duration = 0.45) {
     const ctx = getCtx();
     if (!ctx) return;
@@ -600,6 +624,24 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
       scheduleSh101Step(freq * 0.5, now, duration, true, false);
     } else if (voice === 'guitar') {
       scheduleGuitarNote(freq * 0.5, now, Math.max(0.95, duration * 1.8), 0.34);
+    } else if (voice === 'guitar_strum') {
+      // Open-voiced 6-string Jazzmaster maj9 chord rooted one octave below key
+      const root = freq * 0.5;
+      const chordFreqs = [
+        root,
+        root * Math.pow(2, 7 / 12),   // 5th
+        root * 2,                     // octave
+        root * Math.pow(2, 16 / 12),  // major 3rd
+        root * Math.pow(2, 19 / 12),  // high 5th
+        root * Math.pow(2, 26 / 12),  // lush 9th
+      ];
+      const dir = (strumToggle++ % 2 === 0) ? 'down' : 'up';
+      scheduleGuitarStrum(chordFreqs, now, {
+        direction: dir,
+        holdDur: Math.max(1.05, duration * 2.0),
+        peakAmp: 0.16,
+        spreadSec: dir === 'down' ? 0.018 : 0.013,
+      });
     } else if (voice === 'saw_pad') {
       scheduleSimpleSawPadNote(freq, now, Math.max(0.85, duration), 0.22);
     } else if (voice === 'pad') {
@@ -650,6 +692,39 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
 
     if (isGuitarPattern(patVal)) {
       const eighthDur = (60.0 / bpm) * 0.5;
+      if (patVal === 'guitar_strum') {
+        // Classic dreampop / shoegaze 8th-note strumming pattern: D - D U - U D U
+        // (1 = down accent, 2 = down, 3 = up, 4 = soft ghost up, 0 = rest)
+        const strumSeq = [1, 0, 2, 3, 0, 3, 2, 4];
+        while (stepState.nextTime < ctx.currentTime + 0.16) {
+          const chords = sy.guitarChords;
+          const barIdx = Math.floor(stepState.step / 8) % chords.length;
+          const stepInBar = stepState.step % 8;
+          const chord = chords[barIdx];
+          const stroke = strumSeq[stepInBar];
+          if (stroke > 0) {
+            const freqs = chord.map((m) => midiToFreq(m));
+            const isUp = stroke === 3 || stroke === 4;
+            const isAccent = stroke === 1;
+            const isGhost = stroke === 4;
+            scheduleGuitarStrum(
+              isUp ? freqs.slice(2) : freqs,
+              stepState.nextTime,
+              {
+                direction: isUp ? 'up' : 'down',
+                holdDur: isAccent ? eighthDur * 3.8 : (isUp ? eighthDur * 2.2 : eighthDur * 2.8),
+                peakAmp: isAccent ? 0.17 : (isGhost ? 0.11 : 0.14),
+                spreadSec: isUp ? 0.012 : 0.017,
+                mute: isGhost,
+              }
+            );
+          }
+          stepState.nextTime += eighthDur;
+          stepState.step++;
+        }
+        return;
+      }
+
       const arpOrder = [null, 2, 4, 5, 3, 4, 5, 2];
       while (stepState.nextTime < ctx.currentTime + 0.16) {
         const chords = sy.guitarChords;
@@ -721,6 +796,19 @@ export function createSynthRack({ getCtx, getInputBus, getState }) {
           scheduleSh101Step(freq, stepState.nextTime, stepDur, Boolean(step.a), Boolean(prevStep && prevStep.s));
         } else if (voice === 'guitar') {
           scheduleGuitarNote(freq * 2, stepState.nextTime, Math.max(0.55, stepDur * 3.5), step.a ? 0.30 : 0.22);
+        } else if (voice === 'guitar_strum') {
+          const root = freq * 2;
+          const dir = (stepState.step % 2 === 0) ? 'down' : 'up';
+          scheduleGuitarStrum(
+            [root, root * Math.pow(2, 7 / 12), root * 2, root * Math.pow(2, 16 / 12), root * Math.pow(2, 26 / 12)],
+            stepState.nextTime,
+            {
+              direction: dir,
+              holdDur: Math.max(0.45, stepDur * 3.2),
+              peakAmp: step.a ? 0.16 : 0.12,
+              spreadSec: dir === 'down' ? 0.015 : 0.011,
+            }
+          );
         } else if (voice === 'saw_pad') {
           scheduleSimpleSawPadNote(freq * 2, stepState.nextTime, Math.max(0.6, stepDur * 3), 0.13);
         } else if (voice === 'pad') {

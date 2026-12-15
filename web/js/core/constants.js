@@ -7,6 +7,98 @@ export const MAX_CHAIN_SLOTS = 6;
 export const SAVED_CHAINS_KEY = 'faust2zd2_saved_chains_v1';
 
 export const PRESETS = Object.freeze({
+  souvlaki_wall: [
+    'jnglcmp',
+    'taxidrv',
+    {
+      slug: 'amnesiadly',
+      params: { Mode: 0, Time: 340, Fdbk: 52, Mod: 48, Drive: 32, Tone: 52, Mix: 44, Level: 80 },
+    },
+    {
+      slug: 'outoffocus',
+      params: { Decay: 78, Mod: 60, Symph: 50, PreD: 19, Tone: 68, Mix: 58, Level: 80 },
+    },
+    'luxhall',
+  ],
+  loveless_glide: [
+    {
+      slug: 'glidvib',
+      params: { Mode: 1, Rate: 3.4, Depth: 58, Rise: 260, Drift: 25, Tone: 68, Mix: 100, Level: 80 },
+    },
+    {
+      slug: 'revgaze',
+      params: { Mode: 0, Time: 260, Decay: 50, PreD: 8, Mod: 35, Tone: 62, Mix: 85, Level: 80 },
+    },
+    {
+      slug: 'majormoot',
+      params: { Mode: 0, Sust: 72, Tone: 54, Mids: 58, Mix: 100, Level: 80 },
+    },
+    {
+      slug: 'luxtape',
+      params: { Format: 1, Drive: 48, Bias: 55, Tone: 70, Bump: 28, Flutter: 18, Hiss: 10, Mix: 100, Level: 82 },
+    },
+  ],
+  lush_4ad_shimmer: [
+    'jnglcmp',
+    'gnaw',
+    {
+      slug: 'lushphs',
+      params: { Mode: 2, Rate: 0.42, Depth: 76, Res: 60, Center: 54, Spread: 75, Mix: 50, Level: 80 },
+    },
+    {
+      slug: 'avalonflg',
+      params: { Mode: 0, Rate: 0.32, Range: 58, Manual: 32, Color: 64, Tone: 74, Mix: 50, Level: 80 },
+    },
+    {
+      slug: 'dreamvb',
+      params: { Mode: 1, Decay: 74, PreDly: 22, Mod: 45, Tone: 42, Mix: 52, Level: 80 },
+    },
+  ],
+  cocteau_vegas: [
+    'jnglcmp',
+    {
+      slug: 'avalonflg',
+      params: { Mode: 3, Rate: 0.38, Range: 60, Manual: 28, Color: 62, Tone: 78, Mix: 52, Level: 80 },
+    },
+    'orchchr',
+    {
+      slug: 'amnesiadly',
+      params: { Mode: 3, Time: 300, Fdbk: 58, Mod: 42, Drive: 26, Tone: 58, Mix: 48, Level: 80 },
+    },
+    {
+      slug: 'outoffocus',
+      params: { Decay: 76, Mod: 58, Symph: 55, PreD: 19, Tone: 72, Mix: 56, Level: 80 },
+    },
+  ],
+  modern_ambient_gaze: [
+    {
+      slug: 'glidvib',
+      params: { Mode: 2, Rate: 1.6, Depth: 48, Rise: 450, Drift: 55, Tone: 58, Mix: 80, Level: 80 },
+    },
+    {
+      slug: 'revgaze',
+      params: { Mode: 2, Time: 420, Decay: 64, PreD: 16, Mod: 40, Tone: 64, Mix: 62, Level: 80 },
+    },
+    'burrowdly',
+    {
+      slug: 'etherrvb',
+      params: { Mode: 1, Decay: 80, Shim: 54, Mod: 48, Tone: 64, PreD: 28, Freeze: 0, Mix: 58, Level: 80 },
+    },
+  ],
+  dark_star_dream: [
+    {
+      slug: 'lushphs',
+      params: { Mode: 3, Rate: 0.28, Depth: 68, Res: 52, Center: 46, Spread: 90, Mix: 50, Level: 80 },
+    },
+    {
+      slug: 'amnesiadly',
+      params: { Mode: 2, Time: 410, Fdbk: 54, Mod: 36, Drive: 34, Tone: 48, Mix: 46, Level: 80 },
+    },
+    {
+      slug: 'etherrvb',
+      params: { Mode: 2, Decay: 82, Shim: 60, Mod: 52, Tone: 52, PreD: 30, Freeze: 0, Mix: 60, Level: 80 },
+    },
+  ],
   mastering_bus: [
     {
       slug: 'datdesk',
@@ -52,6 +144,12 @@ export const PRESETS = Object.freeze({
 });
 
 export const PRESET_OPTIONS = Object.freeze([
+  { id: 'souvlaki_wall', label: 'Slowdive: Souvlaki Wall (Jngl Cmp → Blue Drv → AmnesiaDly → OutOfFocus → Lux Hall)' },
+  { id: 'loveless_glide', label: 'MBV: Loveless Glide Fuzz (Glid Vib → Rev Gaze → Major Moot → Lux Tape)' },
+  { id: 'lush_4ad_shimmer', label: 'Lush: Spooky 4AD Shimmer (Jngl Cmp → Gnaw → Lush Phs → Avalon Flg → MV2 Bloom)' },
+  { id: 'cocteau_vegas', label: 'Cocteau Twins: Heaven or Las Vegas (Jngl Cmp → Avalon Flg → Orch Chr → AmnesiaDly → OutOfFocus)' },
+  { id: 'modern_ambient_gaze', label: 'Modern Ambient Gaze (Glid Vib Warp → Rev Gaze Swell → Burrow Dly → Ether Rvb Shimmer)' },
+  { id: 'dark_star_dream', label: 'Dark Star Sub-Octave Dream (Lush Phs Bi-Phase → AmnesiaDly Echo 4 → Ether Rvb Dark)' },
   { id: 'mastering_bus', label: 'Mastering Bus (DAT Desk → Bus Glue → Lux Tape → Peak Lim)' },
   { id: 'detroit_mv2_lux', label: 'Detroit Pad Space (MV2 → DAT Desk → Lux Hall → Lux Tape)' },
   { id: 'mastering_dat_tape', label: 'Mastering: DAT Desk → 30 IPS Tape (DAT Desk → Lux Tape)' },
@@ -98,7 +196,8 @@ export const SYNTH_VOICE_OPTIONS = Object.freeze([
   { id: 'acid_sqr', label: 'TB-303 Acid Square' },
   { id: 'sh101',    label: 'SH-101 Rubbery Bass' },
   { id: 'pluck',    label: 'Pluck' },
-  { id: 'guitar',   label: 'Jangle Guitar (Single-Coil)' },
+  { id: 'guitar',       label: 'Jangle Guitar (Single-Coil)' },
+  { id: 'guitar_strum', label: 'Guitar Strum (Jazzmaster Chord)' },
   { id: 'saw_pad',  label: 'Detuned Saw Pad' },
   { id: 'pad',      label: 'Dreamy Pad' },
 ]);
@@ -110,6 +209,7 @@ export const SYNTH_PATTERN_OPTIONS = Object.freeze([
   { id: 'ebm',             label: 'EBM Octave' },
   { id: 'minimal',         label: 'Dark Minimal' },
   { id: 'jangle_guitar',   label: 'Jangle Guitar (Arp & Chords)' },
+  { id: 'guitar_strum',    label: 'Guitar Strum (Shoegaze Down/Up)' },
   { id: 'detuned_saw_pad', label: 'Detuned Saw Pad' },
   { id: 'dreamy_pad',      label: 'Dreamy Pad (Long)' },
   { id: 'whole_saw',       label: 'Whole Note Saw (A2)' },
@@ -130,15 +230,15 @@ export const DRUM_PATTERN_OPTIONS = Object.freeze([
 export const DRUM_PAD_VOICES = Object.freeze(['bd', 'sd', 'cp', 'ch', 'oh', 'cb']);
 
 export const SOURCE_TABS = Object.freeze([
-  { id: 'synth',  label: 'Test Synth' },
-  { id: 'drums',  label: '808 / 909 Beat' },
-  { id: 'sample', label: 'Dry Samples / File' },
-  { id: 'mic',    label: 'Live Mic / Guitar' },
+  { id: 'synth',  label: 'Test Synth',         shortLabel: 'Synth' },
+  { id: 'drums',  label: '808 / 909 Beat',     shortLabel: 'Drums' },
+  { id: 'sample', label: 'Dry Samples / File', shortLabel: 'Sample' },
+  { id: 'mic',    label: 'Live Mic / Guitar',  shortLabel: 'Mic' },
 ]);
 
 export const STUDIO_SOURCE_TABS = Object.freeze([
   ...SOURCE_TABS,
-  { id: 'signals', label: 'Test Signals' },
+  { id: 'signals', label: 'Test Signals', shortLabel: 'Signals' },
 ]);
 
 export const ACID_PATTERNS = Object.freeze({
@@ -239,4 +339,4 @@ export function cloneDrumPattern(pat) {
 }
 
 export const isPadPattern = (val) => val === 'dreamy_pad' || val === 'detuned_saw_pad';
-export const isGuitarPattern = (val) => val === 'jangle_guitar';
+export const isGuitarPattern = (val) => val === 'jangle_guitar' || val === 'guitar_strum';
