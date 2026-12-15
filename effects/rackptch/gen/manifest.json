@@ -6,7 +6,7 @@
   "display": "RACK PTC",
   "badge": "RP",
   "description": "Boss SE-50 Alg.12-inspired 3-voice dual-tap stereo micro-pitch shifter with 32 kHz / 12-bit rack DAC character and feedback.",
-  "dspload": 22.85,
+  "dspload": 22,
   "kernel": "rackptch.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -226,5 +226,5 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "b7fe505f2f5e2baca75619b772186d5da1198773e7d7aa2a8c7aeb7ee1f0e821"
+  "source_sha256": "d94679d75e5eb058c0dfd5b04f43c8a5d7aa77193e6929bd667f06e8100e731c"
 }

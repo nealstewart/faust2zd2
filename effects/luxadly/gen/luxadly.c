@@ -62,16 +62,17 @@ typedef float FAUSTFLOAT;
 #endif
 
 #ifndef SH_DELAY_LEN
-#define SH_DELAY_LEN  1024u
+#define SH_DELAY_LEN 1024u
 #define SH_DELAY_MASK 1023u
 #endif
 
 /* Fractional 4-point (3rd-order) cubic Lagrange delay reader (`de.fdelay3` in stdfaust.lib/delays.lib) */
-static inline float sh_dread_3(const float * restrict buf, uint32_t wpos, float d)
-{
+static inline float sh_dread_3(const float *restrict buf, uint32_t wpos, float d) {
     float d_off = d - 0.99999f;
-    if (d_off < 0.0f) d_off = 0.0f;
-    else if (d_off > (float)(SH_DELAY_LEN - 4u)) d_off = (float)(SH_DELAY_LEN - 4u);
+    if (d_off < 0.0f)
+        d_off = 0.0f;
+    else if (d_off > (float)(SH_DELAY_LEN - 4u))
+        d_off = (float)(SH_DELAY_LEN - 4u);
     int n = (int)d_off;
     float fd = 1.0f + d_off - (float)n;
     float fdm1 = fd - 1.0f;
@@ -82,18 +83,19 @@ static inline float sh_dread_3(const float * restrict buf, uint32_t wpos, float 
     uint32_t i2 = (i0 - 2u) & SH_DELAY_MASK;
     uint32_t i3 = (i0 - 3u) & SH_DELAY_MASK;
     float c0 = -fdm1 * fdm2 * fdm3 * 0.16666667f;
-    float c1 =  fd   * fdm2 * fdm3 * 0.5f;
-    float c2 = -fd   * fdm1 * fdm3 * 0.5f;
-    float c3 =  fd   * fdm1 * fdm2 * 0.16666667f;
+    float c1 = fd * fdm2 * fdm3 * 0.5f;
+    float c2 = -fd * fdm1 * fdm3 * 0.5f;
+    float c3 = fd * fdm1 * fdm2 * 0.16666667f;
     return buf[i0] * c0 + buf[i1] * c1 + buf[i2] * c2 + buf[i3] * c3;
 }
 
 /* Fractional 3-point (2nd-order) quadratic Lagrange delay reader (`de.fdelay2` in stdfaust.lib/delays.lib) */
-static inline float sh_dread_2(const float * restrict buf, uint32_t wpos, float d)
-{
+static inline float sh_dread_2(const float *restrict buf, uint32_t wpos, float d) {
     float d_off = d - 0.49999f;
-    if (d_off < 0.0f) d_off = 0.0f;
-    else if (d_off > (float)(SH_DELAY_LEN - 4u)) d_off = (float)(SH_DELAY_LEN - 4u);
+    if (d_off < 0.0f)
+        d_off = 0.0f;
+    else if (d_off > (float)(SH_DELAY_LEN - 4u))
+        d_off = (float)(SH_DELAY_LEN - 4u);
     int n = (int)d_off;
     float fd = 0.5f + d_off - (float)n;
     float fdm1 = fd - 1.0f;
@@ -101,17 +103,18 @@ static inline float sh_dread_2(const float * restrict buf, uint32_t wpos, float 
     uint32_t i0 = (wpos - (uint32_t)n) & SH_DELAY_MASK;
     uint32_t i1 = (i0 - 1u) & SH_DELAY_MASK;
     uint32_t i2 = (i0 - 2u) & SH_DELAY_MASK;
-    float c0 =  0.5f * fdm1 * fdm2;
-    float c1 = -fd   * fdm2;
-    float c2 =  0.5f * fd   * fdm1;
+    float c0 = 0.5f * fdm1 * fdm2;
+    float c1 = -fd * fdm2;
+    float c2 = 0.5f * fd * fdm1;
     return buf[i0] * c0 + buf[i1] * c1 + buf[i2] * c2;
 }
 
 /* Fractional 2-point (1st-order) linear Lagrange delay reader (`de.fdelay` / `de.fdelay1` in stdfaust.lib/delays.lib) */
-static inline float sh_dread_1(const float * restrict buf, uint32_t wpos, float d)
-{
-    if (d < 0.0f) d = 0.0f;
-    else if (d > (float)(SH_DELAY_LEN - 4u)) d = (float)(SH_DELAY_LEN - 4u);
+static inline float sh_dread_1(const float *restrict buf, uint32_t wpos, float d) {
+    if (d < 0.0f)
+        d = 0.0f;
+    else if (d > (float)(SH_DELAY_LEN - 4u))
+        d = (float)(SH_DELAY_LEN - 4u);
     int id = (int)d;
     float f = d - (float)id;
     uint32_t i0 = (wpos - (uint32_t)id) & SH_DELAY_MASK;
@@ -121,8 +124,7 @@ static inline float sh_dread_1(const float * restrict buf, uint32_t wpos, float 
 }
 
 /* Statically-bounded 2-point linear delay reader (0 runtime clamps; memory-safe via SH_DELAY_MASK) */
-static inline float sh_dread_1_fast(const float * restrict buf, uint32_t wpos, float d)
-{
+static inline float sh_dread_1_fast(const float *restrict buf, uint32_t wpos, float d) {
     int id = (int)d;
     float f = d - (float)id;
     uint32_t i0 = (wpos - (uint32_t)id) & SH_DELAY_MASK;
@@ -132,24 +134,25 @@ static inline float sh_dread_1_fast(const float * restrict buf, uint32_t wpos, f
 }
 
 /* Integer delay tap reader on a power-of-two ring buffer (`de.delay` in stdfaust.lib/delays.lib) */
-static inline float sh_dread_i(const float * restrict buf, uint32_t wpos, float d)
-{
+static inline float sh_dread_i(const float *restrict buf, uint32_t wpos, float d) {
     int id = (int)(d + 0.5f);
-    if (id < 0) id = 0;
-    else if (id > (int)SH_DELAY_MASK) id = (int)SH_DELAY_MASK;
+    if (id < 0)
+        id = 0;
+    else if (id > (int)SH_DELAY_MASK)
+        id = (int)SH_DELAY_MASK;
     return buf[(wpos - (uint32_t)id) & SH_DELAY_MASK];
 }
 
 /* Single-cycle C674x RCPSP instruction + 1 Newton-Raphson step (~16-bit audio precision) */
-static inline float sh_rcp(float x)
-{
+static inline float sh_rcp(float x) {
 #if defined(__TI_COMPILER_VERSION__) && !defined(__clang__)
     float ax = _fabsf(x);
 #else
     float ax = (x < 0.0f) ? -x : x;
 #endif
-    float s  = (x < 0.0f) ? -1.0f : 1.0f;
-    if (ax < 1.0e-18f) ax = 1.0e-18f;
+    float s = (x < 0.0f) ? -1.0f : 1.0f;
+    if (ax < 1.0e-18f)
+        ax = 1.0e-18f;
 #ifdef __TI_COMPILER_VERSION__
     float r = _rcpsp(ax);
     r = r * (2.0f - ax * r);
@@ -160,9 +163,9 @@ static inline float sh_rcp(float x)
 }
 
 /* Fast positive-denominator reciprocal (`den > 0`, e.g. `27 + 9*x^2` in tanh) */
-static inline float sh_rcp_pos(float den)
-{
-    if (!(den > 1.0e-18f)) den = 1.0e-18f;
+static inline float sh_rcp_pos(float den) {
+    if (!(den > 1.0e-18f))
+        den = 1.0e-18f;
 #ifdef __TI_COMPILER_VERSION__
     float r = _rcpsp(den);
     return r * (2.0f - den * r);
@@ -171,13 +174,11 @@ static inline float sh_rcp_pos(float den)
 #endif
 }
 
-static inline float sh_fdiv(float num, float den)
-{
+static inline float sh_fdiv(float num, float den) {
     return num * sh_rcp(den);
 }
 
-static inline float sh_fabsf(float x)
-{
+static inline float sh_fabsf(float x) {
 #if defined(__TI_COMPILER_VERSION__) && !defined(__clang__)
     return _fabsf(x);
 #else
@@ -185,63 +186,58 @@ static inline float sh_fabsf(float x)
 #endif
 }
 
-static inline float sh_minf(float a, float b)
-{
+static inline float sh_minf(float a, float b) {
     return (a < b) ? a : b;
 }
 
-static inline float sh_maxf(float a, float b)
-{
+static inline float sh_maxf(float a, float b) {
     return (a > b) ? a : b;
 }
 
-static inline float sh_clipf(float x, float lo, float hi)
-{
+static inline float sh_clipf(float x, float lo, float hi) {
     float t = (x < lo) ? lo : x;
     return (t > hi) ? hi : t;
 }
 
-static inline float sh_floorf(float x)
-{
+static inline float sh_floorf(float x) {
     int i = (int)x;
     float fi = (float)i;
     return (fi > x) ? (fi - 1.0f) : fi;
 }
 
-static inline float sh_ceilf(float x)
-{
+static inline float sh_ceilf(float x) {
     int i = (int)x;
     float fi = (float)i;
     return (fi < x) ? (fi + 1.0f) : fi;
 }
 
-static inline float sh_roundf(float x)
-{
+static inline float sh_roundf(float x) {
     return sh_floorf(x + 0.5f);
 }
 
-static inline float sh_signf(float x)
-{
+static inline float sh_signf(float x) {
     return (x > 0.0f) ? 1.0f : ((x < 0.0f) ? -1.0f : 0.0f);
 }
 
-static inline float sh_fmodf(float x, float y)
-{
+static inline float sh_fmodf(float x, float y) {
     float q = x * sh_rcp(y);
     int iq = (int)q;
     return x - ((float)iq) * y;
 }
 
-static inline float sh_sqrtf(float x)
-{
-    if (!(x > 1.0e-18f)) return 0.0f;
+static inline float sh_sqrtf(float x) {
+    if (!(x > 1.0e-18f))
+        return 0.0f;
 #ifdef __TI_COMPILER_VERSION__
     float rs = _rsqrsp(x);
     rs = rs * (1.5f - 0.5f * x * rs * rs);
     rs = rs * (1.5f - 0.5f * x * rs * rs);
     return x * rs;
 #else
-    union { float f; uint32_t u; } v;
+    union {
+        float f;
+        uint32_t u;
+    } v;
     v.f = x;
     v.u = 0x5f3759dfu - (v.u >> 1);
     float rs = v.f;
@@ -252,13 +248,13 @@ static inline float sh_sqrtf(float x)
 }
 
 /* Parabolic sine approximation on radians x (<0.08% THD, 0 CALLs) */
-static inline float sh_sinf(float x)
-{
+static inline float sh_sinf(float x) {
     float p = x * 0.318309886f;
     float half = (p + 1.0f) * 0.5f;
     int ih = (int)half;
     float fh = (float)ih;
-    if (fh > half) fh -= 1.0f;
+    if (fh > half)
+        fh -= 1.0f;
     float u = (half - fh) * 2.0f - 1.0f;
     float au = (u < 0.0f) ? -u : u;
     float y = 4.0f * u * (1.0f - au);
@@ -266,81 +262,97 @@ static inline float sh_sinf(float x)
     return y + 0.225f * (y * ay - y);
 }
 
-static inline float sh_cosf(float x)
-{
+static inline float sh_cosf(float x) {
     return sh_sinf(x + 1.570796327f);
 }
 
 /* Padé [3/2] tangent approximation on [0, pi/2.2] for audio filter design */
-static inline float sh_tanf(float x)
-{
+static inline float sh_tanf(float x) {
     float c = sh_clipf(x, -1.42f, 1.42f);
     float c2 = c * c;
     return c * (15.0f - c2) * sh_rcp(15.0f - 6.0f * c2);
 }
 
 /* Padé [3/2] rational tanh saturator (denominator 27 + 9*c2 >= 27.0f > 0) */
-static inline float sh_tanhf(float x)
-{
+static inline float sh_tanhf(float x) {
     float c = sh_clipf(x, -3.0f, 3.0f);
     float c2 = c * c;
     return c * (27.0f + c2) * sh_rcp_pos(27.0f + 9.0f * c2);
 }
 
 /* Fast IEEE-754 + cubic polynomial expf(x) */
-static inline float sh_expf(float x)
-{
+static inline float sh_expf(float x) {
     float c = sh_clipf(x, -20.0f, 20.0f);
     float t = c * 1.44269504f;
     int i = (int)t;
     float fi = (float)i;
-    if (fi > t) { i -= 1; fi -= 1.0f; }
+    if (fi > t) {
+        i -= 1;
+        fi -= 1.0f;
+    }
     float f = t - fi;
     float p = 1.0f + f * (0.6931472f + f * (0.2402265f + f * 0.0555041f));
-    union { uint32_t u; float f; } scale;
+    union {
+        uint32_t u;
+        float f;
+    } scale;
     scale.u = (uint32_t)((i + 127) << 23);
     return p * scale.f;
 }
 
 /* Fast IEEE-754 + cubic polynomial exp2f(x) = 2^x (avoids sh_logf(2.0f) in pow(2.0f, x)) */
-static inline float sh_exp2f(float x)
-{
+static inline float sh_exp2f(float x) {
     float t = sh_clipf(x, -28.0f, 28.0f);
     int i = (int)t;
     float fi = (float)i;
-    if (fi > t) { i -= 1; fi -= 1.0f; }
+    if (fi > t) {
+        i -= 1;
+        fi -= 1.0f;
+    }
     float f = t - fi;
     float p = 1.0f + f * (0.6931472f + f * (0.2402265f + f * 0.0555041f));
-    union { uint32_t u; float f; } scale;
+    union {
+        uint32_t u;
+        float f;
+    } scale;
     scale.u = (uint32_t)((i + 127) << 23);
     return p * scale.f;
 }
 
 /* Exact floor(log2(x)) for x > 0 via IEEE-754 biased exponent extraction (0 transcendentals) */
-static inline float sh_floor_log2f(float x)
-{
-    if (!(x > 1.0e-18f)) return -60.0f;
-    union { float f; uint32_t u; } v;
+static inline float sh_floor_log2f(float x) {
+    if (!(x > 1.0e-18f))
+        return -60.0f;
+    union {
+        float f;
+        uint32_t u;
+    } v;
     v.f = x;
     int exp2 = (int)((v.u >> 23) & 0xFFu) - 127;
     return (float)exp2;
 }
 
 /* Exact 2^(floor(log2(x))) for x > 0 via IEEE-754 exponent bit-mask (1 bitwise AND, 0 calls) */
-static inline float sh_exp2_floor_log2f(float x)
-{
-    if (!(x > 1.0e-18f)) return 1.0e-18f;
-    union { float f; uint32_t u; } v;
+static inline float sh_exp2_floor_log2f(float x) {
+    if (!(x > 1.0e-18f))
+        return 1.0e-18f;
+    union {
+        float f;
+        uint32_t u;
+    } v;
     v.f = x;
     v.u &= 0x7F800000u;
     return v.f;
 }
 
 /* Fast IEEE-754 exponent extraction + Padé logf(x) */
-static inline float sh_logf(float x)
-{
-    if (!(x > 1.0e-18f)) return -41.4f;
-    union { float f; uint32_t u; } v;
+static inline float sh_logf(float x) {
+    if (!(x > 1.0e-18f))
+        return -41.4f;
+    union {
+        float f;
+        uint32_t u;
+    } v;
     v.f = x;
     int exp2 = (int)((v.u >> 23) & 0xFFu) - 127;
     v.u = (v.u & 0x007FFFFFu) | 0x3F800000u;
@@ -351,25 +363,22 @@ static inline float sh_logf(float x)
     return ((float)exp2) * 0.69314718f + ln_m;
 }
 
-static inline float sh_powf(float base, float exponent)
-{
-    if (!(base > 1.0e-18f)) return 0.0f;
+static inline float sh_powf(float base, float exponent) {
+    if (!(base > 1.0e-18f))
+        return 0.0f;
     return sh_expf(exponent * sh_logf(base));
 }
 
-static inline float sh_log2f(float x)
-{
+static inline float sh_log2f(float x) {
     return 1.44269504f * sh_logf(x);
 }
 
-static inline float sh_log10f(float x)
-{
+static inline float sh_log10f(float x) {
     return 0.43429448f * sh_logf(x);
 }
 
 /* Full-range rational arctangent approximation (< 0.0015 rad error, 0 CALLs) */
-static inline float sh_atanf(float x)
-{
+static inline float sh_atanf(float x) {
     float s = (x < 0.0f) ? -1.0f : 1.0f;
     float a = (x < 0.0f) ? -x : x;
     int inv = (a > 1.0f) ? 1 : 0;
@@ -380,9 +389,9 @@ static inline float sh_atanf(float x)
     return s * ang;
 }
 
-static inline float sh_atan2f(float y, float x)
-{
-    if (x > 0.0f) return sh_atanf(y * sh_rcp_pos(x));
+static inline float sh_atan2f(float y, float x) {
+    if (x > 0.0f)
+        return sh_atanf(y * sh_rcp_pos(x));
     if (x < 0.0f) {
         float r = sh_atanf(y * sh_rcp(x));
         return (y >= 0.0f) ? (r + 3.14159265f) : (r - 3.14159265f);
@@ -390,25 +399,21 @@ static inline float sh_atan2f(float y, float x)
     return (y > 0.0f) ? 1.57079633f : ((y < 0.0f) ? -1.57079633f : 0.0f);
 }
 
-static inline float sh_asinf(float x)
-{
+static inline float sh_asinf(float x) {
     float c = sh_clipf(x, -0.999999f, 0.999999f);
     return sh_atanf(c * sh_rcp_pos(sh_sqrtf(1.0f - c * c)));
 }
 
-static inline float sh_acosf(float x)
-{
+static inline float sh_acosf(float x) {
     return 1.57079633f - sh_asinf(x);
 }
 
-static inline float sh_sinhf(float x)
-{
+static inline float sh_sinhf(float x) {
     float e = sh_expf(x);
     return 0.5f * (e - sh_rcp_pos(e));
 }
 
-static inline float sh_coshf(float x)
-{
+static inline float sh_coshf(float x) {
     float e = sh_expf(x);
     return 0.5f * (e + sh_rcp_pos(e));
 }
@@ -421,12 +426,15 @@ static inline int faustmaxi(int a, int b) { return (a > b) ? a : b; }
 static inline int faustmini(int a, int b) { return (a < b) ? a : b; }
 static inline float mydsp_faustpower2_f(float x) { return x * x; }
 static inline float mydsp_faustpower3_f(float x) { return x * x * x; }
-static inline float mydsp_faustpower4_f(float x) { float x2 = x * x; return x2 * x2; }
+static inline float mydsp_faustpower4_f(float x) {
+    float x2 = x * x;
+    return x2 * x2;
+}
 /* Wrap arbitrary phase in cycles into Q32 uint32_t without signed int32_t overflow UB */
-static inline uint32_t sh_phase_u32(float cyc)
-{
+static inline uint32_t sh_phase_u32(float cyc) {
     float f = cyc - sh_floorf(cyc);
-    if (!(f >= 0.0f && f < 1.0f)) f = 0.0f;
+    if (!(f >= 0.0f && f < 1.0f))
+        f = 0.0f;
     return (uint32_t)(int32_t)((f - 0.5f) * 4294967295.0f) + 0x80000000u;
 }
 
@@ -444,12 +452,14 @@ static inline uint32_t sh_phase_u32(float cyc)
  */
 static inline float sh_xa_adpcm_dec(
     float x_c, float pred, float err, float e_upd,
-    float adpcm_blend, float drv_pre, float drv_post)
-{
-    union { float f; unsigned int u; } eu, qu, iqu;
+    float adpcm_blend, float drv_pre, float drv_post) {
+    union {
+        float f;
+        unsigned int u;
+    } eu, qu, iqu;
     eu.f = e_upd;
     /* e_upd is clamped in [0.00024414, 0.5], so biased exponent is in [115, 126]. */
-    qu.u  = (eu.u & 0x7F800000u) - (2u << 23);
+    qu.u = (eu.u & 0x7F800000u) - (2u << 23);
     iqu.u = (254u << 23) - qu.u;
     float scaled = sh_clipf((err * iqu.f) * drv_pre, -8.0f, 7.0f);
     float nib = (float)((int)(scaled + 16.5f) - 16);
@@ -458,7 +468,6 @@ static inline float sh_xa_adpcm_dec(
     int quiet = (sh_fabsf(x_c) < 1.5e-4f) & (e_upd < 4.0e-4f);
     return quiet ? 0.0f : out;
 }
-
 
 /* Persistent FAUST DSP state mapped directly onto instance[2] (zero stack copy!) */
 typedef struct {
@@ -511,22 +520,23 @@ typedef struct {
 } faust_zd2_state_t;
 typedef char _sh_zd2_state_fit[(sizeof(faust_zd2_state_t) <= 188u) ? 1 : -1];
 
-void SH_EDIT_TIME(int click, float *coeff, void **ctx, int slot)
-{
+void SH_EDIT_TIME(int click, float *coeff, void **ctx, int slot) {
     coeff[slot] = (float)click * (1.0f / 687.0f);
     int qtr_ms = sh_note_to_ms(ctx, 6, 4000);
-    if (qtr_ms > 0) coeff[15] = (float)qtr_ms;
+    if (qtr_ms > 0)
+        coeff[15] = (float)qtr_ms;
 }
 
-void SH_AUDIO_FN(void **instance, void **ctx)
-{
+void SH_AUDIO_FN(void **instance, void **ctx) {
     int i0;
-    if (!instance || !ctx) return;
-    float * restrict eff = (float * restrict)ctx[1];
-    if (!eff) return;
+    if (!instance || !ctx)
+        return;
+    float *restrict eff = (float *restrict)ctx[1];
+    if (!eff)
+        return;
 
-    const float * restrict coef = (const float * restrict)instance[1];
-    faust_zd2_state_t * restrict pstate = (faust_zd2_state_t * restrict)instance[2];
+    const float *restrict coef = (const float *restrict)instance[1];
+    faust_zd2_state_t *restrict pstate = (faust_zd2_state_t *restrict)instance[2];
 
     /* ---- 1. Mandatory fail-closed guard prologue (SAFETY.md) ----------- */
     unsigned ok = (coef != 0 && pstate != 0) ? 1u : 0u;
@@ -557,19 +567,30 @@ void SH_AUDIO_FN(void **instance, void **ctx)
         raw_p6 = coef[SH_PARAM_D2_LV];
         raw_p7 = coef[SH_PARAM_MIX];
         raw_p8 = coef[SH_PARAM_LEVEL];
-        if (!(fade >= 0.0f && fade <= 1.0f)) ok = 0u;
-        if (!(raw_p0 >= 0.0f && raw_p0 <= 1.0f)) ok = 0u;
-        if (!(raw_p1 >= 0.0f && raw_p1 <= 1.0f)) ok = 0u;
-        if (!(raw_p2 >= 0.0f && raw_p2 <= 1.0f)) ok = 0u;
-        if (!(raw_p3 >= 0.0f && raw_p3 <= 1.0f)) ok = 0u;
-        if (!(raw_p4 >= 0.0f && raw_p4 <= 1.0f)) ok = 0u;
-        if (!(raw_p5 >= 0.0f && raw_p5 <= 1.0f)) ok = 0u;
-        if (!(raw_p6 >= 0.0f && raw_p6 <= 1.0f)) ok = 0u;
-        if (!(raw_p7 >= 0.0f && raw_p7 <= 1.0f)) ok = 0u;
-        if (!(raw_p8 >= 0.0f && raw_p8 <= 1.6f)) ok = 0u;
-        if (!(fsw_unlatch >= 0.0f && fsw_unlatch <= 1.0f)) ok = 0u;
+        if (!(fade >= 0.0f && fade <= 1.0f))
+            ok = 0u;
+        if (!(raw_p0 >= 0.0f && raw_p0 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p1 >= 0.0f && raw_p1 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p2 >= 0.0f && raw_p2 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p3 >= 0.0f && raw_p3 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p4 >= 0.0f && raw_p4 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p5 >= 0.0f && raw_p5 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p6 >= 0.0f && raw_p6 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p7 >= 0.0f && raw_p7 <= 1.0f))
+            ok = 0u;
+        if (!(raw_p8 >= 0.0f && raw_p8 <= 1.6f))
+            ok = 0u;
+        if (!(fsw_unlatch >= 0.0f && fsw_unlatch <= 1.0f))
+            ok = 0u;
     }
-    const uint32_t * restrict dd = (const uint32_t * restrict)instance[3];
+    const uint32_t *restrict dd = (const uint32_t *restrict)instance[3];
     uintptr_t dbaseAddr = 0u;
     if (!dd) {
         ok = 0u;
@@ -584,7 +605,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
 
     if (!ok) {
         for (i0 = 0; i0 < SH_FRAMES; i0++) {
-            eff[i0]                  = 0.0f;
+            eff[i0] = 0.0f;
             eff[i0 + SH_CH_B_OFFSET] = 0.0f;
         }
         return;
@@ -678,51 +699,92 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     float st_fRec49_1 = pstate->fRec49;
     uint32_t st_lfo_ph_0 = pstate->lfo_ph_0;
     uint32_t st_lfo_ph_1 = pstate->lfo_ph_1;
-    if (!(st_fRec0_1 > -1.0e12f && st_fRec0_1 < 1.0e12f)) st_fRec0_1 = 0.0f;
-    if (!(st_fRec1_1 > -1.0e12f && st_fRec1_1 < 1.0e12f)) st_fRec1_1 = 0.0f;
-    if (!(st_fRec2_1 > -1.0e12f && st_fRec2_1 < 1.0e12f)) st_fRec2_1 = 0.0f;
-    if (!(st_fRec39_1 > -1.0e12f && st_fRec39_1 < 1.0e12f)) st_fRec39_1 = 0.0f;
-    if (!(st_fRec40_1 > -1.0e12f && st_fRec40_1 < 1.0e12f)) st_fRec40_1 = 0.0f;
-    if (!(st_fRec41_1 > -1.0e12f && st_fRec41_1 < 1.0e12f)) st_fRec41_1 = 0.0f;
-    if (!(st_fRec43_1 > -1.0e12f && st_fRec43_1 < 1.0e12f)) st_fRec43_1 = 0.0f;
-    if (!(st_fRec44_1 > -1.0e12f && st_fRec44_1 < 1.0e12f)) st_fRec44_1 = 0.0f;
-    if (!(st_fRec45_1 > -1.0e12f && st_fRec45_1 < 1.0e12f)) st_fRec45_1 = 0.0f;
-    if (!(st_fRec3_1 > -1.0e12f && st_fRec3_1 < 1.0e12f)) st_fRec3_1 = 0.0f;
-    if (!(st_fRec4_1 > -1.0e12f && st_fRec4_1 < 1.0e12f)) st_fRec4_1 = 0.0f;
-    if (!(st_fRec5_1 > -1.0e12f && st_fRec5_1 < 1.0e12f)) st_fRec5_1 = 0.0f;
-    if (!(st_fRec6_1 > -1.0e12f && st_fRec6_1 < 1.0e12f)) st_fRec6_1 = 0.0f;
-    if (!(st_fRec7_1 > -1.0e12f && st_fRec7_1 < 1.0e12f)) st_fRec7_1 = 0.0f;
-    if (!(st_fRec8_1 > -1.0e12f && st_fRec8_1 < 1.0e12f)) st_fRec8_1 = 0.0f;
-    if (!(st_fRec46_1 > -1.0e12f && st_fRec46_1 < 1.0e12f)) st_fRec46_1 = 0.0f;
-    if (!(st_fRec11_1 > -1.0e12f && st_fRec11_1 < 1.0e12f)) st_fRec11_1 = 0.0f;
-    if (!(st_fRec12_1 > -1.0e12f && st_fRec12_1 < 1.0e12f)) st_fRec12_1 = 0.0f;
-    if (!(st_fRec13_1 > -1.0e12f && st_fRec13_1 < 1.0e12f)) st_fRec13_1 = 0.0f;
-    if (!(st_fRec14_1 > -1.0e12f && st_fRec14_1 < 1.0e12f)) st_fRec14_1 = 0.0f;
-    if (!(st_fRec15_1 > -1.0e12f && st_fRec15_1 < 1.0e12f)) st_fRec15_1 = 0.0f;
-    if (!(st_fRec16_1 > -1.0e12f && st_fRec16_1 < 1.0e12f)) st_fRec16_1 = 0.0f;
-    if (!(st_fRec17_1 > -1.0e12f && st_fRec17_1 < 1.0e12f)) st_fRec17_1 = 0.0f;
-    if (!(st_fRec19_1 > -1.0e12f && st_fRec19_1 < 1.0e12f)) st_fRec19_1 = 0.0f;
-    if (!(st_fRec20_1 > -1.0e12f && st_fRec20_1 < 1.0e12f)) st_fRec20_1 = 0.0f;
-    if (!(st_fRec21_1 > -1.0e12f && st_fRec21_1 < 1.0e12f)) st_fRec21_1 = 0.0f;
-    if (!(st_fRec22_1 > -1.0e12f && st_fRec22_1 < 1.0e12f)) st_fRec22_1 = 0.0f;
-    if (!(st_fRec23_1 > -1.0e12f && st_fRec23_1 < 1.0e12f)) st_fRec23_1 = 0.0f;
-    if (!(st_fRec25_1 > -1.0e12f && st_fRec25_1 < 1.0e12f)) st_fRec25_1 = 0.0f;
-    if (!(st_fRec26_1 > -1.0e12f && st_fRec26_1 < 1.0e12f)) st_fRec26_1 = 0.0f;
-    if (!(st_fRec27_1 > -1.0e12f && st_fRec27_1 < 1.0e12f)) st_fRec27_1 = 0.0f;
-    if (!(st_fRec28_1 > -1.0e12f && st_fRec28_1 < 1.0e12f)) st_fRec28_1 = 0.0f;
-    if (!(st_fRec29_1 > -1.0e12f && st_fRec29_1 < 1.0e12f)) st_fRec29_1 = 0.0f;
-    if (!(st_fRec30_1 > -1.0e12f && st_fRec30_1 < 1.0e12f)) st_fRec30_1 = 0.0f;
-    if (!(st_fRec31_1 > -1.0e12f && st_fRec31_1 < 1.0e12f)) st_fRec31_1 = 0.0f;
-    if (!(st_fRec32_1 > -1.0e12f && st_fRec32_1 < 1.0e12f)) st_fRec32_1 = 0.0f;
-    if (!(st_fRec33_1 > -1.0e12f && st_fRec33_1 < 1.0e12f)) st_fRec33_1 = 0.0f;
-    if (!(st_fRec47_1 > -1.0e12f && st_fRec47_1 < 1.0e12f)) st_fRec47_1 = 0.0f;
-    if (!(st_fRec48_1 > -1.0e12f && st_fRec48_1 < 1.0e12f)) st_fRec48_1 = 0.0f;
-    if (!(st_fRec35_1 > -1.0e12f && st_fRec35_1 < 1.0e12f)) st_fRec35_1 = 0.0f;
-    if (!(st_fRec49_1 > -1.0e12f && st_fRec49_1 < 1.0e12f)) st_fRec49_1 = 0.0f;
-    float * restrict st_fRec34 = ((float *)dbaseAddr) + 0u;
-    float * restrict st_fRec36 = ((float *)dbaseAddr) + 32784u;
-    float * restrict st_fRec37 = ((float *)dbaseAddr) + 65568u;
-    float * restrict st_fRec38 = ((float *)dbaseAddr) + 98352u;
+    if (!(st_fRec0_1 > -1.0e12f && st_fRec0_1 < 1.0e12f))
+        st_fRec0_1 = 0.0f;
+    if (!(st_fRec1_1 > -1.0e12f && st_fRec1_1 < 1.0e12f))
+        st_fRec1_1 = 0.0f;
+    if (!(st_fRec2_1 > -1.0e12f && st_fRec2_1 < 1.0e12f))
+        st_fRec2_1 = 0.0f;
+    if (!(st_fRec39_1 > -1.0e12f && st_fRec39_1 < 1.0e12f))
+        st_fRec39_1 = 0.0f;
+    if (!(st_fRec40_1 > -1.0e12f && st_fRec40_1 < 1.0e12f))
+        st_fRec40_1 = 0.0f;
+    if (!(st_fRec41_1 > -1.0e12f && st_fRec41_1 < 1.0e12f))
+        st_fRec41_1 = 0.0f;
+    if (!(st_fRec43_1 > -1.0e12f && st_fRec43_1 < 1.0e12f))
+        st_fRec43_1 = 0.0f;
+    if (!(st_fRec44_1 > -1.0e12f && st_fRec44_1 < 1.0e12f))
+        st_fRec44_1 = 0.0f;
+    if (!(st_fRec45_1 > -1.0e12f && st_fRec45_1 < 1.0e12f))
+        st_fRec45_1 = 0.0f;
+    if (!(st_fRec3_1 > -1.0e12f && st_fRec3_1 < 1.0e12f))
+        st_fRec3_1 = 0.0f;
+    if (!(st_fRec4_1 > -1.0e12f && st_fRec4_1 < 1.0e12f))
+        st_fRec4_1 = 0.0f;
+    if (!(st_fRec5_1 > -1.0e12f && st_fRec5_1 < 1.0e12f))
+        st_fRec5_1 = 0.0f;
+    if (!(st_fRec6_1 > -1.0e12f && st_fRec6_1 < 1.0e12f))
+        st_fRec6_1 = 0.0f;
+    if (!(st_fRec7_1 > -1.0e12f && st_fRec7_1 < 1.0e12f))
+        st_fRec7_1 = 0.0f;
+    if (!(st_fRec8_1 > -1.0e12f && st_fRec8_1 < 1.0e12f))
+        st_fRec8_1 = 0.0f;
+    if (!(st_fRec46_1 > -1.0e12f && st_fRec46_1 < 1.0e12f))
+        st_fRec46_1 = 0.0f;
+    if (!(st_fRec11_1 > -1.0e12f && st_fRec11_1 < 1.0e12f))
+        st_fRec11_1 = 0.0f;
+    if (!(st_fRec12_1 > -1.0e12f && st_fRec12_1 < 1.0e12f))
+        st_fRec12_1 = 0.0f;
+    if (!(st_fRec13_1 > -1.0e12f && st_fRec13_1 < 1.0e12f))
+        st_fRec13_1 = 0.0f;
+    if (!(st_fRec14_1 > -1.0e12f && st_fRec14_1 < 1.0e12f))
+        st_fRec14_1 = 0.0f;
+    if (!(st_fRec15_1 > -1.0e12f && st_fRec15_1 < 1.0e12f))
+        st_fRec15_1 = 0.0f;
+    if (!(st_fRec16_1 > -1.0e12f && st_fRec16_1 < 1.0e12f))
+        st_fRec16_1 = 0.0f;
+    if (!(st_fRec17_1 > -1.0e12f && st_fRec17_1 < 1.0e12f))
+        st_fRec17_1 = 0.0f;
+    if (!(st_fRec19_1 > -1.0e12f && st_fRec19_1 < 1.0e12f))
+        st_fRec19_1 = 0.0f;
+    if (!(st_fRec20_1 > -1.0e12f && st_fRec20_1 < 1.0e12f))
+        st_fRec20_1 = 0.0f;
+    if (!(st_fRec21_1 > -1.0e12f && st_fRec21_1 < 1.0e12f))
+        st_fRec21_1 = 0.0f;
+    if (!(st_fRec22_1 > -1.0e12f && st_fRec22_1 < 1.0e12f))
+        st_fRec22_1 = 0.0f;
+    if (!(st_fRec23_1 > -1.0e12f && st_fRec23_1 < 1.0e12f))
+        st_fRec23_1 = 0.0f;
+    if (!(st_fRec25_1 > -1.0e12f && st_fRec25_1 < 1.0e12f))
+        st_fRec25_1 = 0.0f;
+    if (!(st_fRec26_1 > -1.0e12f && st_fRec26_1 < 1.0e12f))
+        st_fRec26_1 = 0.0f;
+    if (!(st_fRec27_1 > -1.0e12f && st_fRec27_1 < 1.0e12f))
+        st_fRec27_1 = 0.0f;
+    if (!(st_fRec28_1 > -1.0e12f && st_fRec28_1 < 1.0e12f))
+        st_fRec28_1 = 0.0f;
+    if (!(st_fRec29_1 > -1.0e12f && st_fRec29_1 < 1.0e12f))
+        st_fRec29_1 = 0.0f;
+    if (!(st_fRec30_1 > -1.0e12f && st_fRec30_1 < 1.0e12f))
+        st_fRec30_1 = 0.0f;
+    if (!(st_fRec31_1 > -1.0e12f && st_fRec31_1 < 1.0e12f))
+        st_fRec31_1 = 0.0f;
+    if (!(st_fRec32_1 > -1.0e12f && st_fRec32_1 < 1.0e12f))
+        st_fRec32_1 = 0.0f;
+    if (!(st_fRec33_1 > -1.0e12f && st_fRec33_1 < 1.0e12f))
+        st_fRec33_1 = 0.0f;
+    if (!(st_fRec47_1 > -1.0e12f && st_fRec47_1 < 1.0e12f))
+        st_fRec47_1 = 0.0f;
+    if (!(st_fRec48_1 > -1.0e12f && st_fRec48_1 < 1.0e12f))
+        st_fRec48_1 = 0.0f;
+    if (!(st_fRec35_1 > -1.0e12f && st_fRec35_1 < 1.0e12f))
+        st_fRec35_1 = 0.0f;
+    if (!(st_fRec49_1 > -1.0e12f && st_fRec49_1 < 1.0e12f))
+        st_fRec49_1 = 0.0f;
+    float *restrict st_fRec34 = ((float *)dbaseAddr) + 0u;
+    float *restrict st_fRec36 = ((float *)dbaseAddr) + 32784u;
+    float *restrict st_fRec37 = ((float *)dbaseAddr) + 65568u;
+    float *restrict st_fRec38 = ((float *)dbaseAddr) + 98352u;
 
     /* ---- 3. Map normalized Zoom coefficients [0..1] to FAUST sliders --- */
     float fHslider4 = 0.000000f + raw_p0 * 8.000000f;
@@ -735,7 +797,8 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     float fHslider1 = 0.000000f + raw_p7 * 100.000000f;
     float fHslider0 = raw_p8;
     float host_qtr_ms = coef[15];
-    if (!(host_qtr_ms >= 150.0f && host_qtr_ms <= 2000.0f)) host_qtr_ms = 500.0f;
+    if (!(host_qtr_ms >= 150.0f && host_qtr_ms <= 2000.0f))
+        host_qtr_ms = 500.0f;
     float fHslider6 = sh_fdiv(60000.0f, host_qtr_ms);
 
     /* ---- 4. Block-rate parameter smoothing & control setup ------------- */
@@ -754,37 +817,30 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     const float st_fConst4 = 0.001f * st_fConst0;
     const float st_fConst5 = sh_fdiv(0.42336f, st_fConst0);
 #endif
-    if (pstate->init_magic != 0x46535431u) {
-        for (int _k = 0; _k < 32768; _k++) st_fRec34[_k] = 0.0f;
-        for (int _k = 0; _k < 32768; _k++) st_fRec36[_k] = 0.0f;
-        for (int _k = 0; _k < 32768; _k++) st_fRec37[_k] = 0.0f;
-        for (int _k = 0; _k < 32768; _k++) st_fRec38[_k] = 0.0f;
-        pstate->init_magic = 0x46535431u;
-    }
     float fSlow0 = st_fConst1 * (float)(fHslider0);
-float fSlow1 = (float)(fHslider1);
-float fSlow2 = st_fConst1 * sh_minf(1.0f, 0.02f * fSlow1);
-float fSlow3 = (float)(fHslider2);
-float fSlow4 = st_fConst3 * fSlow3;
-float fSlow5 = (float)(fHslider3);
-float fSlow6 = st_fConst3 * fSlow5;
-float fSlow7 = (float)(fHslider4) + 0.1f;
-float fSlow8 = (float)((int)(sh_minf(2.0f, sh_maxf(0.0f, sh_floorf(0.33333334f * fSlow7)))));
-int iSlow9 = (int)(sh_minf(2.0f, sh_maxf(0.0f, sh_floorf(fSlow7) - 3.0f * fSlow8)));
-float fSlow10 = st_fConst1 * ((iSlow9 >= 2) ? 62.0f : ((iSlow9 >= 1) ? 16.0f : 0.0f));
-float fSlow11 = (float)(fHslider5);
-int iSlow12 = (int)(sh_minf(6.0f, sh_maxf(0.0f, sh_floorf(fSlow11 + -680.5f))));
-float fSlow13 = ((fSlow11 > 680.5f) ? sh_minf(7e+02f, 6e+04f * (sh_fdiv(((iSlow12 >= 4) ? ((iSlow12 >= 6) ? 1.5f : ((iSlow12 >= 5) ? 1.0f : 0.75f)) : ((iSlow12 >= 2) ? ((iSlow12 >= 3) ? 0.6666667f : 0.5f) : ((iSlow12 >= 1) ? 0.33333334f : 0.25f))), (float)(fHslider6)))) : fSlow11 + 2e+01f);
-int iSlow14 = (int)(sh_minf(5.0f, sh_maxf(0.0f, sh_floorf((float)(fHslider7) + 0.5f))));
-float fSlow15 = st_fConst1 * sh_maxf(2.2e+02f, sh_minf(3.24e+04f, st_fConst4 * ((iSlow14 >= 3) ? ((iSlow14 >= 5) ? 1.5f : ((iSlow14 >= 4) ? 1.0f : 0.75f)) : ((iSlow14 >= 2) ? 0.618034f : ((iSlow14 >= 1) ? 0.5f : 0.33333334f))) * fSlow13));
-float fSlow16 = st_fConst1 * (((fSlow8 > 0.5f) & (fSlow8 < 1.5f)) ? 1.0f : 0.0f);
-float fSlow17 = st_fConst1 * sh_maxf(441.0f, sh_minf(3.087e+04f, st_fConst4 * fSlow13));
-float fSlow18 = sh_fdiv(1.0f, (3.0f * sh_maxf(0.0f, 0.01f * fSlow5 + -0.5f) + 1.0f));
-float fSlow19 = st_fConst3 * (float)(fHslider8);
-float fSlow20 = st_fConst1 * ((fSlow8 < 0.5f) ? 1.0f : 0.0f);
-float fSlow21 = st_fConst5 * (float)(fHslider9);
-float fSlow22 = sh_fdiv(1.18f, (0.0055f * fSlow3 + 1.0f));
-float fSlow23 = st_fConst1 * sh_minf(1.0f, 2.0f * (1.0f - 0.01f * fSlow1));
+    float fSlow1 = (float)(fHslider1);
+    float fSlow2 = st_fConst1 * sh_minf(1.0f, 0.02f * fSlow1);
+    float fSlow3 = (float)(fHslider2);
+    float fSlow4 = st_fConst3 * fSlow3;
+    float fSlow5 = (float)(fHslider3);
+    float fSlow6 = st_fConst3 * fSlow5;
+    float fSlow7 = (float)(fHslider4) + 0.1f;
+    float fSlow8 = (float)((int)(sh_minf(2.0f, sh_maxf(0.0f, sh_floorf(0.33333334f * fSlow7)))));
+    int iSlow9 = (int)(sh_minf(2.0f, sh_maxf(0.0f, sh_floorf(fSlow7) - 3.0f * fSlow8)));
+    float fSlow10 = st_fConst1 * ((iSlow9 >= 2) ? 62.0f : ((iSlow9 >= 1) ? 16.0f : 0.0f));
+    float fSlow11 = (float)(fHslider5);
+    int iSlow12 = (int)(sh_minf(6.0f, sh_maxf(0.0f, sh_floorf(fSlow11 + -680.5f))));
+    float fSlow13 = ((fSlow11 > 680.5f) ? sh_minf(7e+02f, 6e+04f * (sh_fdiv(((iSlow12 >= 4) ? ((iSlow12 >= 6) ? 1.5f : ((iSlow12 >= 5) ? 1.0f : 0.75f)) : ((iSlow12 >= 2) ? ((iSlow12 >= 3) ? 0.6666667f : 0.5f) : ((iSlow12 >= 1) ? 0.33333334f : 0.25f))), (float)(fHslider6)))) : fSlow11 + 2e+01f);
+    int iSlow14 = (int)(sh_minf(5.0f, sh_maxf(0.0f, sh_floorf((float)(fHslider7) + 0.5f))));
+    float fSlow15 = st_fConst1 * sh_maxf(2.2e+02f, sh_minf(3.24e+04f, st_fConst4 * ((iSlow14 >= 3) ? ((iSlow14 >= 5) ? 1.5f : ((iSlow14 >= 4) ? 1.0f : 0.75f)) : ((iSlow14 >= 2) ? 0.618034f : ((iSlow14 >= 1) ? 0.5f : 0.33333334f))) * fSlow13));
+    float fSlow16 = st_fConst1 * (((fSlow8 > 0.5f) & (fSlow8 < 1.5f)) ? 1.0f : 0.0f);
+    float fSlow17 = st_fConst1 * sh_maxf(441.0f, sh_minf(3.087e+04f, st_fConst4 * fSlow13));
+    float fSlow18 = sh_fdiv(1.0f, (3.0f * sh_maxf(0.0f, 0.01f * fSlow5 + -0.5f) + 1.0f));
+    float fSlow19 = st_fConst3 * (float)(fHslider8);
+    float fSlow20 = st_fConst1 * ((fSlow8 < 0.5f) ? 1.0f : 0.0f);
+    float fSlow21 = st_fConst5 * (float)(fHslider9);
+    float fSlow22 = sh_fdiv(1.18f, (0.0055f * fSlow3 + 1.0f));
+    float fSlow23 = st_fConst1 * sh_minf(1.0f, 2.0f * (1.0f - 0.01f * fSlow1));
     float _sh_p2_0 = st_fConst2 * st_fConst2;
     float _sh_p4_0 = _sh_p2_0 * _sh_p2_0;
     float _sh_p8_0 = _sh_p4_0 * _sh_p4_0;
@@ -853,214 +909,211 @@ float fSlow23 = st_fConst1 * sh_minf(1.0f, 2.0f * (1.0f - 0.01f * fSlow1));
     for (i0 = 0; i0 < SH_FRAMES; i0++) {
         float dryL = eff[i0];
         float dryR = eff[i0 + SH_CH_B_OFFSET];
-        if (!(dryL > -8.0f && dryL < 8.0f)) dryL = 0.0f;
-        if (!(dryR > -8.0f && dryR < 8.0f)) dryR = 0.0f;
+        if (!(dryL > -8.0f && dryL < 8.0f))
+            dryL = 0.0f;
+        if (!(dryR > -8.0f && dryR < 8.0f))
+            dryR = 0.0f;
 
-        float in0  = dryL;
-        float in1  = dryR;
+        float in0 = dryL;
+        float in1 = dryR;
         float out0 = 0.0f;
         float out1 = 0.0f;
         (void)in1;
 
-        
+        float fTemp0 = 1.0f - st_fRec39_1;
+        float fTemp1 = sh_minf(1.0f, 0.1927438f + fTemp0 * (0.422f + 0.3852562f * fTemp0));
+        float fTemp2 = st_fRec40_1 + fTemp1;
+        float fTemp3 = ((fTemp2 >= 1.0f) ? 1.0f : 0.0f);
+        float fTemp4 = fTemp2 - fTemp3;
+        st_fRec40_0 = fTemp4;
+        int iTemp5 = fTemp3 > 0.5f;
+        float fTemp6 = ((st_fRec3_1 < 0.00024414f) ? 0.015625f : st_fRec3_1);
+        float fTemp7 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec5_1 - 0.8125f * st_fRec27_1));
 
+        st_iRec42_0 = ((1) + (st_iRec42_1));
 
+        float fTemp8 = 1.0f - st_fRec44_1;
+        float fTemp9 = sh_maxf(4.0f, sh_minf(3.255e+04f, fTemp8 * st_fRec45_1 + st_fRec44_1 * st_fRec43_1 + sh_lfo_0[i0] * st_fRec41_1));
+        float fTemp10 = -0.499995f + fTemp9;
+        int iTemp11 = (int)(fTemp10);
+        float fTemp12 = ((float)(int)(fTemp10));
+        float fTemp13 = -1.0f - fTemp12 + fTemp9;
+        float fTemp14 = fTemp9 - fTemp12;
+        float fTemp15 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp12 + fTemp9) * (0.5f * st_fRec38[(((st_IOTA0) - (((1) + (((iTemp11))))))) & 32767] * fTemp13 - fTemp14 * st_fRec38[(((st_IOTA0) - (((1) + (((((1) + (iTemp11))))))))) & 32767]) + 0.5f * fTemp14 * fTemp13 * st_fRec38[(((st_IOTA0) - (((1) + (((((2) + (iTemp11))))))))) & 32767]));
+        float fTemp16 = fTemp15 - fTemp7;
+        float fTemp17 = sh_fabsf(fTemp16);
+        float fTemp18 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp17 > fTemp6) ? fTemp6 + 0.45f * (fTemp17 - fTemp6) : 0.945f * fTemp6)));
+        st_fRec3_0 = ((iTemp5) ? fTemp18 : st_fRec3_1);
+        float fTemp19 = sh_maxf(4.0f, sh_minf(3.255e+04f, fTemp8 * st_fRec43_1 + st_fRec44_1 * st_fRec45_1 - st_fRec41_1 * sh_lfo_1[i0]));
+        float fTemp20 = -0.499995f + fTemp19;
+        int iTemp21 = (int)(fTemp20);
+        float fTemp22 = ((float)(int)(fTemp20));
+        float fTemp23 = -1.0f - fTemp22 + fTemp19;
+        float fTemp24 = fTemp19 - fTemp22;
+        float fTemp25 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp22 + fTemp19) * (0.5f * st_fRec37[(((st_IOTA0) - (((1) + (((iTemp21))))))) & 32767] * fTemp23 - fTemp24 * st_fRec37[(((st_IOTA0) - (((1) + (((((1) + (iTemp21))))))))) & 32767]) + 0.5f * fTemp24 * fTemp23 * st_fRec37[(((st_IOTA0) - (((1) + (((((2) + (iTemp21))))))))) & 32767]));
+        float fTemp26 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec4_1 - 0.8125f * st_fRec15_1));
+        float fTemp27 = fTemp25 - fTemp26;
+        float fTemp28 = ((st_fRec17_1 < 0.00024414f) ? 0.015625f : st_fRec17_1);
+        float fTemp29 = sh_fabsf(fTemp27);
+        float fTemp30 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp29 > fTemp28) ? fTemp28 + 0.45f * (fTemp29 - fTemp28) : 0.945f * fTemp28)));
+        float fTemp31 = sh_minf(1.0f, 2.0f * st_fRec39_1);
+        float fTemp32 = 1.0f + 3.0f * sh_maxf(0.0f, -0.5f + st_fRec39_1);
+        float fTemp33 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp25, fTemp26, fTemp27, fTemp30, fTemp31, fTemp32, fSlow18) : st_fRec4_1);
+        st_fRec4_0 = fTemp33;
+        float fTemp34 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp15, fTemp7, fTemp16, fTemp18, fTemp31, fTemp32, fSlow18) : st_fRec5_1);
+        st_fRec5_0 = fTemp34;
+        float fTemp35 = ((iTemp5) ? st_fRec12_1 : st_fRec6_1);
+        st_fRec6_0 = fTemp35;
+        float fTemp36 = ((iTemp5) ? st_fRec6_1 : st_fRec7_1);
+        st_fRec7_0 = fTemp36;
+        float fTemp37 = ((iTemp5) ? st_fRec7_1 : st_fRec8_1);
+        st_fRec8_0 = fTemp37;
+        float fTemp38 = sh_maxf(4.0f, sh_minf(3.255e+04f, st_fRec45_1 + st_fRec41_1 * sh_lfo_2[i0]));
+        float fTemp39 = -0.499995f + fTemp38;
+        int iTemp40 = (int)(fTemp39);
+        float fTemp41 = ((float)(int)(fTemp39));
+        float fTemp42 = -1.0f - fTemp41 + fTemp38;
+        float fTemp43 = fTemp38 - fTemp41;
+        float fTemp44 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp41 + fTemp38) * (0.5f * st_fRec34[(((st_IOTA0) - (((1) + (((iTemp40))))))) & 32767] * fTemp42 - fTemp43 * st_fRec34[(((st_IOTA0) - (((1) + (((((1) + (iTemp40))))))))) & 32767]) + 0.5f * fTemp43 * fTemp42 * st_fRec34[(((st_IOTA0) - (((1) + (((((2) + (iTemp40))))))))) & 32767]));
+        float fTemp45 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec28_1 - 0.8125f * st_fRec20_1));
+        float fTemp46 = fTemp44 - fTemp45;
+        float fTemp47 = ((st_fRec23_1 < 0.00024414f) ? 0.015625f : st_fRec23_1);
+        float fTemp48 = sh_fabsf(fTemp46);
+        float fTemp49 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp48 > fTemp47) ? fTemp47 + 0.45f * (fTemp48 - fTemp47) : 0.945f * fTemp47)));
+        float fTemp50 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp44, fTemp45, fTemp46, fTemp49, fTemp31, fTemp32, fSlow18) : st_fRec28_1);
+        float fTemp51 = mydsp_faustpower3_f(fTemp4);
+        float fTemp52 = ((iTemp5) ? st_fRec21_1 : st_fRec22_1);
+        float fTemp53 = mydsp_faustpower3_f(1.0f - fTemp2 + fTemp3);
 
-			float fTemp0 = 1.0f - st_fRec39_1;
-			float fTemp1 = sh_minf(1.0f, 0.1927438f + fTemp0 * (0.422f + 0.3852562f * fTemp0));
-			float fTemp2 = st_fRec40_1 + fTemp1;
-			float fTemp3 = ((fTemp2 >= 1.0f) ? 1.0f : 0.0f);
-			float fTemp4 = fTemp2 - fTemp3;
-			st_fRec40_0 = fTemp4;
-			int iTemp5 = fTemp3 > 0.5f;
-			float fTemp6 = ((st_fRec3_1 < 0.00024414f) ? 0.015625f : st_fRec3_1);
-			float fTemp7 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec5_1 - 0.8125f * st_fRec27_1));
+        float fTemp54 = sh_minf(1.0f, sh_maxf(0.0f, 2.0f * (-0.5f + st_fRec46_1)));
+        float fTemp55 = sh_maxf(0.0f, 1.0f - 2.0f * fTemp54);
+        float fTemp56 = ((iTemp5) ? st_fRec28_1 : st_fRec20_1);
+        float fTemp57 = fTemp4 * sh_maxf(0.0f, 1.0f - 2.0f * sh_maxf(0.0f, -0.5f + fTemp54));
+        float fTemp58 = fTemp57 + fTemp55 * (0.16666667f * (1.0f + 3.0f * fTemp4 * (1.0f + fTemp4 * (1.0f - fTemp4))) - fTemp57);
+        float fTemp59 = ((iTemp5) ? st_fRec20_1 : st_fRec21_1);
+        float fTemp60 = 1.0f - fTemp57 + fTemp55 * (-1.0f + fTemp57 + 0.16666667f * (4.0f + mydsp_faustpower2_f(fTemp4) * (-6.0f + 3.0f * fTemp4)));
+        float fRec9 = fTemp60 * fTemp59 + fTemp58 * fTemp56 + 0.16666667f * fTemp55 * (fTemp53 * fTemp52 + fTemp51 * fTemp50);
+        float fTemp61 = ((iTemp5) ? st_fRec13_1 : st_fRec14_1);
+        float fTemp62 = ((iTemp5) ? st_fRec4_1 : st_fRec15_1);
+        float fTemp63 = ((iTemp5) ? st_fRec15_1 : st_fRec13_1);
+        float fRec10 = fTemp60 * fTemp63 + fTemp58 * fTemp62 + 0.16666667f * fTemp55 * (fTemp51 * fTemp33 + fTemp53 * fTemp61);
+        float fTemp64 = sh_maxf(0.08f, sh_minf(1.0f, (0.12f + 0.88f * mydsp_faustpower2_f(sh_minf(1.0f, sh_maxf(0.0f, 2.0f * st_fRec46_1)))) * sh_maxf(0.32f, sh_minf(1.0f, 1.35f * fTemp1 + 0.65f * fTemp54))));
+        float fTemp65 = 1.0f - fTemp64;
+        st_fRec11_0 = st_fRec11_1 * fTemp65 + fTemp64 * fRec10;
+        float fTemp66 = sh_maxf(4.0f, sh_minf(3.255e+04f, st_fRec43_1 + st_fRec41_1 * sh_lfo_3[i0]));
+        float fTemp67 = -0.499995f + fTemp66;
+        int iTemp68 = (int)(fTemp67);
+        float fTemp69 = ((float)(int)(fTemp67));
+        float fTemp70 = -1.0f - fTemp69 + fTemp66;
+        float fTemp71 = fTemp66 - fTemp69;
+        float fTemp72 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp69 + fTemp66) * (0.5f * st_fRec36[(((st_IOTA0) - (((1) + (((iTemp68))))))) & 32767] * fTemp70 - fTemp71 * st_fRec36[(((st_IOTA0) - (((1) + (((((1) + (iTemp68))))))))) & 32767]) + 0.5f * fTemp71 * fTemp70 * st_fRec36[(((st_IOTA0) - (((1) + (((((2) + (iTemp68))))))))) & 32767]));
+        float fTemp73 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec12_1 - 0.8125f * st_fRec6_1));
+        float fTemp74 = fTemp72 - fTemp73;
+        float fTemp75 = ((st_fRec16_1 < 0.00024414f) ? 0.015625f : st_fRec16_1);
+        float fTemp76 = sh_fabsf(fTemp74);
+        float fTemp77 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp76 > fTemp75) ? fTemp75 + 0.45f * (fTemp76 - fTemp75) : 0.945f * fTemp75)));
+        float fTemp78 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp72, fTemp73, fTemp74, fTemp77, fTemp31, fTemp32, fSlow18) : st_fRec12_1);
+        st_fRec12_0 = fTemp78;
+        st_fRec13_0 = fTemp63;
+        st_fRec14_0 = fTemp61;
+        st_fRec15_0 = fTemp62;
+        st_fRec16_0 = ((iTemp5) ? fTemp77 : st_fRec16_1);
+        st_fRec17_0 = ((iTemp5) ? fTemp30 : st_fRec17_1);
+        float fRec18 = fTemp36 * fTemp60 + fTemp35 * fTemp58 + 0.16666667f * fTemp55 * (fTemp37 * fTemp53 + fTemp51 * fTemp78);
+        st_fRec19_0 = fTemp65 * st_fRec19_1 + fTemp64 * fRec9;
+        st_fRec20_0 = fTemp56;
+        st_fRec21_0 = fTemp59;
+        st_fRec22_0 = fTemp52;
+        st_fRec23_0 = ((iTemp5) ? fTemp49 : st_fRec23_1);
+        float fTemp79 = ((iTemp5) ? st_fRec26_1 : st_fRec25_1);
+        float fTemp80 = ((iTemp5) ? st_fRec5_1 : st_fRec27_1);
+        float fTemp81 = ((iTemp5) ? st_fRec27_1 : st_fRec26_1);
+        float fRec24 = fTemp60 * fTemp81 + fTemp58 * fTemp80 + 0.16666667f * fTemp55 * (fTemp51 * fTemp34 + fTemp53 * fTemp79);
+        st_fRec25_0 = fTemp79;
+        st_fRec26_0 = fTemp81;
+        st_fRec27_0 = fTemp80;
+        st_fRec28_0 = fTemp50;
+        st_fRec29_0 = fTemp65 * st_fRec29_1 + fTemp64 * fRec18;
+        float fTemp82 = 0.092f * mydsp_faustpower3_f(fTemp54);
+        float fTemp83 = 0.00285f + fTemp82;
+        float fTemp84 = 0.99715f - fTemp82;
+        st_fRec30_0 = st_fRec30_1 * fTemp84 + fTemp83 * st_fRec11_0;
+        st_fRec31_0 = fTemp84 * st_fRec31_1 + fTemp83 * st_fRec19_0;
+        st_fRec32_0 = fTemp65 * st_fRec32_1 + fTemp64 * fRec24;
+        st_fRec33_0 = fTemp84 * st_fRec33_1 + fTemp83 * st_fRec29_0;
+        float fTemp85 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec29_0 - st_fRec33_0));
+        float fTemp86 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp85);
+        float fTemp87 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec19_0 - st_fRec31_0));
+        float fTemp88 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp87);
 
-			st_iRec42_0 = ((1) + (st_iRec42_1));
+        float fTemp89 = sh_maxf(0.0f, 1.0f - (st_fRec44_1 + st_fRec47_1));
+        float fTemp90 = st_fRec47_1 + fTemp89;
 
+        float fTemp91 = (float)(in0);
+        float fTemp92 = sh_maxf(-1.5f, sh_minf(1.5f, fTemp91 + st_fRec48_1 * (fTemp90 * fTemp87 * fTemp88 + st_fRec44_1 * fTemp85 * fTemp86)));
+        st_fRec34[st_IOTA0 & 32767] = fTemp92 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp92));
+        st_fRec35_0 = fTemp84 * st_fRec35_1 + fTemp83 * st_fRec32_0;
+        float fTemp93 = st_fRec48_1 * fTemp85 * fTemp86;
+        float fTemp94 = (float)(in1);
+        float fTemp95 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec32_0 - st_fRec35_0));
+        float fTemp96 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp95);
+        float fTemp97 = fTemp95 * fTemp96;
+        float fTemp98 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec47_1 * (fTemp97 + 0.76f * fTemp93) + st_fRec44_1 * fTemp87 * fTemp88 + fTemp89 * (fTemp94 + fTemp93)));
+        st_fRec36[st_IOTA0 & 32767] = fTemp98 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp98));
+        float fTemp99 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec11_0 - st_fRec30_0));
+        float fTemp100 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp99);
+        float fTemp101 = st_fRec48_1 * fTemp99 * fTemp100;
+        float fTemp102 = fTemp87 * fTemp88;
+        float fTemp103 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec47_1 * (fTemp102 + 0.76f * fTemp101) + st_fRec44_1 * fTemp95 * fTemp96 + fTemp89 * (fTemp91 + fTemp101)));
+        st_fRec37[st_IOTA0 & 32767] = fTemp103 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp103));
+        float fTemp104 = sh_maxf(-1.5f, sh_minf(1.5f, fTemp94 + st_fRec48_1 * (fTemp90 * fTemp95 * fTemp96 + st_fRec44_1 * fTemp99 * fTemp100)));
+        st_fRec38[st_IOTA0 & 32767] = fTemp104 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp104));
+        float fTemp105 = sh_maxf(-1.5f, sh_minf(1.5f, fSlow22 * (fTemp102 + fTemp99 * fTemp100 * st_fRec2_1)));
 
-
-			float fTemp8 = 1.0f - st_fRec44_1;
-			float fTemp9 = sh_maxf(4.0f, sh_minf(3.255e+04f, fTemp8 * st_fRec45_1 + st_fRec44_1 * st_fRec43_1 + sh_lfo_0[i0] * st_fRec41_1));
-			float fTemp10 = -0.499995f + fTemp9;
-			int iTemp11 = (int)(fTemp10);
-			float fTemp12 = ((float)(int)(fTemp10));
-			float fTemp13 = -1.0f - fTemp12 + fTemp9;
-			float fTemp14 = fTemp9 - fTemp12;
-			float fTemp15 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp12 + fTemp9) * (0.5f * st_fRec38[(((st_IOTA0) - (((1) + (((iTemp11))))))) & 32767] * fTemp13 - fTemp14 * st_fRec38[(((st_IOTA0) - (((1) + (((((1) + (iTemp11))))))))) & 32767]) + 0.5f * fTemp14 * fTemp13 * st_fRec38[(((st_IOTA0) - (((1) + (((((2) + (iTemp11))))))))) & 32767]));
-			float fTemp16 = fTemp15 - fTemp7;
-			float fTemp17 = sh_fabsf(fTemp16);
-			float fTemp18 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp17 > fTemp6) ? fTemp6 + 0.45f * (fTemp17 - fTemp6) : 0.945f * fTemp6)));
-			st_fRec3_0 = ((iTemp5) ? fTemp18 : st_fRec3_1);
-			float fTemp19 = sh_maxf(4.0f, sh_minf(3.255e+04f, fTemp8 * st_fRec43_1 + st_fRec44_1 * st_fRec45_1 - st_fRec41_1 * sh_lfo_1[i0]));
-			float fTemp20 = -0.499995f + fTemp19;
-			int iTemp21 = (int)(fTemp20);
-			float fTemp22 = ((float)(int)(fTemp20));
-			float fTemp23 = -1.0f - fTemp22 + fTemp19;
-			float fTemp24 = fTemp19 - fTemp22;
-			float fTemp25 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp22 + fTemp19) * (0.5f * st_fRec37[(((st_IOTA0) - (((1) + (((iTemp21))))))) & 32767] * fTemp23 - fTemp24 * st_fRec37[(((st_IOTA0) - (((1) + (((((1) + (iTemp21))))))))) & 32767]) + 0.5f * fTemp24 * fTemp23 * st_fRec37[(((st_IOTA0) - (((1) + (((((2) + (iTemp21))))))))) & 32767]));
-			float fTemp26 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec4_1 - 0.8125f * st_fRec15_1));
-			float fTemp27 = fTemp25 - fTemp26;
-			float fTemp28 = ((st_fRec17_1 < 0.00024414f) ? 0.015625f : st_fRec17_1);
-			float fTemp29 = sh_fabsf(fTemp27);
-			float fTemp30 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp29 > fTemp28) ? fTemp28 + 0.45f * (fTemp29 - fTemp28) : 0.945f * fTemp28)));
-			float fTemp31 = sh_minf(1.0f, 2.0f * st_fRec39_1);
-			float fTemp32 = 1.0f + 3.0f * sh_maxf(0.0f, -0.5f + st_fRec39_1);
-			float fTemp33 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp25, fTemp26, fTemp27, fTemp30, fTemp31, fTemp32, fSlow18) : st_fRec4_1);
-			st_fRec4_0 = fTemp33;
-			float fTemp34 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp15, fTemp7, fTemp16, fTemp18, fTemp31, fTemp32, fSlow18) : st_fRec5_1);
-			st_fRec5_0 = fTemp34;
-			float fTemp35 = ((iTemp5) ? st_fRec12_1 : st_fRec6_1);
-			st_fRec6_0 = fTemp35;
-			float fTemp36 = ((iTemp5) ? st_fRec6_1 : st_fRec7_1);
-			st_fRec7_0 = fTemp36;
-			float fTemp37 = ((iTemp5) ? st_fRec7_1 : st_fRec8_1);
-			st_fRec8_0 = fTemp37;
-			float fTemp38 = sh_maxf(4.0f, sh_minf(3.255e+04f, st_fRec45_1 + st_fRec41_1 * sh_lfo_2[i0]));
-			float fTemp39 = -0.499995f + fTemp38;
-			int iTemp40 = (int)(fTemp39);
-			float fTemp41 = ((float)(int)(fTemp39));
-			float fTemp42 = -1.0f - fTemp41 + fTemp38;
-			float fTemp43 = fTemp38 - fTemp41;
-			float fTemp44 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp41 + fTemp38) * (0.5f * st_fRec34[(((st_IOTA0) - (((1) + (((iTemp40))))))) & 32767] * fTemp42 - fTemp43 * st_fRec34[(((st_IOTA0) - (((1) + (((((1) + (iTemp40))))))))) & 32767]) + 0.5f * fTemp43 * fTemp42 * st_fRec34[(((st_IOTA0) - (((1) + (((((2) + (iTemp40))))))))) & 32767]));
-			float fTemp45 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec28_1 - 0.8125f * st_fRec20_1));
-			float fTemp46 = fTemp44 - fTemp45;
-			float fTemp47 = ((st_fRec23_1 < 0.00024414f) ? 0.015625f : st_fRec23_1);
-			float fTemp48 = sh_fabsf(fTemp46);
-			float fTemp49 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp48 > fTemp47) ? fTemp47 + 0.45f * (fTemp48 - fTemp47) : 0.945f * fTemp47)));
-			float fTemp50 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp44, fTemp45, fTemp46, fTemp49, fTemp31, fTemp32, fSlow18) : st_fRec28_1);
-			float fTemp51 = mydsp_faustpower3_f(fTemp4);
-			float fTemp52 = ((iTemp5) ? st_fRec21_1 : st_fRec22_1);
-			float fTemp53 = mydsp_faustpower3_f(1.0f - fTemp2 + fTemp3);
-
-			float fTemp54 = sh_minf(1.0f, sh_maxf(0.0f, 2.0f * (-0.5f + st_fRec46_1)));
-			float fTemp55 = sh_maxf(0.0f, 1.0f - 2.0f * fTemp54);
-			float fTemp56 = ((iTemp5) ? st_fRec28_1 : st_fRec20_1);
-			float fTemp57 = fTemp4 * sh_maxf(0.0f, 1.0f - 2.0f * sh_maxf(0.0f, -0.5f + fTemp54));
-			float fTemp58 = fTemp57 + fTemp55 * (0.16666667f * (1.0f + 3.0f * fTemp4 * (1.0f + fTemp4 * (1.0f - fTemp4))) - fTemp57);
-			float fTemp59 = ((iTemp5) ? st_fRec20_1 : st_fRec21_1);
-			float fTemp60 = 1.0f - fTemp57 + fTemp55 * (-1.0f + fTemp57 + 0.16666667f * (4.0f + mydsp_faustpower2_f(fTemp4) * (-6.0f + 3.0f * fTemp4)));
-			float fRec9 = fTemp60 * fTemp59 + fTemp58 * fTemp56 + 0.16666667f * fTemp55 * (fTemp53 * fTemp52 + fTemp51 * fTemp50);
-			float fTemp61 = ((iTemp5) ? st_fRec13_1 : st_fRec14_1);
-			float fTemp62 = ((iTemp5) ? st_fRec4_1 : st_fRec15_1);
-			float fTemp63 = ((iTemp5) ? st_fRec15_1 : st_fRec13_1);
-			float fRec10 = fTemp60 * fTemp63 + fTemp58 * fTemp62 + 0.16666667f * fTemp55 * (fTemp51 * fTemp33 + fTemp53 * fTemp61);
-			float fTemp64 = sh_maxf(0.08f, sh_minf(1.0f, (0.12f + 0.88f * mydsp_faustpower2_f(sh_minf(1.0f, sh_maxf(0.0f, 2.0f * st_fRec46_1)))) * sh_maxf(0.32f, sh_minf(1.0f, 1.35f * fTemp1 + 0.65f * fTemp54))));
-			float fTemp65 = 1.0f - fTemp64;
-			st_fRec11_0 = st_fRec11_1 * fTemp65 + fTemp64 * fRec10;
-			float fTemp66 = sh_maxf(4.0f, sh_minf(3.255e+04f, st_fRec43_1 + st_fRec41_1 * sh_lfo_3[i0]));
-			float fTemp67 = -0.499995f + fTemp66;
-			int iTemp68 = (int)(fTemp67);
-			float fTemp69 = ((float)(int)(fTemp67));
-			float fTemp70 = -1.0f - fTemp69 + fTemp66;
-			float fTemp71 = fTemp66 - fTemp69;
-			float fTemp72 = sh_maxf(-1.25f, sh_minf(1.25f, (-2.0f - fTemp69 + fTemp66) * (0.5f * st_fRec36[(((st_IOTA0) - (((1) + (((iTemp68))))))) & 32767] * fTemp70 - fTemp71 * st_fRec36[(((st_IOTA0) - (((1) + (((((1) + (iTemp68))))))))) & 32767]) + 0.5f * fTemp71 * fTemp70 * st_fRec36[(((st_IOTA0) - (((1) + (((((2) + (iTemp68))))))))) & 32767]));
-			float fTemp73 = sh_maxf(-1.35f, sh_minf(1.35f, 1.796875f * st_fRec12_1 - 0.8125f * st_fRec6_1));
-			float fTemp74 = fTemp72 - fTemp73;
-			float fTemp75 = ((st_fRec16_1 < 0.00024414f) ? 0.015625f : st_fRec16_1);
-			float fTemp76 = sh_fabsf(fTemp74);
-			float fTemp77 = sh_maxf(0.00024414f, sh_minf(0.5f, ((fTemp76 > fTemp75) ? fTemp75 + 0.45f * (fTemp76 - fTemp75) : 0.945f * fTemp75)));
-			float fTemp78 = ((iTemp5) ? sh_xa_adpcm_dec(fTemp72, fTemp73, fTemp74, fTemp77, fTemp31, fTemp32, fSlow18) : st_fRec12_1);
-			st_fRec12_0 = fTemp78;
-			st_fRec13_0 = fTemp63;
-			st_fRec14_0 = fTemp61;
-			st_fRec15_0 = fTemp62;
-			st_fRec16_0 = ((iTemp5) ? fTemp77 : st_fRec16_1);
-			st_fRec17_0 = ((iTemp5) ? fTemp30 : st_fRec17_1);
-			float fRec18 = fTemp36 * fTemp60 + fTemp35 * fTemp58 + 0.16666667f * fTemp55 * (fTemp37 * fTemp53 + fTemp51 * fTemp78);
-			st_fRec19_0 = fTemp65 * st_fRec19_1 + fTemp64 * fRec9;
-			st_fRec20_0 = fTemp56;
-			st_fRec21_0 = fTemp59;
-			st_fRec22_0 = fTemp52;
-			st_fRec23_0 = ((iTemp5) ? fTemp49 : st_fRec23_1);
-			float fTemp79 = ((iTemp5) ? st_fRec26_1 : st_fRec25_1);
-			float fTemp80 = ((iTemp5) ? st_fRec5_1 : st_fRec27_1);
-			float fTemp81 = ((iTemp5) ? st_fRec27_1 : st_fRec26_1);
-			float fRec24 = fTemp60 * fTemp81 + fTemp58 * fTemp80 + 0.16666667f * fTemp55 * (fTemp51 * fTemp34 + fTemp53 * fTemp79);
-			st_fRec25_0 = fTemp79;
-			st_fRec26_0 = fTemp81;
-			st_fRec27_0 = fTemp80;
-			st_fRec28_0 = fTemp50;
-			st_fRec29_0 = fTemp65 * st_fRec29_1 + fTemp64 * fRec18;
-			float fTemp82 = 0.092f * mydsp_faustpower3_f(fTemp54);
-			float fTemp83 = 0.00285f + fTemp82;
-			float fTemp84 = 0.99715f - fTemp82;
-			st_fRec30_0 = st_fRec30_1 * fTemp84 + fTemp83 * st_fRec11_0;
-			st_fRec31_0 = fTemp84 * st_fRec31_1 + fTemp83 * st_fRec19_0;
-			st_fRec32_0 = fTemp65 * st_fRec32_1 + fTemp64 * fRec24;
-			st_fRec33_0 = fTemp84 * st_fRec33_1 + fTemp83 * st_fRec29_0;
-			float fTemp85 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec29_0 - st_fRec33_0));
-			float fTemp86 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp85);
-			float fTemp87 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec19_0 - st_fRec31_0));
-			float fTemp88 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp87);
-
-			float fTemp89 = sh_maxf(0.0f, 1.0f - (st_fRec44_1 + st_fRec47_1));
-			float fTemp90 = st_fRec47_1 + fTemp89;
-
-			float fTemp91 = (float)(in0);
-			float fTemp92 = sh_maxf(-1.5f, sh_minf(1.5f, fTemp91 + st_fRec48_1 * (fTemp90 * fTemp87 * fTemp88 + st_fRec44_1 * fTemp85 * fTemp86)));
-			st_fRec34[st_IOTA0 & 32767] = fTemp92 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp92));
-			st_fRec35_0 = fTemp84 * st_fRec35_1 + fTemp83 * st_fRec32_0;
-			float fTemp93 = st_fRec48_1 * fTemp85 * fTemp86;
-			float fTemp94 = (float)(in1);
-			float fTemp95 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec32_0 - st_fRec35_0));
-			float fTemp96 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp95);
-			float fTemp97 = fTemp95 * fTemp96;
-			float fTemp98 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec47_1 * (fTemp97 + 0.76f * fTemp93) + st_fRec44_1 * fTemp87 * fTemp88 + fTemp89 * (fTemp94 + fTemp93)));
-			st_fRec36[st_IOTA0 & 32767] = fTemp98 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp98));
-			float fTemp99 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec11_0 - st_fRec30_0));
-			float fTemp100 = 1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp99);
-			float fTemp101 = st_fRec48_1 * fTemp99 * fTemp100;
-			float fTemp102 = fTemp87 * fTemp88;
-			float fTemp103 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec47_1 * (fTemp102 + 0.76f * fTemp101) + st_fRec44_1 * fTemp95 * fTemp96 + fTemp89 * (fTemp91 + fTemp101)));
-			st_fRec37[st_IOTA0 & 32767] = fTemp103 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp103));
-			float fTemp104 = sh_maxf(-1.5f, sh_minf(1.5f, fTemp94 + st_fRec48_1 * (fTemp90 * fTemp95 * fTemp96 + st_fRec44_1 * fTemp99 * fTemp100)));
-			st_fRec38[st_IOTA0 & 32767] = fTemp104 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp104));
-			float fTemp105 = sh_maxf(-1.5f, sh_minf(1.5f, fSlow22 * (fTemp102 + fTemp99 * fTemp100 * st_fRec2_1)));
-
-			out0 = (FAUSTFLOAT)((fTemp91 * st_fRec49_1 + fTemp105 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp105)) * st_fRec1_1) * st_fRec0_1);
-			float fTemp106 = sh_maxf(-1.5f, sh_minf(1.5f, fSlow22 * (fTemp97 + fTemp85 * fTemp86 * st_fRec2_1)));
-			out1 = (FAUSTFLOAT)(st_fRec0_1 * (fTemp94 * st_fRec49_1 + st_fRec1_1 * fTemp106 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp106))));
-st_fRec40_1 = st_fRec40_0;
-			st_IOTA0 = ((st_IOTA0) + (1));
-st_iRec42_1 = st_iRec42_0;
-st_fRec3_1 = st_fRec3_0;
-			st_fRec4_1 = st_fRec4_0;
-			st_fRec5_1 = st_fRec5_0;
-			st_fRec6_1 = st_fRec6_0;
-			st_fRec7_1 = st_fRec7_0;
-			st_fRec8_1 = st_fRec8_0;
-st_fRec11_1 = st_fRec11_0;
-			st_fRec12_1 = st_fRec12_0;
-			st_fRec13_1 = st_fRec13_0;
-			st_fRec14_1 = st_fRec14_0;
-			st_fRec15_1 = st_fRec15_0;
-			st_fRec16_1 = st_fRec16_0;
-			st_fRec17_1 = st_fRec17_0;
-			st_fRec19_1 = st_fRec19_0;
-			st_fRec20_1 = st_fRec20_0;
-			st_fRec21_1 = st_fRec21_0;
-			st_fRec22_1 = st_fRec22_0;
-			st_fRec23_1 = st_fRec23_0;
-			st_fRec25_1 = st_fRec25_0;
-			st_fRec26_1 = st_fRec26_0;
-			st_fRec27_1 = st_fRec27_0;
-			st_fRec28_1 = st_fRec28_0;
-			st_fRec29_1 = st_fRec29_0;
-			st_fRec30_1 = st_fRec30_0;
-			st_fRec31_1 = st_fRec31_0;
-			st_fRec32_1 = st_fRec32_0;
-			st_fRec33_1 = st_fRec33_0;
-st_fRec35_1 = st_fRec35_0;
-
+        out0 = (FAUSTFLOAT)((fTemp91 * st_fRec49_1 + fTemp105 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp105)) * st_fRec1_1) * st_fRec0_1);
+        float fTemp106 = sh_maxf(-1.5f, sh_minf(1.5f, fSlow22 * (fTemp97 + fTemp85 * fTemp86 * st_fRec2_1)));
+        out1 = (FAUSTFLOAT)(st_fRec0_1 * (fTemp94 * st_fRec49_1 + st_fRec1_1 * fTemp106 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp106))));
+        st_fRec40_1 = st_fRec40_0;
+        st_IOTA0 = ((st_IOTA0) + (1));
+        st_iRec42_1 = st_iRec42_0;
+        st_fRec3_1 = st_fRec3_0;
+        st_fRec4_1 = st_fRec4_0;
+        st_fRec5_1 = st_fRec5_0;
+        st_fRec6_1 = st_fRec6_0;
+        st_fRec7_1 = st_fRec7_0;
+        st_fRec8_1 = st_fRec8_0;
+        st_fRec11_1 = st_fRec11_0;
+        st_fRec12_1 = st_fRec12_0;
+        st_fRec13_1 = st_fRec13_0;
+        st_fRec14_1 = st_fRec14_0;
+        st_fRec15_1 = st_fRec15_0;
+        st_fRec16_1 = st_fRec16_0;
+        st_fRec17_1 = st_fRec17_0;
+        st_fRec19_1 = st_fRec19_0;
+        st_fRec20_1 = st_fRec20_0;
+        st_fRec21_1 = st_fRec21_0;
+        st_fRec22_1 = st_fRec22_0;
+        st_fRec23_1 = st_fRec23_0;
+        st_fRec25_1 = st_fRec25_0;
+        st_fRec26_1 = st_fRec26_0;
+        st_fRec27_1 = st_fRec27_0;
+        st_fRec28_1 = st_fRec28_0;
+        st_fRec29_1 = st_fRec29_0;
+        st_fRec30_1 = st_fRec30_0;
+        st_fRec31_1 = st_fRec31_0;
+        st_fRec32_1 = st_fRec32_0;
+        st_fRec33_1 = st_fRec33_0;
+        st_fRec35_1 = st_fRec35_0;
 
         /* Firmware bypass crossfade & mandatory (-8, +8) output NaN clamp */
         float outL = dryL + fade * (out0 - dryL);
         float outR = dryR + fade * (out1 - dryR);
-        if (!(outL > -8.0f && outL < 8.0f)) outL = 0.0f;
-        if (!(outR > -8.0f && outR < 8.0f)) outR = 0.0f;
+        if (!(outL > -8.0f && outL < 8.0f))
+            outL = 0.0f;
+        if (!(outR > -8.0f && outR < 8.0f))
+            outR = 0.0f;
 
-        eff[i0]                  = outL;
+        eff[i0] = outL;
         eff[i0 + SH_CH_B_OFFSET] = outR;
     }
 

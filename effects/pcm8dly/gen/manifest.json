@@ -6,7 +6,7 @@
   "display": "PCM8 DELAY",
   "badge": "RF",
   "description": "Ricoh RF5C164 8-bit sign-magnitude PCM stereo ping-pong delay (up to 740 ms) with 4-32.55 kHz clock and random S&H clock jitter. Thanks to Charles MacDonald & Genesis Plus GX / MAME contributors (RF5C164 PCM docs).",
-  "dspload": 18.4,
+  "dspload": 20,
   "kernel": "pcm8dly.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -102,5 +102,5 @@
   ],
   "footswitch": {},
   "credits": "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)",
-  "source_sha256": "4a151111e8e2e2f04ebe6ec8f665de6b51c1ed9a28634477ecbf24c1ece6fb9f"
+  "source_sha256": "d69ac4b672478792a92313523bf19dc8a643b79121ddd32cc3837db7a7a4313e"
 }

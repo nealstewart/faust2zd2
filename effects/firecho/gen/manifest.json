@@ -6,7 +6,7 @@
   "display": "FIR ECHO",
   "badge": "FE",
   "description": "32 kHz stereo echo with 8-tap signed 1.7 fixed-point FIR filter (RAW, WARM, METAL, CAVE), beat-sync, and 16-bit sat/wrap. Thanks to Ken Kutaragi (SNES S-DSP FIR echo) and Near (byuu) & Shay Green (blargg) (S-DSP docs).",
-  "dspload": 24.05,
+  "dspload": 22,
   "kernel": "firecho.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -96,5 +96,5 @@
   ],
   "footswitch": {},
   "credits": "Ken Kutaragi (SNES Sony S-DSP 8-tap FIR echo); Near (byuu) & Shay Green (blargg) (S-DSP echo documentation)",
-  "source_sha256": "1d7cef434d9de0f6b6429a634a1331b688b0f209eb03701419e9848c120dc728"
+  "source_sha256": "4b40556fda304adf1d43dccd394c12287f9ac7aa150036759e1d3d7db677dea0"
 }

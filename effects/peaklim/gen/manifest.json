@@ -6,7 +6,7 @@
   "display": "PEAK LIM",
   "badge": "PL",
   "description": "Transparent stereo lookahead brickwall output limiter (1.45 ms lookahead, ISP detector, 2 ms peak hold, dual-stage AUTO release, optional soft knee, and hard DAC safety ceiling).",
-  "dspload": 11.86,
+  "dspload": 12,
   "kernel": "peaklim.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -46,5 +46,5 @@
       "explanation": "Pre-ceiling soft-knee rounding (0% = pure linear brickwall, 100% = gentle 3 dB knee)."
     }
   ],
-  "source_sha256": "9630574a74e43415b71db2fda9a5d76587639d17a9a724bbdb8c321790960d49"
+  "source_sha256": "4c3844b8d70c6f41678f84d80cfbed96ec93ddcc1cb8011d6dbca2028a7462f1"
 }

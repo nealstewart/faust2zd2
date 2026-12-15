@@ -6,7 +6,7 @@
   "display": "GRAINDLY",
   "badge": "GD",
   "description": "Stereo 4-voice granular delay: 1.48 s shared SDRAM buffer, stepped pitch / reverse grains, spray clouds, and toned DC-safe regenerative feedback. Thanks to Curtis Roads (granular synthesis theory) and Barry Truax (real-time granulation).",
-  "dspload": 34.36,
+  "dspload": 30,
   "kernel": "graindly.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -106,5 +106,5 @@
   ],
   "footswitch": {},
   "credits": "Curtis Roads (microsound & granular synthesis theory); Barry Truax (real-time granular synthesis)",
-  "source_sha256": "cabb71ee1cf1a7a7ddfbf49ea9ba44542cd24d7e865d7180eefb15aa7c5ba3f2"
+  "source_sha256": "86c06917c0582732f331fc0dccc4206ff0f06da30b6dc57cb146c66f0cd58b8b"
 }

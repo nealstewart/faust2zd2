@@ -6,7 +6,7 @@
   "display": "PCM8 CRUSH",
   "badge": "RC",
   "description": "Delayed Ricoh RF5C164 sign-magnitude phase-wrap bit-crusher for variable bit-crushed rhythmic accenting. Thanks to Charles MacDonald & Genesis Plus GX / MAME contributors (RF5C164 PCM docs).",
-  "dspload": 14.09,
+  "dspload": 14,
   "kernel": "pcm8csh.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -84,5 +84,5 @@
     }
   ],
   "credits": "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)",
-  "source_sha256": "fbd7cbe4572b5e103533638891ffd0e426603556d99940c1a2d1ecac08e75e64"
+  "source_sha256": "21daeba3c5ef53abd772fc11798b899db8c527aadc97f0904315135a442a5ee7"
 }

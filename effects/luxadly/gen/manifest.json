@@ -6,7 +6,7 @@
   "display": "LUPLAY DELAY",
   "badge": "LX",
   "description": "PlayStation 1 SPU dual digital delay (Strymon DIG-inspired Burrower engine): 4-bit XA ADPCM + inverse sample clock macro, bipolar 4-point Gaussian/ZOH+HPF DAC, Golden Ratio & rhythmic subdivisions, and Series/Ping-Pong/Parallel routing. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (SPU docs).",
-  "dspload": 44.39,
+  "dspload": 38,
   "kernel": "luxadly.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -114,5 +114,5 @@
   ],
   "footswitch": {},
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU); Martin Korth (nocash) & Neill Corlett (PS1 SPU/XA-ADPCM docs)",
-  "source_sha256": "37d3cd94fb1d652197f519c7d1cfed3c11d2f5c39c289e0c489b5f46e18213a5"
+  "source_sha256": "2450fa8ab2b80466a45c99682c7ac63eb0669490c02c92a75903a6852292b63c"
 }

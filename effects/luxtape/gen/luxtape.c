@@ -893,17 +893,6 @@ void SH_AUDIO_FN(void **instance, void **ctx) {
     const float st_fConst29 = 1.8144e-06f * st_fConst0;
     const float st_fConst30 = 7.938e-06f * st_fConst0;
 #endif
-    if (pstate->init_magic != 0x46535431u) {
-        for (int _k = 0; _k < 1024; _k++)
-            st_fVec0[_k] = 0.0f;
-        for (int _k = 0; _k < 1024; _k++)
-            st_fVec1[_k] = 0.0f;
-        for (int _k = 0; _k < 2048; _k++)
-            st_fVec6[_k] = 0.0f;
-        for (int _k = 0; _k < 2048; _k++)
-            st_fVec11[_k] = 0.0f;
-        pstate->init_magic = 0x46535431u;
-    }
     static const float _sh_lut_0[6] = {0.65f, 1.0f, 1.2f, 1.45f, 1.8f, 1.95f};
     static const float _sh_lut_1[6] = {5.2f, 6.35f, 6.8f, 7.2f, 7.8f, 8.4f};
     static const float _sh_lut_2[6] = {0.38f, 0.55f, 0.75f, 1.25f, 1.4f, 1.55f};

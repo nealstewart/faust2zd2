@@ -6,7 +6,7 @@
   "display": "WT DELAY",
   "badge": "WT",
   "description": "Two-parallel-delay wavetable echo: amplitude feedback delay modulating a live-captured 64-frame ZOH wavetable sequencer. Thanks to Wolfgang Palm (PPG wavetable synthesis).",
-  "dspload": 20.96,
+  "dspload": 28,
   "kernel": "wtdelay.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -99,5 +99,5 @@
     }
   ],
   "credits": "Wolfgang Palm (PPG wavetable synthesis)",
-  "source_sha256": "d2e290b572f03a7c3ae25f9646877421aeb8ea0be53551039a24ac3e93701ed1"
+  "source_sha256": "b2e514b279e2f88a2559716e26714a70bd5b8eeec70f474311ca23d4126ca599"
 }
