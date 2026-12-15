@@ -360,6 +360,19 @@ def _setup_faust_overrides(override_dir: Path | None = None) -> Path:
         "        env_slow = pd_ema(1.0 - exp(-1.0 / (0.001 * 41.2 * ma.SR)), env_fast);",
     )
     zoom_src = re.sub(r"de\.(f?delay\d*)\(4096,", r"de.\1(65536,", zoom_src)
+    # Expand parameterized `pd_*_n(N, ...)` SDRAM helpers to `N * 8` for 2x/8x multi-SR tests
+    zoom_src = zoom_src.replace(
+        "pd_delay_n(N, d, x)    = de.delay(N - 1, aa.clip(1.0, float(N - 2), d), x);\n"
+        "pd_fdelay1_n(N, d, x)  = de.fdelay1(N - 2, aa.clip(1.0, float(N - 3), d), x);\n"
+        "pd_fdelay3_n(N, d, x)  = de.fdelay3(N - 4, aa.clip(2.0, float(N - 5), d), x);\n"
+        "pd_apf_n(N, d, g, x)   = fi.allpass_comb(N - 1, aa.clip(1.0, float(N - 2), d), g, x);\n"
+        "pd_apf_f_n(N, d, g, x) = fi.allpass_fcomb(N - 2, aa.clip(1.0, float(N - 4), d), g, x);",
+        "pd_delay_n(N, d, x)    = de.delay(N * 8 - 1, aa.clip(1.0, float(N * 8 - 2), d), x);\n"
+        "pd_fdelay1_n(N, d, x)  = de.fdelay1(N * 8 - 2, aa.clip(1.0, float(N * 8 - 3), d), x);\n"
+        "pd_fdelay3_n(N, d, x)  = de.fdelay3(N * 8 - 4, aa.clip(2.0, float(N * 8 - 5), d), x);\n"
+        "pd_apf_n(N, d, g, x)   = fi.allpass_comb(N * 8 - 1, aa.clip(1.0, float(N * 8 - 2), d), g, x);\n"
+        "pd_apf_f_n(N, d, g, x) = fi.allpass_fcomb(N * 8 - 2, aa.clip(1.0, float(N * 8 - 4), d), g, x);",
+    )
     zoom_src = zoom_src.replace(
         "        comb(n, x) = (+(x) : de.delay(2048, n) : *(1.0 - d) + (*(d) ~ _)) ~ *(g);\n"
         "        apf(n, x)  = fi.allpass_comb(1024, n, 0.5, x);",
@@ -426,7 +439,7 @@ def compile_dsp_aliasing_runner(
     is_stomp = "pd_fsw_active" in dsp_src
     test_dsp_src = _widen_delay_caps_for_8x(dsp_src)
     h_tag = hashlib.sha256(
-        (test_dsp_src + "\0" + helper_h + ("\0v4s" if is_stomp else "\0v4")).encode("utf-8")
+        (test_dsp_src + "\0" + helper_h + ("\0v6s" if is_stomp else "\0v6")).encode("utf-8")
     ).hexdigest()[:12]
     c_path = ov_dir / "gen_dsp" / f"{cn}_{h_tag}.c"
 

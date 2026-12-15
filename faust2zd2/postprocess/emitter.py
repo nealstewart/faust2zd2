@@ -681,15 +681,10 @@ def _emit_c674x_kernel_from_parts(
         ]
     else:
         smoo_lines = list(inline_const_decls)
-    if smoo_bindings or remaining_init_consts or sdram_arr_list or has_extra_init:
+    if smoo_bindings or remaining_init_consts or has_extra_init:
         smoo_lines.append("    if (pstate->init_magic != 0x46535431u) {")
         if has_extra_init:
             smoo_lines.append("        sh_extra_state_init(&pstate->extra);")
-        for ctype, vname, alen in sdram_arr_list:
-            zero_val = "0" if ctype == "int" else "0.0f"
-            smoo_lines.append(
-                f"        for (int _k = 0; _k < {alen}; _k++) st_{vname}[_k] = {zero_val};"
-            )
         for line in remaining_init_consts:
             smoo_lines.append(f"        {line}")
         for svar, texpr in smoo_bindings:

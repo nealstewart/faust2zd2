@@ -72,6 +72,12 @@ pd_fdelay1(d, x) = de.fdelay1(4096, d, x);
 pd_fdelay2(d, x) = de.fdelay2(4096, d, x);
 pd_fdelay3(d, x) = de.fdelay3(4096, d, x);
 
+pd_delay_n(N, d, x)    = de.delay(N - 1, aa.clip(1.0, float(N - 2), d), x);
+pd_fdelay1_n(N, d, x)  = de.fdelay1(N - 2, aa.clip(1.0, float(N - 3), d), x);
+pd_fdelay3_n(N, d, x)  = de.fdelay3(N - 4, aa.clip(2.0, float(N - 5), d), x);
+pd_apf_n(N, d, g, x)   = fi.allpass_comb(N - 1, aa.clip(1.0, float(N - 2), d), g, x);
+pd_apf_f_n(N, d, g, x) = fi.allpass_fcomb(N - 2, aa.clip(1.0, float(N - 4), d), g, x);
+
 // ---- 5. Pedal Footswitch / Bypass / BPM Runtime Hooks ----
 pd_fsw_active = hslider("__pd_fsw_active__", 1.0, 0.0, 1.0, 1.0);
 pd_is_unlatch = hslider("__pd_is_unlatch__", 0.0, 0.0, 1.0, 1.0);

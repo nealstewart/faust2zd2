@@ -285,6 +285,25 @@ class TestFaustCBackendConverter(unittest.TestCase):
             self.assertGreater(min(r2), 0.97)
             self.assertLess(max(r2), 1.03)
 
+    def test_sdram_kernels_do_not_zero_sdram_in_audio_callback(self) -> None:
+        """Verify SDRAM kernels follow stock style: no SDRAM zero-loop in SH_AUDIO_FN."""
+        import json
+
+        luxhall_dir = ROOT / "effects" / "luxhall" / "gen"
+        c_src = (luxhall_dir / "luxhall.c").read_text(encoding="utf-8")
+        manifest = json.loads((luxhall_dir / "manifest.json").read_text(encoding="utf-8"))
+
+        self.assertNotIn("for (int _k = 0;", c_src)
+        self.assertNotIn("SH_CHUNKED_SDRAM_INIT", c_src)
+
+        with KernelHarness(c_src, manifest) as h:
+            dry = [0.25 * math.sin(2.0 * math.pi * i / 16.0) for i in range(SH_FRAMES)]
+            for _ in range(8):
+                ol, or_ = h.run_block(dry, dry)
+                for s in ol + or_:
+                    self.assertTrue(math.isfinite(s))
+                    self.assertLess(abs(s), 2.0)
+
 
 if __name__ == "__main__":
     unittest.main()
