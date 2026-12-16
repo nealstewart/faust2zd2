@@ -1,7 +1,7 @@
 {
   "name": "OutOfFocus",
   "filename": "XXOTOFCS",
-  "id": "09001460",
+  "id": "090013f8",
   "version": "1.00",
   "display": "OUTOFFOCUS",
   "badge": "OF",
@@ -16,45 +16,45 @@
   "params": [
     {
       "name": "Decay",
-      "max": 100,
       "default": 72,
-      "explanation": "Plate reverb decay time (0..100; 72 = classic Slowdive Souvlaki wash)."
+      "explanation": "Plate reverb decay time (0..100; 72 = classic Slowdive Souvlaki wash).",
+      "max": 100
     },
     {
       "name": "Mod",
-      "max": 100,
       "default": 55,
-      "explanation": "3-voice 120-deg Symphonic chorus depth & rate on the wet plate (0..100)."
+      "explanation": "3-voice 120-deg Symphonic chorus depth & rate on the wet plate (0..100).",
+      "max": 100
     },
     {
       "name": "Symph",
-      "max": 100,
       "default": 45,
-      "explanation": "Parallel +1 octave shimmer halo blended into the wet wash (0..100)."
+      "explanation": "Parallel +1 octave shimmer halo blended into the wet wash (0..100).",
+      "max": 100
     },
     {
       "name": "PreD",
-      "max": 80,
       "default": 19,
-      "explanation": "Plate pre-delay time (0..80 ms; 19 ms = authentic Yamaha FX500 Patch #40 default)."
+      "explanation": "Plate pre-delay time (0..80 ms; 19 ms = authentic Yamaha FX500 Patch #40 default).",
+      "max": 80
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 65,
-      "explanation": "High-frequency plate damping & brightness (0 = dark velvet, 65 = FX500 5 kHz sweet spot, 100 = crystalline)."
+      "explanation": "High-frequency plate damping & brightness (0 = dark velvet, 65 = FX500 5 kHz sweet spot, 100 = crystalline).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 55,
-      "explanation": "Dry/Wet blend (0 = dry, 55 = lush dreampop wash, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 55 = lush dreampop wash, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
@@ -71,5 +71,5 @@
   ],
   "footswitch": {},
   "credits": "Jon Dattorro (1997 JAES figure-8 plate reverb topology)",
-  "source_sha256": "3aef3316eba81a6c57a7abb3070dc23d872e4c6507e5bc8f7c169e5ca83bff68"
+  "source_sha256": "9973be59a9d4bd3f5e1a6d3836096f59e97702a14a51209593cbb12816799f2d"
 }

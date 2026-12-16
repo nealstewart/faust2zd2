@@ -1,7 +1,7 @@
 {
   "name": "AmnesiaDly",
   "filename": "XXAMNDLY",
-  "id": "080014a0",
+  "id": "080013fc",
   "version": "1.00",
   "display": "AMNESIA DL",
   "badge": "AD",
@@ -27,11 +27,10 @@
     },
     {
       "name": "Time",
-      "max": 1167,
       "default": 320,
       "explanation": "Delay time: 40..1200 ms (clicks 0..1160), then 1/16..1/4. synced to pedal BPM (default 360 ms).",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 40,
         "max_ms": 1200,
         "notes": [
@@ -47,39 +46,39 @@
     },
     {
       "name": "Fdbk",
-      "max": 100,
       "default": 48,
-      "explanation": "Repeats / Swell regeneration (0..100; self-oscillates musically past 85)."
+      "explanation": "Repeats / Swell regeneration (0..100; self-oscillates musically past 85).",
+      "max": 100
     },
     {
       "name": "Mod",
-      "max": 100,
       "default": 40,
-      "explanation": "DMM Chorus/Vibrato depth or Echorec magnetic drum flutter (0..100)."
+      "explanation": "DMM Chorus/Vibrato depth or Echorec magnetic drum flutter (0..100).",
+      "max": 100
     },
     {
       "name": "Drive",
-      "max": 100,
       "default": 30,
-      "explanation": "2N5087 DMM input preamp warmth & BBD overload saturation (0..100)."
+      "explanation": "2N5087 DMM input preamp warmth & BBD overload saturation (0..100).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 55,
-      "explanation": "MN3005 BBD reconstruction LPF (0 = dark 1.5 kHz, 55 = classic 3.2 kHz DMM, 100 = 6.5 kHz)."
+      "explanation": "MN3005 BBD reconstruction LPF (0 = dark 1.5 kHz, 55 = classic 3.2 kHz DMM, 100 = 6.5 kHz).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 45 = classic Memory Man wash, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 45 = classic Memory Man wash, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
@@ -105,5 +104,5 @@
   ],
   "footswitch": {},
   "credits": "Howard Davis (Electro-Harmonix Deluxe Memory Man circuit); Bonfiglio Bini (Binson Echorec magnetic drum echo); Freek Sangster (Bucket-Brigade Device invention)",
-  "source_sha256": "ac6295fe382470365669edc2d5acb5743db089b0cecaa417a98a645c0c4af771"
+  "source_sha256": "211a7022ddc8f469210253aae3629109eab153f0568069c1d25a6345e4b00795"
 }

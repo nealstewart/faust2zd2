@@ -16,11 +16,10 @@
   "params": [
     {
       "name": "Time",
-      "max": 667,
       "default": 665,
       "explanation": "Delay time: 40..700 ms (clicks 0..660), then 1/16..1/4. synced to pedal BPM (665 = 1/8.).",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 40,
         "max_ms": 700,
         "notes": [
@@ -36,21 +35,21 @@
     },
     {
       "name": "Fdbk",
-      "max": 95,
       "default": 50,
-      "explanation": "Amplitude delay feedback / repeats (0 = single echo, 95 = long fading wavetable trails)."
+      "explanation": "Amplitude delay feedback / repeats (0 = single echo, 95 = long fading wavetable trails).",
+      "max": 95
     },
     {
       "name": "Pitch",
-      "max": 96,
       "default": 48,
-      "explanation": "Wavetable playback pitch in semitones (-24 to +24 st; 0 = native 1x speed)."
+      "explanation": "Wavetable playback pitch in semitones (-24 to +24 st; 0 = native 1x speed).",
+      "max": 96
     },
     {
       "name": "Depth",
-      "max": 100,
       "default": 35,
-      "explanation": "Wavetable frame-scan depth across captured raw material (0 = newest frame, 100 = wide history scan)."
+      "explanation": "Wavetable frame-scan depth across captured raw material (0 = newest frame, 100 = wide history scan).",
+      "max": 100
     },
     {
       "name": "Mode",
@@ -65,15 +64,15 @@
     },
     {
       "name": "Rate",
-      "max": 100,
       "default": 65,
-      "explanation": "Raw material frame capture rate into Delay B (0 = slow ~370 ms snapshots, 100 = continuous 5.8 ms slices)."
+      "explanation": "Raw material frame capture rate into Delay B (0 = slow ~370 ms snapshots, 100 = continuous 5.8 ms slices).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 65,
-      "explanation": "Wet wavetable low-pass filter cutoff (warm dark pad to raw ZOH aliasing)."
+      "explanation": "Wet wavetable low-pass filter cutoff (warm dark pad to raw ZOH aliasing).",
+      "max": 100
     },
     {
       "name": "Ping",
@@ -86,15 +85,15 @@
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 50,
-      "explanation": "Dry/Wet delay mix (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet delay mix (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master stereo output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

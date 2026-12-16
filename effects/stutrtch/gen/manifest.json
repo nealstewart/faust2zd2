@@ -16,15 +16,15 @@
   "params": [
     {
       "name": "Slice",
-      "max": 100,
       "default": 45,
-      "explanation": "Base stutter slice length on an exponential curve (25 ms to 2,000 ms)."
+      "explanation": "Base stutter slice length on an exponential curve (25 ms to 2,000 ms).",
+      "max": 100
     },
     {
       "name": "Ratch",
-      "max": 100,
       "default": 35,
-      "explanation": "Random ratchet subdivision depth (0 = steady 1x loop, 100 = wide random 1/2x..8x jumps & scatter)."
+      "explanation": "Random ratchet subdivision depth (0 = steady 1x loop, 100 = wide random 1/2x..8x jumps & scatter).",
+      "max": 100
     },
     {
       "name": "RndMd",
@@ -41,40 +41,40 @@
     },
     {
       "name": "SRR",
-      "max": 100,
       "default": 40,
-      "explanation": "Random Sample Rate Reduction ceiling (0 = off / 44.1 kHz, 100 = random ZOH down to ~1.5 kHz)."
+      "explanation": "Random Sample Rate Reduction ceiling (0 = off / 44.1 kHz, 100 = random ZOH down to ~1.5 kHz).",
+      "max": 100
     },
     {
       "name": "BRR",
-      "max": 100,
       "default": 35,
-      "explanation": "Random Bit Rate Reduction ceiling (0 = off, 100 = random bitcrushing down to ~2.5-bit)."
+      "explanation": "Random Bit Rate Reduction ceiling (0 = off, 100 = random bitcrushing down to ~2.5-bit).",
+      "max": 100
     },
     {
       "name": "LPF",
-      "max": 100,
       "default": 100,
-      "explanation": "Driven emulated analog 2-pole resonant LPF cutoff (350 Hz warm dub to 16 kHz open)."
+      "explanation": "Driven emulated analog 2-pole resonant LPF cutoff (350 Hz warm dub to 16 kHz open).",
+      "max": 100
     },
     {
       "name": "HPF",
-      "max": 100,
       "default": 0,
-      "explanation": "Clean undriven 2-pole Butterworth HPF cutoff after LPF (0 = off, 1..100 = 40 Hz to 3.5 kHz)."
+      "explanation": "Clean undriven 2-pole Butterworth HPF cutoff after LPF (0 = off, 1..100 = 40 Hz to 3.5 kHz).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Stutter wet output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Dry vs. stutter wet crossfade when active (0..100%)."
+      "explanation": "Dry vs. stutter wet crossfade when active (0..100%).",
+      "max": 100
     },
     {
       "name": "ON/OFF",

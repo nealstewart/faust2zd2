@@ -1,7 +1,7 @@
 {
   "name": "Avalon Flg",
   "filename": "XXAVLFLG",
-  "id": "060014c0",
+  "id": "060013fe",
   "version": "1.00",
   "display": "AVALON FLG",
   "badge": "AF",
@@ -27,11 +27,11 @@
     },
     {
       "name": "Rate",
-      "max": 109,
       "default": 3,
       "explanation": "Triangle LFO sweep rate (0.06..10.0 Hz + BPM sync; 0.35 Hz classic Robin Guthrie sweep).",
       "bpm_sync": true,
-      "lfo_sync": {
+      "coeff_type": "int32",
+      "rate": {
         "min_dhz": 1,
         "max_dhz": 100,
         "step_dhz": 1,
@@ -51,39 +51,39 @@
     },
     {
       "name": "Range",
-      "max": 100,
       "default": 55,
-      "explanation": "Sweep depth / Electric Mistress Range (0..100)."
+      "explanation": "Sweep depth / Electric Mistress Range (0..100).",
+      "max": 100
     },
     {
       "name": "Manual",
-      "max": 100,
       "default": 35,
-      "explanation": "Base delay offset (and frozen Filter Matrix comb pitch in MATRX mode, 0..100)."
+      "explanation": "Base delay offset (and frozen Filter Matrix comb pitch in MATRX mode, 0..100).",
+      "max": 100
     },
     {
       "name": "Color",
-      "max": 100,
       "default": 60,
-      "explanation": "Resonant feedback intensity (Electric Mistress Color / BF-2 Res, 0..100)."
+      "explanation": "Resonant feedback intensity (Electric Mistress Color / BF-2 Res, 0..100).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 70,
-      "explanation": "BBD pre/de-emphasis & reconstruction brightness (0 = dark 3 kHz BBD, 70 = classic 6..9 kHz chime, 100 = 14 kHz open)."
+      "explanation": "BBD pre/de-emphasis & reconstruction brightness (0 = dark 3 kHz BBD, 70 = classic 6..9 kHz chime, 100 = 14 kHz open).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 50,
-      "explanation": "Dry/Wet comb depth (50 = classic unity Electric Mistress/BF-2 comb cancellation, 100 = wet vibrato)."
+      "explanation": "Dry/Wet comb depth (50 = classic unity Electric Mistress/BF-2 comb cancellation, 100 = wet vibrato).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
@@ -100,5 +100,5 @@
   ],
   "footswitch": {},
   "credits": "David Cockerell (Electro-Harmonix Electric Mistress & Filter Matrix); Freek Sangster (Bucket-Brigade Device invention); Robin Guthrie / Cocteau Twins & Miki Berenyi / Lush (4AD flanger sound)",
-  "source_sha256": "ff58361c142ee14f35bfeff9032dafaccc0ca8d9ed0906edf9478e6b3a77ba08"
+  "source_sha256": "8d4cf97890acdc3dc49c32abd28015f2059d4631edb0e67912943dd074fa041e"
 }

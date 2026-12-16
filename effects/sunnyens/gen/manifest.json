@@ -26,39 +26,39 @@
     },
     {
       "name": "Rate",
-      "max": 100,
       "default": 50,
-      "explanation": "Dual-LFO rate scale (50 = authentic 0.60 Hz slow + 6.0 Hz fast Solina speeds; S-curve fine control around 35..65)."
+      "explanation": "Dual-LFO rate scale (50 = authentic 0.60 Hz slow + 6.0 Hz fast Solina speeds; S-curve fine control around 35..65).",
+      "max": 100
     },
     {
       "name": "Depth",
-      "max": 100,
       "default": 65,
-      "explanation": "3-phase TDA1022 BBD sweep depth (65 = classic Solina string swirl; 45..85 is lush sweet spot)."
+      "explanation": "3-phase TDA1022 BBD sweep depth (65 = classic Solina string swirl; 45..85 is lush sweet spot).",
+      "max": 100
     },
     {
       "name": "Shimm",
-      "max": 100,
       "default": 50,
-      "explanation": "Fast 6 Hz vibrato shimmer balance (0 = pure slow 3-phase chorus, 50 = authentic Solina, 100 = intense bowed shimmer)."
+      "explanation": "Fast 6 Hz vibrato shimmer balance (0 = pure slow 3-phase chorus, 50 = authentic Solina, 100 = intense bowed shimmer).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 50,
-      "explanation": "12 dB/oct Sallen-Key BBD LPF & asymmetric saturation (0 = 14.5 kHz open, 50 = classic 11 kHz TDA1022, 100 = dark 4.2 kHz)."
+      "explanation": "12 dB/oct Sallen-Key BBD LPF & asymmetric saturation (0 = 14.5 kHz open, 50 = classic 11 kHz TDA1022, 100 = dark 4.2 kHz).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Dry/Wet blend (50 = classic chorus, 85 = lush Solina wash, 100 = authentic 100% wet hardware Solina)."
+      "explanation": "Dry/Wet blend (50 = classic chorus, 85 = lush Solina wash, 100 = authentic 100% wet hardware Solina).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

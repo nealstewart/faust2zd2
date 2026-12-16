@@ -3,7 +3,7 @@
   "filename": "XXLUXADL",
   "id": "08001300",
   "version": "1.00",
-  "display": "LUPLAY DELAY",
+  "display": "LUPLAY DEL",
   "badge": "LX",
   "description": "PlayStation 1 SPU dual digital delay (Strymon DIG-inspired Burrower engine): 4-bit XA ADPCM + inverse sample clock macro, bipolar 4-point Gaussian/ZOH+HPF DAC, Golden Ratio & rhythmic subdivisions, and Series/Ping-Pong/Parallel routing. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (SPU docs).",
   "dspload": 38,
@@ -32,11 +32,10 @@
     },
     {
       "name": "Time",
-      "max": 687,
       "default": 360,
       "explanation": "Delay 1 master time: 20..700 ms (clicks 0..680), then 1/16..1/4. synced to pedal BPM.",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 20,
         "max_ms": 700,
         "notes": [
@@ -65,39 +64,39 @@
     },
     {
       "name": "Fdbk",
-      "max": 95,
       "default": 48,
-      "explanation": "Master repeat feedback / regeneration (0..95%; decays cleanly through PS1 SPU codec)."
+      "explanation": "Master repeat feedback / regeneration (0..95%; decays cleanly through PS1 SPU codec).",
+      "max": 95
     },
     {
       "name": "SPU",
-      "max": 100,
       "default": 50,
-      "explanation": "PlayStation 1 SPU degradation macro (0 = clean 44.1 kHz, 50 = classic 22.05 kHz 4-bit XA ADPCM, 100 = 6 kHz slope-overload crunch)."
+      "explanation": "PlayStation 1 SPU degradation macro (0 = clean 44.1 kHz, 50 = classic 22.05 kHz 4-bit XA ADPCM, 100 = 6 kHz slope-overload crunch).",
+      "max": 100
     },
     {
       "name": "Gauss",
-      "max": 100,
       "default": 50,
-      "explanation": "Bipolar PS1 Gaussian DAC (0 = dark warm pillow LPF, 50 = authentic 4-pt Gaussian, 100 = crunchy ZOH + airy HPF pad wash)."
+      "explanation": "Bipolar PS1 Gaussian DAC (0 = dark warm pillow LPF, 50 = authentic 4-pt Gaussian, 100 = crunchy ZOH + airy HPF pad wash).",
+      "max": 100
     },
     {
       "name": "D2 Lv",
-      "max": 100,
       "default": 70,
-      "explanation": "Delay 2 wet output level (0 = Delay 1 solo, 70 = balanced dual, 100 = Delay 2 prominent)."
+      "explanation": "Delay 2 wet output level (0 = Delay 1 solo, 70 = balanced dual, 100 = Delay 2 prominent).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

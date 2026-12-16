@@ -19,7 +19,7 @@
 declare name "Bad Chip";
 declare zd2_name "Bad Chip";
 declare zd2_filename "XXBADCHP";
-declare zd2_id "07001450";
+declare zd2_id "070013f7";
 declare version "1.00";
 declare zd2_display "BAD CHIP";
 declare zd2_badge "BP";

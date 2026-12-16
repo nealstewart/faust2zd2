@@ -16,33 +16,33 @@
   "params": [
     {
       "name": "ManMs",
-      "max": 55,
       "default": 12,
-      "explanation": "Base delay / static comb tuning (0.5..6.0 ms; 2.5 ms is exact through-zero, 1.7 ms sweeps across TZ on speech)."
+      "explanation": "Base delay / static comb tuning (0.5..6.0 ms; 2.5 ms is exact through-zero, 1.7 ms sweeps across TZ on speech).",
+      "max": 55
     },
     {
       "name": "Env",
-      "max": 200,
       "default": 165,
-      "explanation": "Speech/vocal envelope modulation depth and direction (-100..+100%)."
+      "explanation": "Speech/vocal envelope modulation depth and direction (-100..+100%).",
+      "max": 200
     },
     {
       "name": "Drift",
-      "max": 100,
       "default": 40,
-      "explanation": "Non-periodic micro-drift modulation depth (0..100%; 0 for frozen static comb)."
+      "explanation": "Non-periodic micro-drift modulation depth (0..100%; 0 for frozen static comb).",
+      "max": 100
     },
     {
       "name": "Fdbk",
-      "max": 150,
       "default": 20,
-      "explanation": "Bipolar all-pass dispersed feedback (-75..+75%; neg = hollow tape flange, pos = metallic bite)."
+      "explanation": "Bipolar all-pass dispersed feedback (-75..+75%; neg = hollow tape flange, pos = metallic bite).",
+      "max": 150
     },
     {
       "name": "Depth",
-      "max": 200,
       "default": 15,
-      "explanation": "Bipolar wet blend (-100..+100%; neg = through-zero phase cancel, pos = additive flange)."
+      "explanation": "Bipolar wet blend (-100..+100%; neg = through-zero phase cancel, pos = additive flange).",
+      "max": 200
     },
     {
       "name": "Wide",
@@ -55,9 +55,9 @@
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

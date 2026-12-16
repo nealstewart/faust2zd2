@@ -16,15 +16,15 @@
   "params": [
     {
       "name": "Gain",
-      "max": 48,
       "default": 24,
-      "explanation": "Input trim / loudness boost into limiter (-12..+12 dB; 0 dB is transparent unity)."
+      "explanation": "Input trim / loudness boost into limiter (-12..+12 dB; 0 dB is transparent unity).",
+      "max": 48
     },
     {
       "name": "Ceil",
-      "max": 59,
       "default": 55,
-      "explanation": "Brickwall output ceiling (-6.0..-0.1 dBFS; default -0.5 dB protects DAC)."
+      "explanation": "Brickwall output ceiling (-6.0..-0.1 dBFS; default -0.5 dB protects DAC).",
+      "max": 59
     },
     {
       "name": "Rel",
@@ -41,9 +41,9 @@
     },
     {
       "name": "Soft",
-      "max": 20,
       "default": 0,
-      "explanation": "Pre-ceiling soft-knee rounding (0% = pure linear brickwall, 100% = gentle 3 dB knee)."
+      "explanation": "Pre-ceiling soft-knee rounding (0% = pure linear brickwall, 100% = gentle 3 dB knee).",
+      "max": 20
     }
   ],
   "source_sha256": "c2dddcb20472862798bb9b9bf6e339fd072d9966d49dabe657feb54866957916"

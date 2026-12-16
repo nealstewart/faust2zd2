@@ -1,7 +1,7 @@
 {
-  "name": "90s Samp",
+  "name": "Samp 950",
   "filename": "XX90SSMP",
-  "id": "07001430",
+  "id": "070013f5",
   "version": "1.00",
   "display": "90S SAMP",
   "badge": "90",
@@ -27,47 +27,47 @@
     },
     {
       "name": "Rate",
-      "max": 81,
       "default": 33,
-      "explanation": "Variable sampler voice clock / bandwidth (7.5 kHz dusty jungle crunch to 48 kHz crisp 12-bit)."
+      "explanation": "Variable sampler voice clock / bandwidth (7.5 kHz dusty jungle crunch to 48 kHz crisp 12-bit).",
+      "max": 81
     },
     {
       "name": "Bits",
-      "max": 100,
       "default": 50,
-      "explanation": "DAC bit-depth & 12-bit companding grit (0 = 16-bit clean, 50 = authentic 12-bit S950, 100 = 6-bit crunch)."
+      "explanation": "DAC bit-depth & 12-bit companding grit (0 = 16-bit clean, 50 = authentic 12-bit S950, 100 = 6-bit crunch).",
+      "max": 100
     },
     {
       "name": "Drive",
-      "max": 100,
       "default": 35,
-      "explanation": "Hot analog sampler input preamp saturation (0 = clean, 35 = classic hot 12-bit record, 100 = slammed)."
+      "explanation": "Hot analog sampler input preamp saturation (0 = clean, 35 = classic hot 12-bit record, 100 = slammed).",
+      "max": 100
     },
     {
       "name": "Filter",
-      "max": 100,
       "default": 64,
-      "explanation": "Iconic S950 / SSM2044 resonant analog output low-pass filter (180..18000 Hz)."
+      "explanation": "Iconic S950 / SSM2044 resonant analog output low-pass filter (180..18000 Hz).",
+      "max": 100
     },
     {
       "name": "Res",
-      "max": 100,
       "default": 22,
-      "explanation": "Warm self-saturated analog filter resonance (0 = flat Butterworth, 100 = singing S950/SSM2044 sweep)."
+      "explanation": "Warm self-saturated analog filter resonance (0 = flat Butterworth, 100 = singing S950/SSM2044 sweep).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Parallel dry/wet blend (100 = full vintage sampler)."
+      "explanation": "Parallel dry/wet blend (100 = full vintage sampler).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output trim (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "2110a6e81ac23becae5588aae71c6dce17c03c0f527573998a57494f1446dc7e"
+  "source_sha256": "7446f2326d418901253567bff2cfcb9f9bac3ca5ea7158ee578fd84d45739ff2"
 }

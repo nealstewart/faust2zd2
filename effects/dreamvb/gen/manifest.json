@@ -27,39 +27,39 @@
     },
     {
       "name": "Decay",
-      "max": 100,
       "default": 68,
-      "explanation": "Tail length (50..85 = 2..8s Hall/Bloom sweet spot; 20..80 = snappy 80s Gate; tail in CHOR)."
+      "explanation": "Tail length (50..85 = 2..8s Hall/Bloom sweet spot; 20..80 = snappy 80s Gate; tail in CHOR).",
+      "max": 100
     },
     {
       "name": "PreDly",
-      "max": 90,
       "default": 18,
-      "explanation": "Pre-delay before the MidiVerb II engine (0..90 ms; 10..40 ms preserves synth/808 attack)."
+      "explanation": "Pre-delay before the MidiVerb II engine (0..90 ms; 10..40 ms preserves synth/808 attack).",
+      "max": 90
     },
     {
       "name": "Mod",
-      "max": 100,
       "default": 35,
-      "explanation": "Tank shimmer depth in HALL/BLOOM/GATE; sweeps Bank 6 Light (20) -> Deep (70) -> Fast (100) in CHOR."
+      "explanation": "Tank shimmer depth in HALL/BLOOM/GATE; sweeps Bank 6 Light (20) -> Deep (70) -> Fast (100) in CHOR.",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 45,
-      "explanation": "Keith Barr bandwidth & damping (0 = crisp 15 kHz metallic, 45 = classic MV2, 100 = dark 4.2 kHz underwater)."
+      "explanation": "Keith Barr bandwidth & damping (0 = crisp 15 kHz metallic, 45 = classic MV2, 100 = dark 4.2 kHz underwater).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 45 = balanced wash, 65 = shoegaze Bloom, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 45 = balanced wash, 65 = shoegaze Bloom, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

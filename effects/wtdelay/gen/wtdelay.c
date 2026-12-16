@@ -524,7 +524,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
         ok = 0u;
     } else {
         uint32_t b = dd[0], e = dd[1], sz = dd[2];
-        if (b == 0u || (b & 3u) != 0u || sz < 327872u || e <= b || (uint32_t)(e - b) != sz) {
+        if (b == 0u || (b & 3u) != 0u || sz < 328064u || e <= b || (uint32_t)(e - b) != sz) {
             ok = 0u;
         } else {
             dbaseAddr = (uintptr_t)b;
@@ -604,8 +604,8 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     if (!(st_fRec20_1 > -1.0e12f && st_fRec20_1 < 1.0e12f)) st_fRec20_1 = 0.0f;
     if (!(st_fRec17_1 > -1.0e12f && st_fRec17_1 < 1.0e12f)) st_fRec17_1 = 0.0f;
     float * restrict st_fRec4 = ((float *)dbaseAddr) + 0u;
-    float * restrict st_fRec5 = ((float *)dbaseAddr) + 32784u;
-    float * restrict st_ftbl0 = ((float *)dbaseAddr) + 65568u;
+    float * restrict st_fRec5 = ((float *)dbaseAddr) + 32800u;
+    float * restrict st_ftbl0 = ((float *)dbaseAddr) + 65600u;
 
     /* ---- 3. Map normalized Zoom coefficients [0..1] to FAUST sliders --- */
     float fHslider3 = 0.000000f + raw_p0 * 667.000000f;

@@ -20,7 +20,7 @@
 
 declare name "Lush Phs";
 declare zd2_filename "XXLSHPHS";
-declare zd2_id "060014b0";
+declare zd2_id "060013fd";
 declare version "1.00";
 declare zd2_display "LUSH PHS";
 declare zd2_badge "LP";

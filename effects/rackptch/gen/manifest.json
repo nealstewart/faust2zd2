@@ -72,9 +72,9 @@
     },
     {
       "name": "V1 Lv",
-      "max": 100,
       "default": 65,
-      "explanation": "Voice 1 mix level (0..100, scaled for unity 3-voice sum)."
+      "explanation": "Voice 1 mix level (0..100, scaled for unity 3-voice sum).",
+      "max": 100
     },
     {
       "name": "V2 St",
@@ -134,9 +134,9 @@
     },
     {
       "name": "V2 Lv",
-      "max": 100,
       "default": 50,
-      "explanation": "Voice 2 mix level (0..100, scaled for unity 3-voice sum)."
+      "explanation": "Voice 2 mix level (0..100, scaled for unity 3-voice sum).",
+      "max": 100
     },
     {
       "name": "V3 St",
@@ -196,33 +196,33 @@
     },
     {
       "name": "V3 Lv",
-      "max": 100,
       "default": 55,
-      "explanation": "Voice 3 mix level (0..100, scaled for unity 3-voice sum)."
+      "explanation": "Voice 3 mix level (0..100, scaled for unity 3-voice sum).",
+      "max": 100
     },
     {
       "name": "Dry",
-      "max": 100,
       "default": 75,
-      "explanation": "Dry vocal level fed with pitch swarm into Drive (100 is unity)."
+      "explanation": "Dry vocal level fed with pitch swarm into Drive (100 is unity).",
+      "max": 100
     },
     {
       "name": "Fdbk",
-      "max": 100,
       "default": 10,
-      "explanation": "SE-50 pitch feedback (10-35 metallic halo, 50-90 cascading spirals)."
+      "explanation": "SE-50 pitch feedback (10-35 metallic halo, 50-90 cascading spirals).",
+      "max": 100
     },
     {
       "name": "Sprd",
-      "max": 200,
       "default": 175,
-      "explanation": "SE-50 spread: 0..+100 = stereo pan + +-8 ct detune + 0/7/14 ms pre-delay; -100..0 = mono spread (equal-level L=R voices + detune + pre-delay)."
+      "explanation": "SE-50 spread: 0..+100 = stereo pan + +-8 ct detune + 0/7/14 ms pre-delay; -100..0 = mono spread (equal-level L=R voices + detune + pre-delay).",
+      "max": 200
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

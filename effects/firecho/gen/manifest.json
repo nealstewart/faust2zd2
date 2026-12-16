@@ -27,11 +27,10 @@
     },
     {
       "name": "Time",
-      "max": 687,
       "default": 300,
       "explanation": "Echo time: 20..700 ms (clicks 0..680), then 1/16..1/4. synced to pedal BPM.",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 20,
         "max_ms": 700,
         "notes": [
@@ -47,39 +46,39 @@
     },
     {
       "name": "Fdbk",
-      "max": 95,
       "default": 62,
-      "explanation": "S-DSP EFB echo feedback (0..95)."
+      "explanation": "S-DSP EFB echo feedback (0..95).",
+      "max": 95
     },
     {
       "name": "SatWrap",
-      "max": 100,
       "default": 30,
-      "explanation": "0 = clean 16-bit saturation, 100 = classic SNES S-DSP signed 16-bit overflow wraparound."
+      "explanation": "0 = clean 16-bit saturation, 100 = classic SNES S-DSP signed 16-bit overflow wraparound.",
+      "max": 100
     },
     {
       "name": "HPF",
-      "max": 100,
       "default": 35,
-      "explanation": "Echo feedback low-cut filter (0 = 80 Hz tight floor, 35 = 150 Hz default, 100 = 650 Hz thin dub repeats)."
+      "explanation": "Echo feedback low-cut filter (0 = 80 Hz tight floor, 35 = 150 Hz default, 100 = 650 Hz thin dub repeats).",
+      "max": 100
     },
     {
       "name": "Attack",
-      "max": 100,
       "default": 0,
-      "explanation": "BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear)."
+      "explanation": "BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet echo blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet echo blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity gain).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

@@ -238,7 +238,7 @@ class TestFaustEndToEndIntegration(unittest.TestCase):
             kernel_c = (td_path / "e2edly.c").read_text(encoding="utf-8")
             # tap1 and tap2 on w share a single delay line per channel
             self.assertIn("dline_0 = ((float *)dbaseAddr) + 0u;", kernel_c)
-            self.assertIn("dline_1 = ((float *)dbaseAddr) + 4112u;", kernel_c)
+            self.assertIn("dline_1 = ((float *)dbaseAddr) + 4128u;", kernel_c)
 
             with KernelHarness(kernel_c, manifest) as h:
                 h.set_param_norm("Fdbk", 0.0)

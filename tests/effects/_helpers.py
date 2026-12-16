@@ -42,12 +42,27 @@ def set_param(h: KernelHarness, name: str, value: Union[str, int, float]) -> Non
     else:
         click = float(value)
 
-    p_max = float(p.get("max", len(p["values"]) - 1 if "values" in p else 100))
-    if p.get("lfo_sync"):
-        ls = p["lfo_sync"]
-        min_dhz = int(ls["min_dhz"])
-        max_dhz = int(ls["max_dhz"])
-        step_dhz = int(ls.get("step_dhz", 1))
+    if "max" in p:
+        p_max = float(p["max"])
+    elif "values" in p:
+        p_max = float(len(p["values"]) - 1)
+    elif p.get("time") or p.get("time_sync"):
+        ts = p.get("time") or p["time_sync"]
+        step = int(ts.get("step_ms", 1))
+        notes = ts.get("notes", []) if p.get("bpm_sync") else []
+        p_max = float((int(ts["max_ms"]) - int(ts["min_ms"])) // step + len(notes))
+    elif p.get("rate") or p.get("lfo_sync"):
+        ls = p.get("rate") or p["lfo_sync"]
+        step = int(ls.get("step_dhz", 1))
+        notes = ls.get("notes", []) if p.get("bpm_sync") else []
+        p_max = float((int(ls["max_dhz"]) - int(ls["min_dhz"])) // step + len(notes))
+    else:
+        p_max = 100.0
+    rate_cfg = p.get("rate") or p.get("lfo_sync")
+    if rate_cfg:
+        min_dhz = int(rate_cfg["min_dhz"])
+        max_dhz = int(rate_cfg["max_dhz"])
+        step_dhz = int(rate_cfg.get("step_dhz", 1))
         hz_max_click = (max_dhz - min_dhz) // step_dhz
         hz = (min_dhz + click * step_dhz) * 0.1 if click <= hz_max_click else 2.0
         icoef = ctypes.cast(h.coef, ctypes.POINTER(ctypes.c_int32))

@@ -1,7 +1,7 @@
 {
   "name": "Rev Gaze",
   "filename": "XXRVGAZE",
-  "id": "09001470",
+  "id": "090013f9",
   "version": "1.00",
   "display": "REV GAZE",
   "badge": "RG",
@@ -27,45 +27,45 @@
     },
     {
       "name": "Time",
-      "max": 100,
       "default": 28,
-      "explanation": "Reverse sweep window (80..800 ms) or SG-1 Slow Gear swell attack time (maps to 40..1500 ms)."
+      "explanation": "Reverse sweep window (80..800 ms) or SG-1 Slow Gear swell attack time (maps to 40..1500 ms).",
+      "max": 100
     },
     {
       "name": "Decay",
-      "max": 100,
       "default": 55,
-      "explanation": "Reverse density / feedback regeneration / Dual & Swell hall tail length (0..100)."
+      "explanation": "Reverse density / feedback regeneration / Dual & Swell hall tail length (0..100).",
+      "max": 100
     },
     {
       "name": "PreD",
-      "max": 50,
       "default": 10,
-      "explanation": "SPX90 pre-delay (0..50 ms) in REV/BACK/DUAL; envelope trigger sensitivity in SWELL."
+      "explanation": "SPX90 pre-delay (0..50 ms) in REV/BACK/DUAL; envelope trigger sensitivity in SWELL.",
+      "max": 50
     },
     {
       "name": "Mod",
-      "max": 100,
       "default": 30,
-      "explanation": "Subtle Jazzmaster pitch-glide modulation on the wet reverse cloud (0..100)."
+      "explanation": "Subtle Jazzmaster pitch-glide modulation on the wet reverse cloud (0..100).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 60,
-      "explanation": "SPX90 wet bandwidth LPF (0 = dark 1.2 kHz, 60 = warm 6.2 kHz, 100 = 12 kHz SPX90 ceiling)."
+      "explanation": "SPX90 wet bandwidth LPF (0 = dark 1.2 kHz, 60 = warm 6.2 kHz, 100 = 12 kHz SPX90 ceiling).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 65,
-      "explanation": "Dry/Wet blend (0 = dry, 65 = shoegaze wash, 100 = 100% wet pre-fuzz reverse)."
+      "explanation": "Dry/Wet blend (0 = dry, 65 = shoegaze wash, 100 = 100% wet pre-fuzz reverse).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
@@ -82,5 +82,5 @@
   ],
   "footswitch": {},
   "credits": "Kevin Shields / My Bloody Valentine (pre-fuzz reverse-gate shoegaze sound)",
-  "source_sha256": "42caf74f94efc8357501f20f610274c9ad18b104df7fc6ddf6b7cd969fe0fab1"
+  "source_sha256": "e694eb8d9e75324ad28e319a2dc3d127281eccfcc79f80204a20ee9693972ca2"
 }

@@ -16,39 +16,39 @@
   "params": [
     {
       "name": "Decay",
-      "max": 100,
       "default": 72,
-      "explanation": "FDN reverb tail decay time (0..100)."
+      "explanation": "FDN reverb tail decay time (0..100).",
+      "max": 100
     },
     {
       "name": "PreD",
-      "max": 100,
       "default": 8,
-      "explanation": "Stereo pre-delay before the diffusion network (0..310 ms)."
+      "explanation": "Stereo pre-delay before the diffusion network (0..310 ms).",
+      "max": 100
     },
     {
       "name": "Damp",
-      "max": 100,
       "default": 38,
-      "explanation": "High-frequency air absorption across the wet bus and FDN tank (0 = bright, 100 = dark velvet)."
+      "explanation": "High-frequency air absorption across the wet bus and FDN tank (0 = bright, 100 = dark velvet).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 48,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Size",
-      "max": 100,
       "default": 75,
-      "explanation": "Scales all 8 FDN delay lines from tight chamber to vast cathedral (0..100)."
+      "explanation": "Scales all 8 FDN delay lines from tight chamber to vast cathedral (0..100).",
+      "max": 100
     },
     {
       "name": "Mod",
-      "max": 100,
       "default": 45,
-      "explanation": "Quadrature LFO tank modulation depth for lush, ring-free cloud shimmer (0..100)."
+      "explanation": "Quadrature LFO tank modulation depth for lush, ring-free cloud shimmer (0..100).",
+      "max": 100
     },
     {
       "name": "Freeze",
@@ -61,9 +61,9 @@
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

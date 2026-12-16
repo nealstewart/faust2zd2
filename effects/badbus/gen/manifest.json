@@ -1,7 +1,7 @@
 {
   "name": "Bad Bus",
   "filename": "XXBADBUS",
-  "id": "07001400",
+  "id": "070013f1",
   "version": "1.00",
   "display": "BAD BUS",
   "badge": "BB",
@@ -16,59 +16,59 @@
   "params": [
     {
       "name": "Wrap",
-      "max": 100,
       "default": 35,
-      "explanation": "Bus overdrive into 2's-complement integer wrap-around and MSB frame-slip (0..100)."
+      "explanation": "Bus overdrive into 2's-complement integer wrap-around and MSB frame-slip (0..100).",
+      "max": 100
     },
     {
       "name": "Clock",
-      "max": 100,
       "default": 28,
-      "explanation": "Base word-clock divisor and PLL unlock floor (0 = full rate, 100 = deep staircase aliasing)."
+      "explanation": "Base word-clock divisor and PLL unlock floor (0 = full rate, 100 = deep staircase aliasing).",
+      "max": 100
     },
     {
       "name": "Pins",
-      "max": 100,
       "default": 45,
-      "explanation": "Floating/cold-soldered DAC data-pin bit-XOR and quantization corruption (0..100)."
+      "explanation": "Floating/cold-soldered DAC data-pin bit-XOR and quantization corruption (0..100).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 78,
-      "explanation": "Post-DAC reconstruction LPF to tame wrap/aliasing fizz (0 = dark 2.2 kHz, 78 = crisp, 100 = raw 19.5 kHz)."
+      "explanation": "Post-DAC reconstruction LPF to tame wrap/aliasing fizz (0 = dark 2.2 kHz, 78 = crisp, 100 = raw 19.5 kHz).",
+      "max": 100
     },
     {
       "name": "Fault",
-      "max": 100,
       "default": 40,
-      "explanation": "Fault character from dense oxidized serial jitter (0) to sparse bus dropouts (1)."
+      "explanation": "Fault character from dense oxidized serial jitter (0) to sparse bus dropouts (1).",
+      "max": 100
     },
     {
       "name": "Sag",
-      "max": 100,
       "default": 65,
-      "explanation": "Coupled word-clock PLL unlock, frame-slip, pin-XOR, and ZOH latch depth."
+      "explanation": "Coupled word-clock PLL unlock, frame-slip, pin-XOR, and ZOH latch depth.",
+      "max": 100
     },
     {
       "name": "Recov",
-      "max": 100,
       "default": 32,
-      "explanation": "Squared PLL re-lock recovery time (2 ms micro-slip to 400 ms sluggish clock hunt)."
+      "explanation": "Squared PLL re-lock recovery time (2 ms micro-slip to 400 ms sluggish clock hunt).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (100 = full failing digital bus, 70-85 preserves punch)."
+      "explanation": "Parallel dry/wet blend (100 = full failing digital bus, 70-85 preserves punch).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "f0e291b82b209614ca8427765fc4d43321137176b35bd72aa6d1dabc9c462435"
+  "source_sha256": "2e7bb7dd0ee3d16de024e0fce0098a932d48c33976f6daacbb871dcbd5c695f0"
 }

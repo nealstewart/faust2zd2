@@ -30,11 +30,10 @@
     },
     {
       "name": "Time",
-      "max": 687,
       "default": 300,
       "explanation": "Delay time: 20..700 ms (clicks 0..680), then 1/16..1/4. synced to pedal BPM.",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 20,
         "max_ms": 700,
         "notes": [
@@ -50,45 +49,45 @@
     },
     {
       "name": "Fdbk",
-      "max": 95,
       "default": 52,
-      "explanation": "Repeat feedback (0..95%; saturates safely into warm self-oscillation near max)."
+      "explanation": "Repeat feedback (0..95%; saturates safely into warm self-oscillation near max).",
+      "max": 95
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 48,
-      "explanation": "SPU vIIR / BBD clock darkening on repeats (0 = bright 8.5 kHz SPU, 100 = dark 1.2 kHz BBD)."
+      "explanation": "SPU vIIR / BBD clock darkening on repeats (0 = bright 8.5 kHz SPU, 100 = dark 1.2 kHz BBD).",
+      "max": 100
     },
     {
       "name": "Mod",
-      "max": 100,
       "default": 25,
-      "explanation": "BBD clock warble / chorus modulation depth on repeats (0..100%)."
+      "explanation": "BBD clock warble / chorus modulation depth on repeats (0..100%).",
+      "max": 100
     },
     {
       "name": "Grit",
-      "max": 100,
       "default": 35,
-      "explanation": "PS1 SPU 16-bit RAM saturation and progressive lo-fi repeat grit (0..100%)."
+      "explanation": "PS1 SPU 16-bit RAM saturation and progressive lo-fi repeat grit (0..100%).",
+      "max": 100
     },
     {
       "name": "Attack",
-      "max": 100,
       "default": 0,
-      "explanation": "BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear)."
+      "explanation": "BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

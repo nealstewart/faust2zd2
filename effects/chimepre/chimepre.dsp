@@ -25,7 +25,7 @@
 
 declare name "Chime Pre";
 declare zd2_filename "XXCHMPRE";
-declare zd2_id "070014d0";
+declare zd2_id "070013ff";
 declare version "1.00";
 declare zd2_display "CHIME PR";
 declare zd2_badge "CP";

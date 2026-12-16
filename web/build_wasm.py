@@ -98,11 +98,29 @@ def find_zig_exe() -> Path:
     raise RuntimeError("Could not find zig executable in .pixi or on PATH.")
 
 
+def param_max(p: dict) -> int:
+    if "max" in p:
+        return int(p["max"])
+    if "values" in p:
+        return len(p["values"]) - 1
+    ts = p.get("time") or p.get("time_sync")
+    if ts:
+        step = int(ts.get("step_ms", 1))
+        notes = ts.get("notes", []) if p.get("bpm_sync") else []
+        return (int(ts["max_ms"]) - int(ts["min_ms"])) // step + len(notes)
+    ls = p.get("rate") or p.get("lfo_sync")
+    if ls:
+        step = int(ls.get("step_dhz", 1))
+        notes = ls.get("notes", []) if p.get("bpm_sync") else []
+        return (int(ls["max_dhz"]) - int(ls["min_dhz"])) // step + len(notes)
+    return 100
+
+
 def param_default_coeff(p: dict) -> float:
     d = p.get("default", 0)
     if p.get("curve") == "stock_vol":
         return (d / 80.0) if d <= 80 else (1.0 + (d - 80.0) / 40.0)
-    p_max = p.get("max", len(p["values"]) - 1 if "values" in p else 100)
+    p_max = param_max(p)
     return (d / float(p_max)) if p_max > 0 else 0.0
 
 
@@ -129,17 +147,20 @@ def synthesize_sh_params_h(manifest: dict) -> tuple[str, list[dict]]:
         edit_c_defines.append(f"void Aw_P{k}_edit_c(int click, float *coeff, void **ctx, int slot);")
 
         values = p.get("values")
-        p_max = p.get("max", (len(values) - 1) if values else 100)
+        p_max = param_max(p)
         p_def = p.get("default", 0)
         q31_default = p.get("q31_default")
-        if q31_default is None and p.get("lfo_sync"):
-            ls = p["lfo_sync"]
-            min_dhz = int(ls["min_dhz"])
-            max_dhz = int(ls["max_dhz"])
-            step_dhz = int(ls.get("step_dhz", 1))
+        rate_cfg = p.get("rate") or p.get("lfo_sync")
+        time_cfg = p.get("time") or p.get("time_sync")
+        if q31_default is None and rate_cfg:
+            min_dhz = int(rate_cfg["min_dhz"])
+            max_dhz = int(rate_cfg["max_dhz"])
+            step_dhz = int(rate_cfg.get("step_dhz", 1))
             hz_max_click = (max_dhz - min_dhz) // step_dhz
             hz = (min_dhz + p_def * step_dhz) * 0.1 if p_def <= hz_max_click else 2.0
             q31_default = int(round(hz * 97391.548))
+        elif q31_default is None and p.get("coeff_type") == "int32":
+            q31_default = int(p_def)
         enriched_params.append({
             "index": idx,
             "name": p_name,
@@ -151,8 +172,8 @@ def synthesize_sh_params_h(manifest: dict) -> tuple[str, list[dict]]:
             "q31Default": int(q31_default) if q31_default is not None else None,
             "curve": p.get("curve", "linear"),
             "values": values,
-            "timeSync": p.get("time_sync"),
-            "lfoSync": p.get("lfo_sync"),
+            "timeSync": time_cfg,
+            "lfoSync": rate_cfg,
             "footswitchToggle": bool(p.get("footswitch_toggle", False)),
             "explanation": p.get("explanation", ""),
         })

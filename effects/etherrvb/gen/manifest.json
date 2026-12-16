@@ -1,7 +1,7 @@
 {
   "name": "Ether Rvb",
   "filename": "XXETHRVB",
-  "id": "09001490",
+  "id": "090013fb",
   "version": "1.00",
   "display": "ETHER RVB",
   "badge": "ER",
@@ -27,33 +27,33 @@
     },
     {
       "name": "Decay",
-      "max": 100,
       "default": 75,
-      "explanation": "8x8 FDN reverb tail length (0..100; 75 = lush ambient cloud, 100 = near-infinite wash)."
+      "explanation": "8x8 FDN reverb tail length (0..100; 75 = lush ambient cloud, 100 = near-infinite wash).",
+      "max": 100
     },
     {
       "name": "Shim",
-      "max": 100,
       "default": 45,
-      "explanation": "Pitch-shifter regeneration amount in SHIM/DARK/ANGEL; extra input diffusion bloom in CLOUD (0..100)."
+      "explanation": "Pitch-shifter regeneration amount in SHIM/DARK/ANGEL; extra input diffusion bloom in CLOUD (0..100).",
+      "max": 100
     },
     {
       "name": "Mod",
-      "max": 100,
       "default": 40,
-      "explanation": "Dreamy Slo-style quadrature tank modulation depth (0..100)."
+      "explanation": "Dreamy Slo-style quadrature tank modulation depth (0..100).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 60,
-      "explanation": "FDN tank damping / brightness (0 = dark velvet, 60 = balanced cloud, 100 = crystalline)."
+      "explanation": "FDN tank damping / brightness (0 = dark velvet, 60 = balanced cloud, 100 = crystalline).",
+      "max": 100
     },
     {
       "name": "PreD",
-      "max": 120,
       "default": 25,
-      "explanation": "Stereo pre-delay before diffusion (0..120 ms; separates dry attack from pad)."
+      "explanation": "Stereo pre-delay before diffusion (0..120 ms; separates dry attack from pad).",
+      "max": 120
     },
     {
       "name": "Freeze",
@@ -66,15 +66,15 @@
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 55,
-      "explanation": "Dry/Wet blend (0 = dry, 55 = lush ambient pad, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 55 = lush ambient pad, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
@@ -91,5 +91,5 @@
   ],
   "footswitch": {},
   "credits": "Manfred Schroeder (all-pass diffusion); Michael Gerzon (unitary Hadamard FDN); Jean-Marc Jot (T60-matched FDN damping); Pete Celi (Strymon BigSky Cloud/Shimmer); Brady Smith & Seth McCarroll (OBNE Dark Star)",
-  "source_sha256": "34a905e614e2bf798c4be3a71ae777026256ad2c76fa4d507db6a425f198b9e1"
+  "source_sha256": "f5adc49592be7f24927cd3323a9ec00214f05fbb17d064d67ca599df3b800ee0"
 }

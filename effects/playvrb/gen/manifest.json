@@ -28,39 +28,39 @@
     },
     {
       "name": "Decay",
-      "max": 100,
       "default": 68,
-      "explanation": "SPU vWALL reflection feedback / reverb tail duration (0..100)."
+      "explanation": "SPU vWALL reflection feedback / reverb tail duration (0..100).",
+      "max": 100
     },
     {
       "name": "PreD",
-      "max": 90,
       "default": 15,
-      "explanation": "Pre-delay before the SPU reverb tank (0..90 ms)."
+      "explanation": "Pre-delay before the SPU reverb tank (0..90 ms).",
+      "max": 90
     },
     {
       "name": "Damp",
-      "max": 100,
       "default": 55,
-      "explanation": "SPU vIIR 22.05 kHz internal tank high-frequency damping (0 = bright metallic, 100 = dark)."
+      "explanation": "SPU vIIR 22.05 kHz internal tank high-frequency damping (0 = bright metallic, 100 = dark).",
+      "max": 100
     },
     {
       "name": "Early",
-      "max": 100,
       "default": 60,
-      "explanation": "SPU dAPF1/dAPF2 all-pass diffusion and fluttery early reflections (0..100)."
+      "explanation": "SPU dAPF1/dAPF2 all-pass diffusion and fluttery early reflections (0..100).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

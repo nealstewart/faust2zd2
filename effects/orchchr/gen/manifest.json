@@ -26,11 +26,11 @@
     },
     {
       "name": "Rate",
-      "max": 69,
       "default": 4,
       "explanation": "Modulation speed (0.5 Hz = SPX90 #15 default; 0.1..6.0 Hz + BPM-synced note subdivisions).",
       "bpm_sync": true,
-      "lfo_sync": {
+      "coeff_type": "int32",
+      "rate": {
         "min_dhz": 1,
         "max_dhz": 60,
         "step_dhz": 1,
@@ -50,33 +50,33 @@
     },
     {
       "name": "Depth",
-      "max": 100,
       "default": 50,
-      "explanation": "Modulation sweep depth (50 = SPX90 #15 default +-2.0 ms; 100 = hardware max +-4.0 ms)."
+      "explanation": "Modulation sweep depth (50 = SPX90 #15 default +-2.0 ms; 100 = hardware max +-4.0 ms).",
+      "max": 100
     },
     {
       "name": "Delay",
-      "max": 100,
       "default": 45,
-      "explanation": "Base voice delay and stereo spread (5..24 ms; 45 = ~13 ms classic sweet spot)."
+      "explanation": "Base voice delay and stereo spread (5..24 ms; 45 = ~13 ms classic sweet spot).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 40,
-      "explanation": "SPX90 12 kHz DAC reconstruction LPF (0 = 15.5 kHz open, 40 = exact 12 kHz SPX90, 100 = dark 5.2 kHz)."
+      "explanation": "SPX90 12 kHz DAC reconstruction LPF (0 = 15.5 kHz open, 40 = exact 12 kHz SPX90, 100 = dark 5.2 kHz).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 50,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = classic stereo sheen, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = classic stereo sheen, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

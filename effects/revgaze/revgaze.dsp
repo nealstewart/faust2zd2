@@ -23,7 +23,7 @@
 
 declare name "Rev Gaze";
 declare zd2_filename "XXRVGAZE";
-declare zd2_id "09001470";
+declare zd2_id "090013f9";
 declare version "1.00";
 declare zd2_display "REV GAZE";
 declare zd2_badge "RG";

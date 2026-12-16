@@ -509,7 +509,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
         ok = 0u;
     } else {
         uint32_t b = dd[0], e = dd[1], sz = dd[2];
-        if (b == 0u || (b & 3u) != 0u || sz < 144000u || e <= b || (uint32_t)(e - b) != sz) {
+        if (b == 0u || (b & 3u) != 0u || sz < 144640u || e <= b || (uint32_t)(e - b) != sz) {
             ok = 0u;
         } else {
             dbaseAddr = (uintptr_t)b;
@@ -587,15 +587,15 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     if (!(st_fRec25_1 > -1.0e12f && st_fRec25_1 < 1.0e12f)) st_fRec25_1 = 0.0f;
     if (!(st_fRec18_1 > -1.0e12f && st_fRec18_1 < 1.0e12f)) st_fRec18_1 = 0.0f;
     float * restrict st_fRec7 = ((float *)dbaseAddr) + 0u;
-    float * restrict st_fRec5 = ((float *)dbaseAddr) + 8208u;
-    float * restrict st_fRec13 = ((float *)dbaseAddr) + 12320u;
-    float * restrict st_fRec12 = ((float *)dbaseAddr) + 20528u;
-    float * restrict st_fVec0 = ((float *)dbaseAddr) + 24640u;
-    float * restrict st_fVec1 = ((float *)dbaseAddr) + 25680u;
-    float * restrict st_fRec21 = ((float *)dbaseAddr) + 26208u;
-    float * restrict st_fRec23 = ((float *)dbaseAddr) + 30320u;
-    float * restrict st_fVec2 = ((float *)dbaseAddr) + 34432u;
-    float * restrict st_fVec3 = ((float *)dbaseAddr) + 35472u;
+    float * restrict st_fRec5 = ((float *)dbaseAddr) + 8224u;
+    float * restrict st_fRec13 = ((float *)dbaseAddr) + 12352u;
+    float * restrict st_fRec12 = ((float *)dbaseAddr) + 20576u;
+    float * restrict st_fVec0 = ((float *)dbaseAddr) + 24704u;
+    float * restrict st_fVec1 = ((float *)dbaseAddr) + 25760u;
+    float * restrict st_fRec21 = ((float *)dbaseAddr) + 26304u;
+    float * restrict st_fRec23 = ((float *)dbaseAddr) + 30432u;
+    float * restrict st_fVec2 = ((float *)dbaseAddr) + 34560u;
+    float * restrict st_fVec3 = ((float *)dbaseAddr) + 35616u;
 
     /* ---- 3. Map normalized Zoom coefficients [0..1] to FAUST sliders --- */
     float fHslider2 = 0.000000f + raw_p0 * 4.000000f;

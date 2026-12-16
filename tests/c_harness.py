@@ -271,6 +271,24 @@ class Low4GBBuffer:
         self.close()
 
 
+def _param_max(p: dict) -> int:
+    if "max" in p:
+        return int(p["max"])
+    if "values" in p:
+        return len(p["values"]) - 1
+    ts = p.get("time") or p.get("time_sync")
+    if ts:
+        step = int(ts.get("step_ms", 1))
+        notes = ts.get("notes", []) if p.get("bpm_sync") else []
+        return (int(ts["max_ms"]) - int(ts["min_ms"])) // step + len(notes)
+    ls = p.get("rate") or p.get("lfo_sync")
+    if ls:
+        step = int(ls.get("step_dhz", 1))
+        notes = ls.get("notes", []) if p.get("bpm_sync") else []
+        return (int(ls["max_dhz"]) - int(ls["min_dhz"])) // step + len(notes)
+    return 100
+
+
 def synthesize_sh_params_h(manifest: dict) -> str:
     """
     Generate a standalone `sh_params.h` from a `manifest.json` dict (matching
@@ -432,18 +450,20 @@ class KernelHarness:
             slot = p.get("slot", free_slots[slot_idx])
             slot_idx += 1
             self.param_slots[p["name"]] = slot
-            p_max = p.get("max", len(p["values"]) - 1 if "values" in p else 100)
+            p_max = _param_max(p)
             p_def = p.get("default", 0)
+            rate_cfg = p.get("rate") or p.get("lfo_sync")
             if p.get("q31_default") is not None:
                 icoef_view[slot] = int(p["q31_default"])
-            elif p.get("lfo_sync"):
-                ls = p["lfo_sync"]
-                min_dhz = int(ls["min_dhz"])
-                max_dhz = int(ls["max_dhz"])
-                step_dhz = int(ls.get("step_dhz", 1))
+            elif rate_cfg:
+                min_dhz = int(rate_cfg["min_dhz"])
+                max_dhz = int(rate_cfg["max_dhz"])
+                step_dhz = int(rate_cfg.get("step_dhz", 1))
                 hz_max_click = (max_dhz - min_dhz) // step_dhz
                 hz = (min_dhz + p_def * step_dhz) * 0.1 if p_def <= hz_max_click else 2.0
                 icoef_view[slot] = int(round(hz * 97391.548))
+            elif p.get("coeff_type") == "int32":
+                icoef_view[slot] = int(p_def)
             elif p.get("curve") == "stock_vol":
                 # Stock VOL curve: v/80 for v <= 80, 1 + (v-80)/40 above
                 val = (p_def / 80.0) if p_def <= 80 else (1.0 + (p_def - 80.0) / 40.0)

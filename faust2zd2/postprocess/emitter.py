@@ -716,10 +716,10 @@ def _emit_c674x_kernel_from_parts(
             p2_len *= 2
         p2_mask = p2_len - 1
         delay_defines = f"#define SH_DELAY_LEN  {p2_len}u\n#define SH_DELAY_MASK {p2_mask}u\n"
-        # Pad each power-of-two ring buffer by +16 floats (+64 B = 1 L1D cache line)
-        # so multi-line accesses at the same `wpos` skew across distinct L1D cache sets
-        # and never thrash the C6745's 2-way set-associative L1D cache.
-        line_stride_floats = p2_len + 16
+        # Pad each power-of-two ring buffer by +32 floats (+128 B = 1 L2 cache line = 2 L1D lines)
+        # so multi-line accesses at the same `wpos` skew across distinct L1D (2-way, 64 B) and
+        # L2 (4-way, 128 B) cache sets and keep every buffer 128-byte aligned.
+        line_stride_floats = p2_len + 32
         need_bytes = delay_line_count * line_stride_floats * 4
         if need_bytes > sdram_limit:
             raise FaustMemoryLimitError(
@@ -757,7 +757,8 @@ def _emit_c674x_kernel_from_parts(
         arr_offsets: List[Tuple[str, str, int, int]] = []
         for ctype, vname, alen in sdram_arr_list:
             arr_offsets.append((ctype, vname, alen, offset_words))
-            offset_words += alen + 16  # +64 B L1D cache-set skew
+            # Align to 32 floats (128 B) + 32-float (+128 B) L1D/L2 cache-set skew
+            offset_words += ((alen + 31) & ~31) + 32
         need_bytes = offset_words * 4
         if need_bytes > sdram_limit:
             raise FaustMemoryLimitError(
@@ -1000,7 +1001,9 @@ def build_manifest_dict(
     for p in params:
         if p.time_sync:
             ts = p.time_sync
-            steps = (int(ts["max_ms"]) - int(ts["min_ms"])) + len(ts["notes"])
+            step_ms = int(ts.get("step_ms", 1))
+            n_notes = len(ts.get("notes", [])) if meta.reads_bpm else 0
+            steps = (int(ts["max_ms"]) - int(ts["min_ms"])) // step_ms + n_notes
             default_click = max(0, min(steps, int(round(p.init))))
         elif p.lfo_sync:
             ls = p.lfo_sync
@@ -1044,21 +1047,25 @@ def build_manifest_dict(
         else:
             entry = {
                 "name": p.label[:12],
-                "max": steps,
                 "default": default_click,
                 "explanation": desc,
             }
+            if not p.time_sync and not p.lfo_sync:
+                entry["max"] = steps
             if p.is_stock_vol:
                 entry["curve"] = "stock_vol"
             if p.time_sync:
                 if meta.reads_bpm:
                     entry["bpm_sync"] = True
-                entry["time_sync"] = p.time_sync
+                    entry["time"] = p.time_sync
+                else:
+                    entry["time"] = {k: v for k, v in p.time_sync.items() if k != "notes"}
             if p.lfo_sync:
                 entry["bpm_sync"] = True
-                entry["lfo_sync"] = p.lfo_sync
+                entry["coeff_type"] = "int32"
+                entry["rate"] = p.lfo_sync
             elif p.is_q31_lfo_rate:
-                entry["q31_default"] = int(round(p.init * 97391.548)) & 0xFFFFFFFF
+                entry["coeff_type"] = "int32"
         manifest_params.append(entry)
 
     if meta.footswitch is not None:

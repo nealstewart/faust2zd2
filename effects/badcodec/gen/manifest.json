@@ -1,7 +1,7 @@
 {
   "name": "Bad Codec",
   "filename": "XXBDCDEC",
-  "id": "07001420",
+  "id": "070013f4",
   "version": "1.00",
   "display": "BAD CDEC",
   "badge": "BC",
@@ -16,53 +16,53 @@
   "params": [
     {
       "name": "BitRt",
-      "max": 100,
       "default": 55,
-      "explanation": "Codec compression / bit-starvation (0 = 128 kbps shimmer, 100 = 16 kbps underwater chirp)."
+      "explanation": "Codec compression / bit-starvation (0 = 128 kbps shimmer, 100 = 16 kbps underwater chirp).",
+      "max": 100
     },
     {
       "name": "Frame",
-      "max": 100,
       "default": 42,
-      "explanation": "Codec frame size (0 = 6 ms fast Bluetooth jitter, 100 = 45 ms choppy MDCT frame-freeze)."
+      "explanation": "Codec frame size (0 = 6 ms fast Bluetooth jitter, 100 = 45 ms choppy MDCT frame-freeze).",
+      "max": 100
     },
     {
       "name": "Focus",
-      "max": 100,
       "default": 62,
-      "explanation": "Codec HF bandwidth ceiling & upper-band bit allocation (0 = narrow 3.8 kHz VoIP, 100 = full-band MP3)."
+      "explanation": "Codec HF bandwidth ceiling & upper-band bit allocation (0 = narrow 3.8 kHz VoIP, 100 = full-band MP3).",
+      "max": 100
     },
     {
       "name": "Fault",
-      "max": 100,
       "default": 40,
-      "explanation": "Packet-loss pattern from dense micro-dropouts (0) to sparse deep frame freezes (1)."
+      "explanation": "Packet-loss pattern from dense micro-dropouts (0) to sparse deep frame freezes (1).",
+      "max": 100
     },
     {
       "name": "Sag",
-      "max": 100,
       "default": 70,
-      "explanation": "Coupled packet-loss band freeze, spectral dropout, and bit-starvation depth."
+      "explanation": "Coupled packet-loss band freeze, spectral dropout, and bit-starvation depth.",
+      "max": 100
     },
     {
       "name": "Recov",
-      "max": 100,
       "default": 35,
-      "explanation": "Squared stream re-sync recovery time (2 ms micro-chirp to 400 ms frozen buffer)."
+      "explanation": "Squared stream re-sync recovery time (2 ms micro-chirp to 400 ms frozen buffer).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (100 = full broken codec, 70-85 preserves punch)."
+      "explanation": "Parallel dry/wet blend (100 = full broken codec, 70-85 preserves punch).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "25360e689ebf97837e8688df30a49e0da4f7056554c1562e0f2169337d4fb7c2"
+  "source_sha256": "a465f40990ae5cc8ab4068fd0ba0aa5b47dfd4eb163b92b24b380387bd8f5cd5"
 }

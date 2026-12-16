@@ -1,7 +1,7 @@
 {
   "name": "Dead RAM",
   "filename": "XXDEDRAM",
-  "id": "07001410",
+  "id": "070013f3",
   "version": "1.00",
   "display": "DEAD RAM",
   "badge": "DM",
@@ -16,53 +16,53 @@
   "params": [
     {
       "name": "Adpcm",
-      "max": 100,
       "default": 52,
-      "explanation": "4-bit ADPCM nibble crunch and corrupted predictor header ringing (0..100)."
+      "explanation": "4-bit ADPCM nibble crunch and corrupted predictor header ringing (0..100).",
+      "max": 100
     },
     {
       "name": "Pins",
-      "max": 100,
       "default": 48,
-      "explanation": "Shorted SRAM address-bus jump range (A6..A10 power-of-two page jumps)."
+      "explanation": "Shorted SRAM address-bus jump range (A6..A10 power-of-two page jumps).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 62,
-      "explanation": "Vintage 90s DAC reconstruction LPF (0 = dark 3.2 kHz sampler blanket, 100 = raw digital)."
+      "explanation": "Vintage 90s DAC reconstruction LPF (0 = dark 3.2 kHz sampler blanket, 100 = raw digital).",
+      "max": 100
     },
     {
       "name": "Fault",
-      "max": 100,
       "default": 40,
-      "explanation": "Fault character from dense address chatter (0) to sparse catastrophic RAM glitches (1)."
+      "explanation": "Fault character from dense address chatter (0) to sparse catastrophic RAM glitches (1).",
+      "max": 100
     },
     {
       "name": "Sag",
-      "max": 100,
       "default": 68,
-      "explanation": "Coupled ADPCM header corruption and SRAM address-pin short depth."
+      "explanation": "Coupled ADPCM header corruption and SRAM address-pin short depth.",
+      "max": 100
     },
     {
       "name": "Recov",
-      "max": 100,
       "default": 35,
-      "explanation": "Squared SRAM/predictor recovery time (2 ms micro-glitch to 400 ms frozen corruption)."
+      "explanation": "Squared SRAM/predictor recovery time (2 ms micro-glitch to 400 ms frozen corruption).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (100 = full failing DSP, 70-85 preserves punch)."
+      "explanation": "Parallel dry/wet blend (100 = full failing DSP, 70-85 preserves punch).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "239de9376a71a408abf31fe9bd933966b6212719afca79548d9a7aafdb6386a4"
+  "source_sha256": "ae2f0d7bb4dedf765edd61f6acd8a4a0948e2c234db81948ff16c5d0e758dbf0"
 }

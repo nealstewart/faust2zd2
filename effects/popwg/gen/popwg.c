@@ -509,7 +509,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
         ok = 0u;
     } else {
         uint32_t b = dd[0], e = dd[1], sz = dd[2];
-        if (b == 0u || (b & 3u) != 0u || sz < 8256u || e <= b || (uint32_t)(e - b) != sz) {
+        if (b == 0u || (b & 3u) != 0u || sz < 8320u || e <= b || (uint32_t)(e - b) != sz) {
             ok = 0u;
         } else {
             dbaseAddr = (uintptr_t)b;

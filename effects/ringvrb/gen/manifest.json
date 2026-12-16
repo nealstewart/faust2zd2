@@ -28,39 +28,39 @@
     },
     {
       "name": "Decay",
-      "max": 100,
       "default": 68,
-      "explanation": "SCSP FDN reverb decay time (0..100)."
+      "explanation": "SCSP FDN reverb decay time (0..100).",
+      "max": 100
     },
     {
       "name": "PreD",
-      "max": 85,
       "default": 18,
-      "explanation": "Pre-delay before the SCSP reverb tank (0..85 ms)."
+      "explanation": "Pre-delay before the SCSP reverb tank (0..85 ms).",
+      "max": 85
     },
     {
       "name": "Damp",
-      "max": 100,
       "default": 42,
-      "explanation": "High-frequency absorption inside the SCSP feedback matrix (0 = bright, 100 = dark)."
+      "explanation": "High-frequency absorption inside the SCSP feedback matrix (0 = bright, 100 = dark).",
+      "max": 100
     },
     {
       "name": "Pack",
-      "max": 100,
       "default": 50,
-      "explanation": "SCSP PACK/UNPACK floating-point delay RAM quantization grit (0 = clean 24-bit, 50 = authentic 11-bit mantissa, 100 = crushed 6-bit)."
+      "explanation": "SCSP PACK/UNPACK floating-point delay RAM quantization grit (0 = clean 24-bit, 50 = authentic 11-bit mantissa, 100 = crushed 6-bit).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity gain).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

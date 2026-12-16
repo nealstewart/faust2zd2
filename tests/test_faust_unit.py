@@ -261,10 +261,11 @@ class TestFaustCBackendConverter(unittest.TestCase):
 
         rate_entry = manifest["params"][0]
         self.assertTrue(rate_entry["bpm_sync"])
-        self.assertEqual(rate_entry["lfo_sync"]["min_dhz"], 1)
-        self.assertEqual(rate_entry["lfo_sync"]["max_dhz"], 100)
+        self.assertEqual(rate_entry["coeff_type"], "int32")
+        self.assertEqual(rate_entry["rate"]["min_dhz"], 1)
+        self.assertEqual(rate_entry["rate"]["max_dhz"], 100)
         self.assertEqual(rate_entry["default"], 19)  # (2.0 - 0.1) / 0.1 = 19
-        self.assertEqual(rate_entry["max"], 109)     # 99 Hz clicks + 10 note divisions
+        self.assertNotIn("max", rate_entry)          # derived automatically by zd2_make_effect.py
 
         # Run natively in KernelHarness with DC=1.0 input to read out LFO waveforms directly
         with KernelHarness(kernel_c, manifest) as h:
@@ -303,6 +304,35 @@ class TestFaustCBackendConverter(unittest.TestCase):
                 for s in ol + or_:
                     self.assertTrue(math.isfinite(s))
                     self.assertLess(abs(s), 2.0)
+
+    def test_sdram_buffers_use_128b_l1d_l2_cache_set_skew(self) -> None:
+        """Verify SDRAM delay buffers are 128-byte aligned with +128 B (+32 float) L1D/L2 skew."""
+        import re
+
+        for c_path in sorted((ROOT / "effects").glob("*/gen/*.c")):
+            text = c_path.read_text(encoding="utf-8")
+            offs = [int(m.group(1)) for m in re.finditer(r"dbaseAddr\)\s*\+\s*(\d+)u;", text)]
+            if len(offs) < 2:
+                continue
+            for off in offs:
+                self.assertEqual(
+                    off % 32,
+                    0,
+                    f"{c_path.name}: SDRAM offset {off} floats is not 128-byte aligned",
+                )
+            for a, b in zip(offs, offs[1:]):
+                stride = b - a
+                if stride >= 4096:
+                    self.assertNotEqual(
+                        stride % 4096,
+                        0,
+                        f"{c_path.name}: stride {stride} floats collides in L1D (16 KB way)",
+                    )
+                    self.assertNotEqual(
+                        stride % 16384,
+                        0,
+                        f"{c_path.name}: stride {stride} floats collides in L2 (64 KB way)",
+                    )
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@
 
 declare name "Glid Vib";
 declare zd2_filename "XXGLDVIB";
-declare zd2_id "06001480";
+declare zd2_id "060013fa";
 declare version "1.00";
 declare zd2_display "GLID VIB";
 declare zd2_badge "GV";

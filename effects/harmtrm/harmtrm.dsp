@@ -23,7 +23,7 @@
 
 declare name "Harmonic Trem";
 declare zd2_filename "XXHRMTRM";
-declare zd2_id "06001400";
+declare zd2_id "060013f2";
 declare version "1.00";
 declare zd2_display "HARM TRM";
 declare zd2_badge "HT";

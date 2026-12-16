@@ -25,7 +25,7 @@
 
 declare name "AmnesiaDly";
 declare zd2_filename "XXAMNDLY";
-declare zd2_id "080014a0";
+declare zd2_id "080013fc";
 declare version "1.00";
 declare zd2_display "AMNESIA DL";
 declare zd2_badge "AD";

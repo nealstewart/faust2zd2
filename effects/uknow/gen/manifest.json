@@ -27,39 +27,39 @@
     },
     {
       "name": "Rate",
-      "max": 100,
       "default": 50,
-      "explanation": "Fine rate trim around hardware speed in I/II/I+II (50 = authentic), or 0.35..9.75 Hz sweep in ALPHA."
+      "explanation": "Fine rate trim around hardware speed in I/II/I+II (50 = authentic), or 0.35..9.75 Hz sweep in ALPHA.",
+      "max": 100
     },
     {
       "name": "Depth",
-      "max": 100,
       "default": 65,
-      "explanation": "MN3009 BBD sweep depth (65 = measured Juno-60 hardware excursion, 0..100%)."
+      "explanation": "MN3009 BBD sweep depth (65 = measured Juno-60 hardware excursion, 0..100%).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 50,
-      "explanation": "Sallen-Key BBD filter & asymmetric saturation (0 = 14.5 kHz open, 50 = classic 10.2 kHz Juno-60, 100 = dark 4.2 kHz)."
+      "explanation": "Sallen-Key BBD filter & asymmetric saturation (0 = 14.5 kHz open, 50 = classic 10.2 kHz Juno-60, 100 = dark 4.2 kHz).",
+      "max": 100
     },
     {
       "name": "Noise",
-      "max": 100,
       "default": 15,
-      "explanation": "Pre-de-emphasis MN3009 BBD hiss floor (0 = silent, 15 = subtle vintage air, 100 = dusty hardware)."
+      "explanation": "Pre-de-emphasis MN3009 BBD hiss floor (0 = silent, 15 = subtle vintage air, 100 = dusty hardware).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 50,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = classic 1:1 Juno stereo chorus, 100 = 100% wet BBD vibrato)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = classic 1:1 Juno stereo chorus, 100 = 100% wet BBD vibrato).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

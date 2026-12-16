@@ -16,11 +16,10 @@
   "params": [
     {
       "name": "Time",
-      "max": 1207,
       "default": 420,
       "explanation": "Base delay offset: 0..1200 ms (clicks 0..1200), then 1/16..1/4. synced to pedal BPM.",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 0,
         "max_ms": 1200,
         "notes": [
@@ -36,9 +35,9 @@
     },
     {
       "name": "Size",
-      "max": 225,
       "default": 65,
-      "explanation": "Grain window duration (25..250 ms)."
+      "explanation": "Grain window duration (25..250 ms).",
+      "max": 225
     },
     {
       "name": "Pitch",
@@ -57,39 +56,39 @@
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 40,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Spray",
-      "max": 100,
       "default": 20,
-      "explanation": "Randomizes each grain's read offset around Time for cloud / scatter textures (0..100)."
+      "explanation": "Randomizes each grain's read offset around Time for cloud / scatter textures (0..100).",
+      "max": 100
     },
     {
       "name": "Fdbk",
-      "max": 95,
       "default": 35,
-      "explanation": "Regenerative grain feedback into the delay buffer (0..95)."
+      "explanation": "Regenerative grain feedback into the delay buffer (0..95).",
+      "max": 95
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 60,
-      "explanation": "Feedback damping (0 = dark warm repeats, 100 = bright)."
+      "explanation": "Feedback damping (0 = dark warm repeats, 100 = bright).",
+      "max": 100
     },
     {
       "name": "Attack",
-      "max": 100,
       "default": 0,
-      "explanation": "BBD-style transient softening on grain repeats (0 = crisp digital attack, 100 = soft compander clamp & smear)."
+      "explanation": "BBD-style transient softening on grain repeats (0 = crisp digital attack, 100 = soft compander clamp & smear).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

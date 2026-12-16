@@ -201,15 +201,15 @@ def set_param_value(
     slot = kh.param_slots[name]
     meta = param_meta.get(name, {})
 
-    if meta.get("lfo_sync"):
-        ls = meta["lfo_sync"]
-        min_hz = int(ls["min_dhz"]) * 0.1
-        max_hz = int(ls["max_dhz"]) * 0.1
+    rate_cfg = meta.get("rate") or meta.get("lfo_sync")
+    if rate_cfg:
+        min_hz = int(rate_cfg["min_dhz"]) * 0.1
+        max_hz = int(rate_cfg["max_dhz"]) * 0.1
         hz = min_hz + u * (max_hz - min_hz)
         q31 = max(0, min(0x20000000, int(round(hz * 97391.548))))
         icoef_view = ctypes.cast(kh.coef, ctypes.POINTER(ctypes.c_int32))
         icoef_view[slot] = q31
-    elif meta.get("q31_default") is not None:
+    elif meta.get("q31_default") is not None or meta.get("coeff_type") == "int32":
         # Preserve integer Q31 default rather than corrupting with float bits.
         return
     elif meta.get("curve") == "stock_vol":
@@ -689,6 +689,7 @@ def analyze_effect(
                 if p["name"] not in EXPLORE_SKIP_PARAMS
                 and not p.get("footswitch_toggle")
                 and p.get("q31_default") is None
+                and p.get("coeff_type") != "int32"
             ]
             if explore_knobs:
                 canon_drums = get_canon_drums()
@@ -823,7 +824,9 @@ def run_knob_matrix(
         for name, meta in param_meta.items()
         if name not in EXPLORE_SKIP_PARAMS
         and not meta.get("values")
+        and not meta.get("rate")
         and not meta.get("lfo_sync")
+        and not meta.get("time")
         and not meta.get("time_sync")
         and not meta.get("curve")
     ]

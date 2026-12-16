@@ -518,7 +518,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
         ok = 0u;
     } else {
         uint32_t b = dd[0], e = dd[1], sz = dd[2];
-        if (b == 0u || (b & 3u) != 0u || sz < 141056u || e <= b || (uint32_t)(e - b) != sz) {
+        if (b == 0u || (b & 3u) != 0u || sz < 141824u || e <= b || (uint32_t)(e - b) != sz) {
             ok = 0u;
         } else {
             dbaseAddr = (uintptr_t)b;
@@ -620,17 +620,17 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     if (!(st_fRec29_1 > -1.0e12f && st_fRec29_1 < 1.0e12f)) st_fRec29_1 = 0.0f;
     if (!(st_fRec23_1 > -1.0e12f && st_fRec23_1 < 1.0e12f)) st_fRec23_1 = 0.0f;
     float * restrict st_fVec1 = ((float *)dbaseAddr) + 0u;
-    float * restrict st_fVec2 = ((float *)dbaseAddr) + 4112u;
-    float * restrict st_fVec4 = ((float *)dbaseAddr) + 8224u;
-    float * restrict st_fVec5 = ((float *)dbaseAddr) + 12336u;
-    float * restrict st_fVec6 = ((float *)dbaseAddr) + 16448u;
-    float * restrict st_fRec13 = ((float *)dbaseAddr) + 16976u;
-    float * restrict st_fVec7 = ((float *)dbaseAddr) + 21088u;
-    float * restrict st_fRec19 = ((float *)dbaseAddr) + 21360u;
-    float * restrict st_fVec8 = ((float *)dbaseAddr) + 25472u;
-    float * restrict st_fRec26 = ((float *)dbaseAddr) + 26000u;
-    float * restrict st_fRec28 = ((float *)dbaseAddr) + 30112u;
-    float * restrict st_fVec9 = ((float *)dbaseAddr) + 34224u;
+    float * restrict st_fVec2 = ((float *)dbaseAddr) + 4128u;
+    float * restrict st_fVec4 = ((float *)dbaseAddr) + 8256u;
+    float * restrict st_fVec5 = ((float *)dbaseAddr) + 12384u;
+    float * restrict st_fVec6 = ((float *)dbaseAddr) + 16512u;
+    float * restrict st_fRec13 = ((float *)dbaseAddr) + 17056u;
+    float * restrict st_fVec7 = ((float *)dbaseAddr) + 21184u;
+    float * restrict st_fRec19 = ((float *)dbaseAddr) + 21472u;
+    float * restrict st_fVec8 = ((float *)dbaseAddr) + 25600u;
+    float * restrict st_fRec26 = ((float *)dbaseAddr) + 26144u;
+    float * restrict st_fRec28 = ((float *)dbaseAddr) + 30272u;
+    float * restrict st_fVec9 = ((float *)dbaseAddr) + 34400u;
 
     /* ---- 3. Map normalized Zoom coefficients [0..1] to FAUST sliders --- */
     float fHslider4 = 0.000000f + raw_p0 * 3.000000f;

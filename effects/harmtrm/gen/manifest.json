@@ -1,7 +1,7 @@
 {
   "name": "Harmonic T",
   "filename": "XXHRMTRM",
-  "id": "06001400",
+  "id": "060013f2",
   "version": "1.00",
   "display": "HARM TRM",
   "badge": "HT",
@@ -26,11 +26,11 @@
     },
     {
       "name": "Rate",
-      "max": 126,
       "default": 34,
       "explanation": "LFO modulation speed (0.4..12.0 Hz, or Tap Tempo note subdivisions).",
       "bpm_sync": true,
-      "lfo_sync": {
+      "coeff_type": "int32",
+      "rate": {
         "min_dhz": 4,
         "max_dhz": 120,
         "step_dhz": 1,
@@ -50,27 +50,27 @@
     },
     {
       "name": "Depth",
-      "max": 100,
       "default": 70,
-      "explanation": "Tremolo modulation depth (0 = dry tube warmth, 70 = lush vintage swirl, 100 = deep chop)."
+      "explanation": "Tremolo modulation depth (0 = dry tube warmth, 70 = lush vintage swirl, 100 = deep chop).",
+      "max": 100
     },
     {
       "name": "Xover",
-      "max": 100,
       "default": 50,
-      "explanation": "Harmonic crossover shift (50 = authentic 6G12-A 144 Hz / 636 Hz, 0 = darker, 100 = brighter)."
+      "explanation": "Harmonic crossover shift (50 = authentic 6G12-A 144 Hz / 636 Hz, 0 = darker, 100 = brighter).",
+      "max": 100
     },
     {
       "name": "Spread",
-      "max": 100,
       "default": 50,
-      "explanation": "Stereo LFO phase spread (0 = mono-linked amp tremolo, 50 = 90-deg stereo swirl, 100 = 180-deg wide pan)."
+      "explanation": "Stereo LFO phase spread (0 = mono-linked amp tremolo, 50 = 90-deg stereo swirl, 100 = 180-deg wide pan).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
@@ -87,5 +87,5 @@
   ],
   "footswitch": {},
   "credits": "Leo Fender (6G12-A Brownface Harmonic Tremolo & Blackface Opto/Bias Tremolo)",
-  "source_sha256": "69d5a342201af12a511f1bcff8556cab1f6ea14abdcbe3b9fcf2f0f74b6cbfeb"
+  "source_sha256": "231e2d1ffe0033ee16ac81cf12301619ddd21512fc8a2f35476cbe4352591412"
 }

@@ -26,7 +26,7 @@
 
 declare name "Avalon Flg";
 declare zd2_filename "XXAVLFLG";
-declare zd2_id "060014c0";
+declare zd2_id "060013fe";
 declare version "1.00";
 declare zd2_display "AVALON FLG";
 declare zd2_badge "AF";

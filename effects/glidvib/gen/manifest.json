@@ -1,7 +1,7 @@
 {
   "name": "Glid Vib",
   "filename": "XXGLDVIB",
-  "id": "06001480",
+  "id": "060013fa",
   "version": "1.00",
   "display": "GLID VIB",
   "badge": "GV",
@@ -26,11 +26,11 @@
     },
     {
       "name": "Rate",
-      "max": 148,
       "default": 40,
       "explanation": "LFO modulation rate (0.25..14.0 Hz + BPM-synced note subdivisions; 4.2 Hz classic VB-2).",
       "bpm_sync": true,
-      "lfo_sync": {
+      "coeff_type": "int32",
+      "rate": {
         "min_dhz": 2,
         "max_dhz": 140,
         "step_dhz": 1,
@@ -50,39 +50,39 @@
     },
     {
       "name": "Depth",
-      "max": 100,
       "default": 45,
-      "explanation": "Pitch vibrato modulation depth (0..100)."
+      "explanation": "Pitch vibrato modulation depth (0..100).",
+      "max": 100
     },
     {
       "name": "Rise",
-      "max": 100,
       "default": 7,
-      "explanation": "VB-2 / envelope swell-in ramp time (0 = instant, 150..5000 ms authentic VB-2 Rise range)."
+      "explanation": "VB-2 / envelope swell-in ramp time (0 = instant, 150..5000 ms authentic VB-2 Rise range).",
+      "max": 100
     },
     {
       "name": "Drift",
-      "max": 100,
       "default": 20,
-      "explanation": "Organic Warped Vinyl / worn-tape random pitch wander (0..100)."
+      "explanation": "Organic Warped Vinyl / worn-tape random pitch wander (0..100).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 70,
-      "explanation": "MN3007 BBD / vinyl reconstruction LPF (0 = dark 2.2 kHz lofi, 70 = warm BBD, 100 = 17 kHz open)."
+      "explanation": "MN3007 BBD / vinyl reconstruction LPF (0 = dark 2.2 kHz lofi, 70 = warm BBD, 100 = 17 kHz open).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Dry/Wet blend (100 = true Boss VB-2 pitch vibrato, 50 = lush Diamond BBD stereo chorus)."
+      "explanation": "Dry/Wet blend (100 = true Boss VB-2 pitch vibrato, 50 = lush Diamond BBD stereo chorus).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
@@ -99,5 +99,5 @@
   ],
   "footswitch": {},
   "credits": "Freek Sangster (Bucket-Brigade Device invention); Joel Korte (Chase Bliss Warped Vinyl)",
-  "source_sha256": "7193ea4ffcbe01c411663363a1fe8efec7ab31ab776002b6587c44e41ceb7e97"
+  "source_sha256": "49d6eb7938ea9b8a60be7336da73a04fc311d4540559a3dd2faf350853d69ec5"
 }

@@ -28,11 +28,10 @@
     },
     {
       "name": "Time",
-      "max": 727,
       "default": 300,
       "explanation": "Delay time: 20..740 ms (clicks 0..720), then 1/16..1/4. synced to pedal BPM.",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 20,
         "max_ms": 740,
         "notes": [
@@ -48,45 +47,45 @@
     },
     {
       "name": "Fdbk",
-      "max": 95,
       "default": 52,
-      "explanation": "Echo feedback repeats (0..95)."
+      "explanation": "Echo feedback repeats (0..95).",
+      "max": 95
     },
     {
       "name": "Rate",
-      "max": 29,
       "default": 18,
-      "explanation": "Ricoh RF5C164 PCM clock rate (4..33 kHz). Lower clocks also add S&H clock jitter & tap drift (33 = crystal-locked)."
+      "explanation": "Ricoh RF5C164 PCM clock rate (4..33 kHz). Lower clocks also add S&H clock jitter & tap drift (33 = crystal-locked).",
+      "max": 29
     },
     {
       "name": "Bits",
-      "max": 100,
       "default": 55,
-      "explanation": "8-bit sign-magnitude PCM grit (0 = clean 16-bit CD-DA, 55 = authentic 8-bit RF5C164, 100 = crunchy 5-bit)."
+      "explanation": "8-bit sign-magnitude PCM grit (0 = clean 16-bit CD-DA, 55 = authentic 8-bit RF5C164, 100 = crunchy 5-bit).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 62,
-      "explanation": "Sega CD analog output low-pass filter (0 = dark, 100 = bright)."
+      "explanation": "Sega CD analog output low-pass filter (0 = dark, 100 = bright).",
+      "max": 100
     },
     {
       "name": "Attack",
-      "max": 100,
       "default": 0,
-      "explanation": "BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear)."
+      "explanation": "BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 42,
-      "explanation": "Dry/Wet delay mix (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet delay mix (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

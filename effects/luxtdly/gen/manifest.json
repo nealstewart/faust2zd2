@@ -42,11 +42,10 @@
     },
     {
       "name": "Time",
-      "max": 1187,
       "default": 340,
       "explanation": "Tape delay time: 20..1200 ms (clicks 0..1180), then 1/16..1/4. synced to pedal BPM.",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 20,
         "max_ms": 1200,
         "notes": [
@@ -62,39 +61,39 @@
     },
     {
       "name": "Fdbk",
-      "max": 98,
       "default": 48,
-      "explanation": "Tape loop feedback / regeneration (0..98%; blooms into warm magnetic self-oscillation near max)."
+      "explanation": "Tape loop feedback / regeneration (0..98%; blooms into warm magnetic self-oscillation near max).",
+      "max": 98
     },
     {
       "name": "Drive",
-      "max": 100,
       "default": 50,
-      "explanation": "Record preamp FET bloom & Jiles-Atherton magnetic flux saturation inside the tape loop (0..100)."
+      "explanation": "Record preamp FET bloom & Jiles-Atherton magnetic flux saturation inside the tape loop (0..100).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 55,
-      "explanation": "Playhead HF contour, NAB/IEC de-emphasis & progressive repeat darkening (0 = dark vintage tape, 100 = bright fresh tape)."
+      "explanation": "Playhead HF contour, NAB/IEC de-emphasis & progressive repeat darkening (0 = dark vintage tape, 100 = bright fresh tape).",
+      "max": 100
     },
     {
       "name": "Flutter",
-      "max": 100,
       "default": 30,
-      "explanation": "Wow, flutter, Brownian pinch-roller drift, capstan drag, and FM-to-AM spacing-loss shimmer (0..100)."
+      "explanation": "Wow, flutter, Brownian pinch-roller drift, capstan drag, and FM-to-AM spacing-loss shimmer (0..100).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity at nominal MS-70CDR+ bus).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

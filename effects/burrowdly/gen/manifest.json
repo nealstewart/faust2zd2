@@ -42,11 +42,10 @@
     },
     {
       "name": "Time",
-      "max": 687,
       "default": 360,
       "explanation": "Delay 1 master time: 20..700 ms (clicks 0..680), then 1/16..1/4. synced to pedal BPM.",
       "bpm_sync": true,
-      "time_sync": {
+      "time": {
         "min_ms": 20,
         "max_ms": 700,
         "notes": [
@@ -75,33 +74,33 @@
     },
     {
       "name": "Fdbk",
-      "max": 95,
       "default": 45,
-      "explanation": "Master repeat feedback / regeneration (0..95%; saturates smoothly near max)."
+      "explanation": "Master repeat feedback / regeneration (0..95%; saturates smoothly near max).",
+      "max": 95
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 50,
-      "explanation": "Bipolar repeat filter (0 = dark warm LPF, 50 = neutral, 100 = airy HPF for pad washes)."
+      "explanation": "Bipolar repeat filter (0 = dark warm LPF, 50 = neutral, 100 = airy HPF for pad washes).",
+      "max": 100
     },
     {
       "name": "D2 Lv",
-      "max": 100,
       "default": 70,
-      "explanation": "Delay 2 wet output level (0 = Delay 1 solo, 70 = balanced dual, 100 = Delay 2 prominent)."
+      "explanation": "Delay 2 wet output level (0 = Delay 1 solo, 70 = balanced dual, 100 = Delay 2 prominent).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 45,
-      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet)."
+      "explanation": "Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {
