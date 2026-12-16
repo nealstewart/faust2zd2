@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import find_stomphacks_dir
+
+_LOAD_LOCK = threading.Lock()
+_MODULE_CACHE: dict[tuple[str, str], object] = {}
 
 
 @dataclass(slots=True)
@@ -21,19 +25,26 @@ class SafetyCheckResult:
 
 
 def _load_module(name: str, file_path: Path):
-    spec = importlib.util.spec_from_file_location(name, str(file_path))
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Could not load module {name} from {file_path}")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    key = (name, str(file_path.resolve()))
+    with _LOAD_LOCK:
+        cached = _MODULE_CACHE.get(key)
+        if cached is not None:
+            return cached
+        spec = importlib.util.spec_from_file_location(name, str(file_path))
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Could not load module {name} from {file_path}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _MODULE_CACHE[key] = mod
+        return mod
 
 
 def _ensure_stomphacks_sys_path(stomphacks_dir: Path) -> None:
-    for sub in ("zoom-zt2", "tools", "tools-pedal"):
-        p = str(stomphacks_dir / sub)
-        if p not in sys.path:
-            sys.path.insert(0, p)
+    with _LOAD_LOCK:
+        for sub in ("zoom-zt2", "tools", "tools-pedal"):
+            p = str(stomphacks_dir / sub)
+            if p not in sys.path:
+                sys.path.insert(0, p)
 
 
 def check_zd2(

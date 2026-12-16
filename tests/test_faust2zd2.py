@@ -310,5 +310,161 @@ class TestCLISmoke(unittest.TestCase):
         self.assertFalse(has_intentional_aliasing_decl(ROOT / "effects" / "rotgnaw" / "rotgnaw.dsp"))
 
 
+class TestParallelBuildCLI(unittest.TestCase):
+    """Tests for `-j` / `--jobs` parallel build execution in `faust2zd2 build`."""
+
+    def _make_fake_targets(self, names: list[str]) -> list[Path]:
+        return [ROOT / "effects" / n for n in names]
+
+    def _run_mocked_build(
+        self,
+        cli_args: list[str],
+        targets: list[Path],
+        delays: dict[str, float],
+        fail_names: set[str] | None = None,
+        raise_names: set[str] | None = None,
+    ) -> tuple[int, str, str, int]:
+        import io
+        import threading
+        import time
+        import types
+        from contextlib import redirect_stderr, redirect_stdout
+        from unittest import mock
+
+        from faust2zd2 import cli
+
+        fail_names = fail_names or set()
+        raise_names = raise_names or set()
+        lock = threading.Lock()
+        active = 0
+        max_active = 0
+
+        def fake_load(target, **kwargs):
+            return types.SimpleNamespace(
+                source_path=target,
+                output_dir=target / "build",
+            )
+
+        def fake_build_steps(spec, *, run_benchmark=True):
+            nonlocal active, max_active
+            name = spec.source_path.name
+            with lock:
+                active += 1
+                if active > max_active:
+                    max_active = active
+            try:
+                yield builder.BuildEvent("compile", "running", f"Compiling {name}")
+                time.sleep(delays.get(name, 0.01))
+                if name in raise_names:
+                    yield builder.BuildEvent("compile", "failed", f"Boom in {name}")
+                    raise RuntimeError(f"compile exploded for {name}")
+                passed = name not in fail_names
+                res = builder.BuildResult(
+                    zd2_path=spec.output_dir / f"XX{name.upper()[:6]}.ZD2",
+                    zic_path=spec.output_dir / f"XX{name.upper()[:6]}.ZIC",
+                    report_path=spec.output_dir / "REPORT.md",
+                    manifest_path=spec.source_path / "gen" / "manifest.json",
+                    build_dir=spec.output_dir,
+                    report_passed=passed,
+                    report_summary=f"{'PASS' if passed else 'FAIL'}: {name}",
+                    dspload=12.5,
+                )
+                yield builder.BuildEvent("verify", "completed" if passed else "failed", res.report_summary, result=res)
+            finally:
+                with lock:
+                    active -= 1
+
+        out_buf = io.StringIO()
+        err_buf = io.StringIO()
+        with (
+            mock.patch.object(cli, "resolve_build_targets", return_value=targets),
+            mock.patch.object(input_loader, "load", side_effect=fake_load),
+            mock.patch.object(builder, "build_steps", side_effect=fake_build_steps),
+            redirect_stdout(out_buf),
+            redirect_stderr(err_buf),
+        ):
+            rc = cli.main(cli_args)
+        return rc, out_buf.getvalue(), err_buf.getvalue(), max_active
+
+    def test_parallel_j4_runs_concurrently_and_preserves_json_order(self) -> None:
+        names = ["alpha", "beta", "gamma", "delta"]
+        targets = self._make_fake_targets(names)
+        # Make earlier targets slower so completion order is reversed relative to input order
+        delays = {"alpha": 0.14, "beta": 0.10, "gamma": 0.06, "delta": 0.02}
+        rc, out, err, max_active = self._run_mocked_build(
+            ["build", "zd2", *names, "-j", "4", "--json"],
+            targets,
+            delays,
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertGreaterEqual(max_active, 2, "Expected concurrent execution with -j 4")
+        payload = json.loads(out)
+        self.assertIsInstance(payload, list)
+        self.assertEqual([Path(p["build_dir"]).parent.name for p in payload], names)
+        self.assertTrue(all(p["report_passed"] for p in payload))
+
+    def test_sequential_j1_runs_serially(self) -> None:
+        names = ["alpha", "beta", "gamma"]
+        targets = self._make_fake_targets(names)
+        delays = {"alpha": 0.03, "beta": 0.03, "gamma": 0.03}
+        rc, out, err, max_active = self._run_mocked_build(
+            ["build", *names, "-j", "1", "--json"],
+            targets,
+            delays,
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(max_active, 1, "Expected strictly sequential execution with -j 1")
+        payload = json.loads(out)
+        self.assertEqual([Path(p["build_dir"]).parent.name for p in payload], names)
+
+    def test_parallel_partial_failure_does_not_crash_pool(self) -> None:
+        names = ["ok1", "bad_report", "boom_exc", "ok2"]
+        targets = self._make_fake_targets(names)
+        delays = {n: 0.02 for n in names}
+        rc, out, _err, _max_active = self._run_mocked_build(
+            ["build", *names, "--jobs", "4", "--json"],
+            targets,
+            delays,
+            fail_names={"bad_report"},
+            raise_names={"boom_exc"},
+        )
+        self.assertEqual(rc, 1)
+        payload = json.loads(out)
+        self.assertEqual(len(payload), 4)
+        self.assertTrue(payload[0]["report_passed"])
+        self.assertFalse(payload[1]["report_passed"])
+        self.assertFalse(payload[2]["report_passed"])
+        self.assertIn("compile exploded for boom_exc", payload[2]["error"])
+        self.assertTrue(payload[3]["report_passed"])
+
+    def test_parallel_text_output_is_non_interleaved(self) -> None:
+        names = ["one", "two", "three"]
+        targets = self._make_fake_targets(names)
+        delays = {"one": 0.05, "two": 0.02, "three": 0.01}
+        rc, out, _err, _ = self._run_mocked_build(
+            ["build", *names, "-j", "3"],
+            targets,
+            delays,
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("Building 3 targets with 3 parallel workers", out)
+        # Each target's header is immediately followed by its own compile + verify lines
+        for n in names:
+            self.assertIn(f"PASS {n} ===", out)
+            self.assertIn(f"[compile] running: Compiling {n}", out)
+            self.assertIn(f"[verify] completed: PASS: {n}", out)
+
+    def test_invalid_jobs_returns_usage_error(self) -> None:
+        from faust2zd2 import cli
+        import io
+        from contextlib import redirect_stderr
+
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc = cli.main(["build", "svfflt", "-j", "0"])
+        self.assertEqual(rc, 2)
+        self.assertIn("--jobs must be at least 1", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

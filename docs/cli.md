@@ -69,7 +69,7 @@ Commands accepting `<target>` resolve any of these forms consistently:
 ### `build zd2` *(shorthand: `build <target>`)*
 
 ```bash
-faust2zd2 build [zd2] <target...> [--all] [--out DIR] [--manifest FILE] [--icon FILE] [--no-strip] [--no-benchmark] [--json]
+faust2zd2 build [zd2] <target...> [--all] [--out DIR] [--manifest FILE] [--icon FILE] [--no-strip] [--no-benchmark] [-j N] [--json]
 ```
 
 | Argument / Flag | Default | Description |
@@ -81,7 +81,8 @@ faust2zd2 build [zd2] <target...> [--all] [--out DIR] [--manifest FILE] [--icon 
 | `--icon FILE` | auto-generated | Optional PNG or `.ZIC` icon override (single target only). |
 | `--no-strip` | `false` | Preserve DWARF debug info and symbol table in the embedded ELF blob. |
 | `--no-benchmark` | `false` | Skip the C674x VLIW cycle/memory benchmark step. |
-| `--json` | `false` | Emit machine-readable JSON (object for 1 target, array for multiple). |
+| `-j N`, `--jobs N` | `min(8, CPU count)` for multi-target, `1` for single target | Number of parallel build workers (`-j 1` forces sequential streaming output). |
+| `--json` | `false` | Emit machine-readable JSON (object for 1 target, array ordered by input targets for multiple). |
 
 **Exit Codes:** `0` if all builds passed `REPORT.md` verification; `1` on build or verification failure; `2` on invalid usage/target.
 

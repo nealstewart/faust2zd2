@@ -19,6 +19,7 @@ Shorthands & backwards-compatible root aliases:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import importlib
 import json
 import os
@@ -100,6 +101,13 @@ def _configure_build_zd2_parser(p: argparse.ArgumentParser) -> None:
     p.add_argument("--icon", type=Path, default=None, help="Optional PNG/ZIC icon override (single target)")
     p.add_argument("--no-strip", action="store_true", help="Preserve DWARF/symtab in ELF blob")
     p.add_argument("--no-benchmark", action="store_true", help="Skip C674x VLIW benchmark step")
+    p.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=None,
+        help="Parallel build workers (default: min(8, CPU count) for multiple targets, 1 for single target)",
+    )
     p.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
     p.set_defaults(handler=_handle_build_zd2)
 
@@ -349,11 +357,62 @@ def _build_parser() -> argparse.ArgumentParser:
 # ---- Command Handlers ----
 
 
+def _build_result_payload(result) -> dict:
+    return {
+        "zd2": str(result.zd2_path) if result.zd2_path else None,
+        "zic": str(result.zic_path) if result.zic_path else None,
+        "report": str(result.report_path) if result.report_path else None,
+        "manifest": str(result.manifest_path),
+        "build_dir": str(result.build_dir),
+        "report_passed": result.report_passed,
+        "report_summary": result.report_summary,
+        "dspload": result.dspload,
+        "gain_staging": result.gain_staging.to_dict() if result.gain_staging else None,
+    }
+
+
+def _build_one_target_buffered(
+    target: Path,
+    args: argparse.Namespace,
+) -> tuple[dict, bool, list[str]]:
+    """Run a single target build, buffering all stage messages for parallel execution."""
+    from . import builder, input_loader
+
+    lines: list[str] = []
+    result = None
+    try:
+        spec = input_loader.load(
+            target,
+            stomphacks_dir=args.stomphacks_dir,
+            out_dir=args.out,
+            manifest_path=args.manifest,
+            icon_path=args.icon,
+            no_strip=args.no_strip,
+        )
+        for ev in builder.build_steps(spec, run_benchmark=not args.no_benchmark):
+            lines.append(f"[{ev.stage}] {ev.status}: {ev.message}")
+            if ev.result is not None:
+                result = ev.result
+    except Exception as exc:
+        err_msg = str(exc)
+        if not any(err_msg in ln for ln in lines):
+            lines.append(f"[error] failed: {err_msg}")
+        return {"target": str(target), "report_passed": False, "error": err_msg}, False, lines
+
+    if result is None:
+        return {"target": str(target), "report_passed": False}, False, lines
+
+    return _build_result_payload(result), bool(result.report_passed), lines
+
+
 def _handle_build_zd2(args: argparse.Namespace) -> int:
     from . import builder, input_loader
 
     if not args.targets and not args.all:
         print("Error: specify at least one target or pass --all.", file=sys.stderr)
+        return 2
+    if args.jobs is not None and args.jobs < 1:
+        print("Error: --jobs must be at least 1.", file=sys.stderr)
         return 2
     try:
         targets = resolve_build_targets(args.targets, all_effects=args.all)
@@ -365,44 +424,76 @@ def _handle_build_zd2(args: argparse.Namespace) -> int:
         print("Error: --out, --manifest, and --icon can only be used with a single target.", file=sys.stderr)
         return 2
 
-    payloads: list[dict] = []
+    if len(targets) <= 1:
+        jobs = 1
+    elif args.jobs is not None:
+        jobs = min(args.jobs, len(targets))
+    else:
+        jobs = min(8, os.cpu_count() or 1, len(targets))
+
+    payloads: list[dict | None] = [None] * len(targets)
     all_passed = True
 
-    for target in targets:
-        if len(targets) > 1 and not args.json:
-            print(f"\n=== Building {target.name} ===")
-        spec = input_loader.load(
-            target,
-            stomphacks_dir=args.stomphacks_dir,
-            out_dir=args.out,
-            manifest_path=args.manifest,
-            icon_path=args.icon,
-            no_strip=args.no_strip,
-        )
-        result = None
-        for ev in builder.build_steps(spec, run_benchmark=not args.no_benchmark):
-            if not args.json:
-                print(f"[{ev.stage}] {ev.status}: {ev.message}")
-            if ev.result is not None:
-                result = ev.result
-        if result is None:
-            all_passed = False
-            payloads.append({"target": str(target), "report_passed": False})
-            continue
+    if jobs == 1:
+        for idx, target in enumerate(targets):
+            if len(targets) > 1 and not args.json:
+                print(f"\n=== Building {target.name} ===", flush=True)
+            result = None
+            try:
+                spec = input_loader.load(
+                    target,
+                    stomphacks_dir=args.stomphacks_dir,
+                    out_dir=args.out,
+                    manifest_path=args.manifest,
+                    icon_path=args.icon,
+                    no_strip=args.no_strip,
+                )
+                for ev in builder.build_steps(spec, run_benchmark=not args.no_benchmark):
+                    if not args.json:
+                        print(f"[{ev.stage}] {ev.status}: {ev.message}", flush=True)
+                    if ev.result is not None:
+                        result = ev.result
+            except Exception as exc:
+                all_passed = False
+                if not args.json:
+                    print(f"[error] failed: {exc}", flush=True)
+                payloads[idx] = {"target": str(target), "report_passed": False, "error": str(exc)}
+                continue
 
-        if not result.report_passed:
-            all_passed = False
-        payloads.append({
-            "zd2": str(result.zd2_path) if result.zd2_path else None,
-            "zic": str(result.zic_path) if result.zic_path else None,
-            "report": str(result.report_path) if result.report_path else None,
-            "manifest": str(result.manifest_path),
-            "build_dir": str(result.build_dir),
-            "report_passed": result.report_passed,
-            "report_summary": result.report_summary,
-            "dspload": result.dspload,
-            "gain_staging": result.gain_staging.to_dict() if result.gain_staging else None,
-        })
+            if result is None:
+                all_passed = False
+                payloads[idx] = {"target": str(target), "report_passed": False}
+                continue
+
+            if not result.report_passed:
+                all_passed = False
+            payloads[idx] = _build_result_payload(result)
+    else:
+        if not args.json:
+            print(f"Building {len(targets)} targets with {jobs} parallel workers...", flush=True)
+        done_count = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            future_to_idx = {
+                pool.submit(_build_one_target_buffered, target, args): (idx, target)
+                for idx, target in enumerate(targets)
+            }
+            for fut in concurrent.futures.as_completed(future_to_idx):
+                idx, target = future_to_idx[fut]
+                done_count += 1
+                try:
+                    payload, passed, lines = fut.result()
+                except Exception as exc:  # defensive: _build_one_target_buffered catches exceptions
+                    payload = {"target": str(target), "report_passed": False, "error": str(exc)}
+                    passed = False
+                    lines = [f"[error] failed: {exc}"]
+                payloads[idx] = payload
+                if not passed:
+                    all_passed = False
+                if not args.json:
+                    status_tag = "PASS" if passed else "FAIL"
+                    block = [f"\n=== [{done_count}/{len(targets)}] {status_tag} {target.name} ==="]
+                    block.extend(lines)
+                    print("\n".join(block), flush=True)
 
     if args.json:
         print(json.dumps(payloads[0] if len(payloads) == 1 else payloads, indent=2))
