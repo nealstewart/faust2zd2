@@ -37,3 +37,6 @@ faust2zd2-server = "faust2zd2.server.app:main"
 
 [tool.setuptools.packages.find]
 include = ["faust2zd2*"]
+
+[tool.setuptools.package-data]
+"faust2zd2.postprocess" = ["*.h"]
