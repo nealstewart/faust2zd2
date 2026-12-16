@@ -818,7 +818,15 @@ def run_knob_matrix(
     param_meta: Dict[str, dict],
     target_rms: float,
 ) -> None:
-    """Isolated 1D sweeps + 2D pairwise interaction grids for the first 4 continuous knobs."""
+    """Isolated 1D sweeps (including discrete mode selectors) + 2D pairwise interaction grids."""
+    discrete_knobs = [
+        name
+        for name, meta in param_meta.items()
+        if name not in EXPLORE_SKIP_PARAMS
+        and not meta.get("footswitch_toggle")
+        and isinstance(meta.get("values"), list)
+        and 2 <= len(meta["values"]) <= 12
+    ]
     cont_knobs = [
         name
         for name, meta in param_meta.items()
@@ -831,7 +839,7 @@ def run_knob_matrix(
         and not meta.get("curve")
     ]
     knobs = cont_knobs[:4]
-    if not knobs:
+    if not knobs and not discrete_knobs:
         return
 
     base: Dict[str, float] = {}
@@ -848,16 +856,48 @@ def run_knob_matrix(
         f"  Matrix Baseline ({', '.join(f'{k}={int(v*100)}%' for k, v in base.items())}): "
         f"gain={b0['gain']:+4.1f}dB | pk={b0['pk']:.2f} | dest={b0['dest']:3.0f}% | >4k={b0['hf']:+4.1f}dB | w={b0['w']:2.0f}%"
     )
-    print("  Isolated 1D Sweeps (gain / hi-dest% / >4kHz / width%):")
-    for k in knobs:
-        parts = []
-        for v in (0.0, 0.33, 0.66, 1.0):
-            p = dict(base)
-            p[k] = v
-            r = _measure_matrix_point(kh, param_meta, dry_l, dry_r, p)
-            flag = "!" if (abs(r["gain"] - b0["gain"]) > 4.0 or r["pk"] > 1.05) else ""
-            parts.append(f"{int(v*100):3d}%:{r['gain']:+4.1f}/{r['dest']:3.0f}%/{r['hf']:+4.1f}/{r['w']:2.0f}w{flag}")
-        print(f"    {k:8s} | " + " | ".join(parts))
+    if discrete_knobs:
+        print("  Discrete Mode Sweeps (gain / hi-dest% / >4kHz / width%):")
+        for k in discrete_knobs:
+            vals = param_meta[k]["values"]
+            max_idx = len(vals) - 1
+            parts = []
+            for idx, lbl in enumerate(vals):
+                p = dict(base)
+                p[k] = idx / float(max_idx)
+                r = _measure_matrix_point(kh, param_meta, dry_l, dry_r, p)
+                flag = "!" if (r["gain"] < -20.0 or abs(r["gain"] - b0["gain"]) > 4.0 or r["pk"] > 1.05) else ""
+                parts.append(f"{lbl}:{r['gain']:+4.1f}/{r['dest']:3.0f}%/{r['hf']:+4.1f}/{r['w']:2.0f}w{flag}")
+            print(f"    {k:8s} | " + " | ".join(parts))
+
+    if knobs:
+        print("  Isolated 1D Sweeps (gain / hi-dest% / >4kHz / width%):")
+        for k in knobs:
+            parts = []
+            for v in (0.0, 0.33, 0.66, 1.0):
+                p = dict(base)
+                p[k] = v
+                r = _measure_matrix_point(kh, param_meta, dry_l, dry_r, p)
+                flag = "!" if (r["gain"] < -20.0 or abs(r["gain"] - b0["gain"]) > 4.0 or r["pk"] > 1.05) else ""
+                parts.append(f"{int(v*100):3d}%:{r['gain']:+4.1f}/{r['dest']:3.0f}%/{r['hf']:+4.1f}/{r['w']:2.0f}w{flag}")
+            print(f"    {k:8s} | " + " | ".join(parts))
+
+    if discrete_knobs and knobs:
+        mk = discrete_knobs[0]
+        ck = knobs[0]
+        vals = param_meta[mk]["values"]
+        max_idx = len(vals) - 1
+        print(f"  2D Mode Interaction {mk} x {ck} (gain / hi-dest% / >4kHz):")
+        for idx, lbl in enumerate(vals):
+            cells = []
+            for vb in (0.0, 0.5, 1.0):
+                p = dict(base)
+                p[mk] = idx / float(max_idx)
+                p[ck] = vb
+                r = _measure_matrix_point(kh, param_meta, dry_l, dry_r, p)
+                flag = "!" if (r["gain"] < -20.0 or abs(r["gain"] - b0["gain"]) > 4.0 or r["pk"] > 1.05) else ""
+                cells.append(f"{int(vb*100):3d}%:{r['gain']:+4.1f}/{r['dest']:3.0f}%/{r['hf']:+4.1f}{flag}")
+            print(f"    {mk}={lbl:6s} | " + " | ".join(cells))
 
     pairs: List[Tuple[str, str]] = []
     if len(knobs) >= 2:
@@ -876,7 +916,7 @@ def run_knob_matrix(
                 p[ka] = va
                 p[kb] = vb
                 r = _measure_matrix_point(kh, param_meta, dry_l, dry_r, p)
-                flag = "!" if (abs(r["gain"] - b0["gain"]) > 4.0 or r["pk"] > 1.05) else ""
+                flag = "!" if (r["gain"] < -20.0 or abs(r["gain"] - b0["gain"]) > 4.0 or r["pk"] > 1.05) else ""
                 cells.append(f"{int(vb*100):3d}%:{r['gain']:+4.1f}/{r['dest']:3.0f}%/{r['hf']:+4.1f}{flag}")
             print(f"    {ka}={int(va*100):3d}% | " + " | ".join(cells))
 

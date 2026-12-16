@@ -11,7 +11,7 @@ export const PRESETS = Object.freeze({
     'jnglcmp',
     {
       slug: 'chimepre',
-      params: { Mode: 0, Gain: 36, Bass: 48, Chime: 68, Cut: 24, Sag: 32, Mix: 100, Level: 80 },
+      params: { Mode: 0, Gain: 36, Bass: 48, Chime: 68, Cut: 24, Sag: 32, Mix: 100, Level: 62 },
     },
     'harmtrm',
     {
@@ -36,16 +36,22 @@ export const PRESETS = Object.freeze({
   ],
   souvlaki_wall: [
     'jnglcmp',
-    'taxidrv',
+    {
+      slug: 'taxidrv',
+      params: { Level: 44 },
+    },
     {
       slug: 'amnesiadly',
-      params: { Mode: 0, Time: 340, Fdbk: 52, Mod: 48, Drive: 32, Tone: 52, Mix: 44, Level: 80 },
+      params: { Mode: 0, Time: 340, Fdbk: 52, Mod: 48, Drive: 32, Tone: 52, Mix: 44, Level: 60 },
     },
     {
       slug: 'outoffocus',
       params: { Decay: 78, Mod: 60, Symph: 50, PreD: 19, Tone: 68, Mix: 58, Level: 80 },
     },
-    'luxhall',
+    {
+      slug: 'luxhall',
+      params: { Level: 60 },
+    },
   ],
   loveless_glide: [
     {
@@ -58,11 +64,11 @@ export const PRESETS = Object.freeze({
     },
     {
       slug: 'majormoot',
-      params: { Mode: 0, Sust: 72, Tone: 54, Mids: 58, Mix: 100, Level: 80 },
+      params: { Mode: 0, Sust: 72, Tone: 54, Mids: 58, Mix: 100, Level: 22 },
     },
     {
       slug: 'luxtape',
-      params: { Format: 1, Drive: 48, Bias: 55, Tone: 70, Bump: 28, Flutter: 18, Hiss: 10, Mix: 100, Level: 82 },
+      params: { Format: 1, Drive: 48, Bias: 55, Tone: 70, Bump: 28, Flutter: 18, Hiss: 10, Mix: 100, Level: 62 },
     },
   ],
   lush_4ad_shimmer: [
@@ -129,12 +135,12 @@ export const PRESETS = Object.freeze({
   mastering_bus: [
     {
       slug: 'datdesk',
-      params: { Trim: 18, Low: 50, Mid: 50, High: 56, DAT: 28, Mix: 70, Level: 86 },
+      params: { Trim: 18, Low: 50, Mid: 50, High: 56, DAT: 28, Mix: 70, Level: 76 },
     },
     'busglue',
     {
       slug: 'luxtape',
-      params: { Format: 0, Drive: 46, Bias: 68, Tone: 88, Bump: 22, Flutter: 8, Hiss: 10, Mix: 100, Level: 82 },
+      params: { Format: 0, Drive: 46, Bias: 68, Tone: 88, Bump: 22, Flutter: 8, Hiss: 10, Mix: 100, Level: 66 },
     },
     'peaklim',
   ],
@@ -153,20 +159,32 @@ export const PRESETS = Object.freeze({
   mastering_dat_tape: [
     {
       slug: 'datdesk',
-      params: { Trim: 18, Low: 50, Mid: 50, High: 56, DAT: 28, Mix: 70, Level: 92 },
+      params: { Trim: 18, Low: 50, Mid: 50, High: 56, DAT: 28, Mix: 70, Level: 76 },
     },
     {
       slug: 'luxtape',
-      params: { Format: 0, Drive: 46, Bias: 68, Tone: 88, Bump: 22, Flutter: 8, Hiss: 10, Mix: 100, Level: 82 },
+      params: { Format: 0, Drive: 46, Bias: 68, Tone: 88, Bump: 22, Flutter: 8, Hiss: 10, Mix: 100, Level: 74 },
     },
   ],
-  xa_lofi: ['playchp', 'playvrb'],
-  xa_dub: ['playchp', 'playdly', 'playvrb'],
-  xa_dream: ['playchr', 'playdly', 'playvrb'],
-  fm_32bit: ['megachp', 'pcm8dly', 'ringvrb'],
+  xa_lofi: ['playchp', { slug: 'playvrb', params: { Level: 38 } }],
+  xa_dub: ['playchp', 'playdly', { slug: 'playvrb', params: { Level: 54 } }],
+  xa_dream: ['playchr', 'playdly', { slug: 'playvrb', params: { Level: 62 } }],
+  fm_32bit: [
+    { slug: 'megachp', params: { Level: 50 } },
+    'pcm8dly',
+    { slug: 'ringvrb', params: { Level: 54 } },
+  ],
   brr_16bit: ['superchp', 'firecho'],
-  ebm_dirt: ['deskdrv', 'gnaw', 'tzflng'],
-  glitch_pitch: ['cdskip', 'rackptch', 'popwg'],
+  ebm_dirt: [
+    { slug: 'deskdrv', params: { Level: 36 } },
+    { slug: 'gnaw', params: { Level: 44 } },
+    'tzflng',
+  ],
+  glitch_pitch: [
+    { slug: 'cdskip', params: { Error: 20, Mix: 70, Level: 100 } },
+    { slug: 'rackptch', params: { Level: 100 } },
+    { slug: 'popwg', params: { Mix: 55, Level: 100 } },
+  ],
   parallel_split: ['wfsplit', 'swedsaw', 'wfswap', 'playvrb', 'wfmerge'],
 });
 

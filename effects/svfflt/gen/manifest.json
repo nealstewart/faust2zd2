@@ -64,5 +64,5 @@
     }
   ],
   "credits": "Vadim Zavalishin (TPT/ZDF filter theory); Will Pirkle (Korg35 & diode-ladder ZDF models); Andy Simper (Cytomic SVF); Lorenzo Della Cioppa (ZDF ladder feedback correction); Bob Moog (24 dB transistor ladder); Fumio Mieda (Korg35 MS-20); Tadao Kikumoto (TB-303 diode ladder); Chris Huggett (EDP Wasp CMOS filter); Herman Gillis (Sherman Filterbank)",
-  "source_sha256": "aad18b2620a7e2faaa36319bb2e0b806fb8e43ea211540c51a612d67fc87e5ce"
+  "source_sha256": "0563aca4d99f8d3619a9424c14e07b8625fc6a4f75c46dfc66322a02ae5bb170"
 }
