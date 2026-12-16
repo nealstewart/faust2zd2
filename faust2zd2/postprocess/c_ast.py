@@ -6,19 +6,28 @@ multi-edit applicator, lightweight C type tracker, and def-use liveness analyzer
 from __future__ import annotations
 
 from dataclasses import dataclass
+import threading
 from typing import Iterable, Iterator, Literal, Optional, Tuple
 
 import tree_sitter_c as tsc
 from tree_sitter import Language, Node, Parser, Tree
 
 C_LANGUAGE = Language(tsc.language())
-_PARSER = Parser(C_LANGUAGE)
+_THREAD_LOCAL = threading.local()
+
+
+def _get_parser() -> Parser:
+    parser = getattr(_THREAD_LOCAL, "parser", None)
+    if parser is None:
+        parser = Parser(C_LANGUAGE)
+        _THREAD_LOCAL.parser = parser
+    return parser
 
 
 def parse_c(source: str | bytes) -> Tuple[bytes, Tree]:
     """Parse C99 source into UTF-8 bytes and a tree-sitter CST."""
     src_bytes = source.encode("utf-8") if isinstance(source, str) else source
-    tree = _PARSER.parse(src_bytes)
+    tree = _get_parser().parse(src_bytes)
     return src_bytes, tree
 
 
