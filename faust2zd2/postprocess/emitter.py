@@ -34,6 +34,7 @@ from .rewriter import (
     collapse_selectn_luts,
     elide_redundant_clamps_and_floor,
     hoist_block_rate_smoothers,
+    hoist_loop_invariant_temps,
     rewrite_c_divisions_and_math,
 )
 
@@ -668,6 +669,9 @@ def _emit_c674x_kernel_from_parts(
     hoisted_smoo_bases: List[str] = []
     pre_loop_clean, loop_inner_clean = hoist_block_rate_smoothers(
         pre_loop_clean, loop_inner_clean, inline_const_decls, hoisted_bases=hoisted_smoo_bases
+    )
+    pre_loop_clean, loop_inner_clean = hoist_loop_invariant_temps(
+        pre_loop_clean, loop_inner_clean
     )
 
     folded_const_decls = _fold_inline_consts_44100(inline_const_decls)

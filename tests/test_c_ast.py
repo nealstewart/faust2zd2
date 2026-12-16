@@ -20,6 +20,7 @@ from faust2zd2.postprocess.rewriter import (
     elide_redundant_clamps_and_floor,
     enforce_float32_literals,
     hoist_block_rate_smoothers,
+    hoist_loop_invariant_temps,
     rewrite_c_divisions_and_math,
 )
 
@@ -200,6 +201,53 @@ class TestAstRewriterAndBackend(unittest.TestCase):
         # Audio filter fRec2 and ramp fRec3 (p == 1.0f) must stay in the sample loop
         self.assertIn("st_fRec2_0 = 0.5f * in0 + 0.5f * st_fRec2_1;", new_loop)
         self.assertIn("st_fRec3_0 = fSlow0 + 1.0f * st_fRec3_1;", new_loop)
+
+    def test_hoist_loop_invariant_temps(self) -> None:
+        pre = (
+            "float fSlow0 = 0.001f * fHslider0;\n"
+            "float fExisting = 1.0f;\n"
+            "st_fRec0_1 = 15.9f * fSlow0 + 0.984f * st_fRec0_1;"
+        )
+        loop = """
+        float fTemp0 = 0.34f - 0.06f * st_fRec0_1;
+        float fTemp1 = sh_powf(10.0f, 0.025f * fTemp0);
+        float fTemp2 = sh_fdiv(1.0f, fTemp1);
+        float fAudio = fTemp2 * in0;
+        float fLfo = sh_lfo_0[i0] * fTemp0;
+        float fStateDep = st_fRec2_1 * fTemp0;
+        float fCustom = sh_custom_helper(fTemp0);
+        float fReassigned = fTemp0;
+        fReassigned = fReassigned + in0;
+        float fExisting = fTemp0 + 2.0f;
+        if (in0 > 0.0f) {
+            float fNested = fTemp0 * 3.0f;
+            out0 = fNested;
+        }
+        st_fRec2_0 = 0.5f * fAudio + 0.5f * st_fRec2_1;
+        st_fRec2_1 = st_fRec2_0;
+        out0 = st_fRec2_0 + fLfo + fStateDep + fCustom + fReassigned + fExisting;
+        """
+        new_pre, new_loop = hoist_loop_invariant_temps(pre, loop)
+        # Pure chained temps downstream of hoisted smoother must be hoisted
+        self.assertIn("float fTemp0 = 0.34f - 0.06f * st_fRec0_1;", new_pre)
+        self.assertIn("float fTemp1 = sh_powf(10.0f, 0.025f * fTemp0);", new_pre)
+        self.assertIn("float fTemp2 = sh_fdiv(1.0f, fTemp1);", new_pre)
+        self.assertNotIn("float fTemp0", new_loop)
+        self.assertNotIn("float fTemp1", new_loop)
+        self.assertNotIn("float fTemp2", new_loop)
+        # Variant, LFO, active-recurrence, impure helper, reassigned, shadowed, and nested decls stay in loop
+        for must_stay in (
+            "float fAudio",
+            "float fLfo",
+            "float fStateDep",
+            "float fCustom",
+            "float fReassigned",
+            "float fExisting",
+            "float fNested",
+        ):
+            self.assertIn(must_stay, new_loop)
+            if must_stay != "float fExisting":
+                self.assertNotIn(must_stay, new_pre)
 
     def test_unwrap_nested_faust_int_ops(self) -> None:
         expr = "int k = faust_wrap_add(faust_wrap_mul(i0, 2), faust_wrap_sub(j0, 1));"

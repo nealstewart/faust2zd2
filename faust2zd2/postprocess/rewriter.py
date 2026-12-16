@@ -1345,3 +1345,237 @@ def hoist_block_rate_smoothers(
 
     new_pre = pre_loop_clean.rstrip() + "\n" + "\n".join(hoist_lines)
     return new_pre, new_loop
+
+
+_PURE_HOIST_FUNCS = frozenset(
+    {
+        "sh_rcp",
+        "sh_rcp_pos",
+        "sh_fdiv",
+        "sh_fabsf",
+        "sh_floorf",
+        "sh_fmodf",
+        "sh_sqrtf",
+        "sh_sinf",
+        "sh_cosf",
+        "sh_tanf",
+        "sh_tanhf",
+        "sh_expf",
+        "sh_exp2f",
+        "sh_floor_log2f",
+        "sh_exp2_floor_log2f",
+        "sh_logf",
+        "sh_powf",
+        "sh_minf",
+        "sh_maxf",
+        "sh_clipf",
+        "sh_ceilf",
+        "sh_roundf",
+        "sh_signf",
+        "sh_atanf",
+        "sh_atan2f",
+        "sh_asinf",
+        "sh_acosf",
+        "sh_sinhf",
+        "sh_coshf",
+        "sh_log2f",
+        "sh_log10f",
+        "sh_phase_u32",
+        "faustmaxi",
+        "faustmini",
+        "mydsp_faustpower2_f",
+        "mydsp_faustpower3_f",
+        "mydsp_faustpower4_f",
+        "fabsf",
+        "floorf",
+        "ceilf",
+        "sqrtf",
+        "sinf",
+        "cosf",
+        "tanf",
+        "tanhf",
+        "expf",
+        "logf",
+        "powf",
+        "fminf",
+        "fmaxf",
+    }
+)
+
+_ALWAYS_LOOP_VARIANT_VARS = frozenset(
+    {
+        "in0",
+        "in1",
+        "out0",
+        "out1",
+        "dryL",
+        "dryR",
+        "outL",
+        "outR",
+        "i0",
+        "st_IOTA0",
+        "eff",
+        "ctx",
+        "instance",
+        "pstate",
+    }
+)
+
+_SCALAR_HOIST_TYPES = frozenset({"float", "int", "uint32_t", "int32_t", "unsigned"})
+
+
+def hoist_loop_invariant_temps(
+    pre_loop_clean: str,
+    loop_inner_clean: str,
+) -> tuple[str, str]:
+    """Hoist pure, single-assignment loop-invariant temp declarations out of the 16-frame loop.
+
+    After `hoist_block_rate_smoothers` lifts `si.smoo` recurrences (`st_fRecK_1`) to block rate,
+    downstream filter coefficients and gain curves (`float fTempN = sh_powf(...);`, `sh_fdiv`, etc.)
+    often remain inside the 16-sample loop because TI `cl6x` cannot hoist inline `sh_*` helpers
+    that use union bit-casts or `_rcpsp` intrinsics.
+
+    Soundness rules (fail-closed):
+    - Only top-level scalar `declaration` statements with a single simple `init_declarator`
+      (e.g., `float fTemp0 = <expr>;`) are eligible.
+    - The declared identifier must not be reassigned anywhere in `loop_inner_clean` and must not
+      collide with any identifier already present in `pre_loop_clean`.
+    - The RHS must contain no `subscript_expression`, `pointer_expression`, `assignment_expression`,
+      `update_expression`, or `field_expression`.
+    - Every `call_expression` in the RHS must invoke a pure function in `_PURE_HOIST_FUNCS`
+      (effect-local stateful helpers from `helpers.h` are never hoisted).
+    - Every referenced identifier in the RHS must be loop-invariant (not written/mutated in
+      `loop_inner_clean`, not a member of a recurrence family mutated in `loop_inner_clean`, and
+      not in `_ALWAYS_LOOP_VARIANT_VARS`).
+    """
+    if not loop_inner_clean.strip():
+        return pre_loop_clean, loop_inner_clean
+
+    src_bytes, body, added_semi = _parse_rw_block(loop_inner_clean)
+
+    # 1. Collect every variable assigned, updated, or declared inside the loop.
+    mutated_vars: set[str] = set(_ALWAYS_LOOP_VARIANT_VARS)
+    reassigned_vars: set[str] = set()
+    declared_counts: dict[str, int] = {}
+
+    def _mark_mutated(name: str, *, is_assign: bool) -> None:
+        mutated_vars.add(name)
+        if is_assign:
+            reassigned_vars.add(name)
+        m = re.fullmatch(r"(st_[fi](?:Rec|Vec)\d+)_\d+", name)
+        if m:
+            fam = m.group(1)
+            for slot in range(16):
+                mutated_vars.add(f"{fam}_{slot}")
+
+    for node in find_nodes(body, ("assignment_expression", "update_expression", "declaration")):
+        if node.type == "assignment_expression":
+            lhs = node.child_by_field_name("left")
+            if lhs is not None:
+                lhs_u = unwrap_parens(lhs)
+                if lhs_u.type == "identifier":
+                    _mark_mutated(node_text(lhs_u, src_bytes), is_assign=True)
+                else:
+                    for sub_id in find_nodes(lhs_u, "identifier"):
+                        _mark_mutated(node_text(sub_id, src_bytes), is_assign=True)
+        elif node.type == "update_expression":
+            arg = node.child_by_field_name("argument")
+            if arg is not None:
+                for sub_id in find_nodes(arg, "identifier"):
+                    _mark_mutated(node_text(sub_id, src_bytes), is_assign=True)
+        elif node.type == "declaration":
+            for ch in node.children:
+                if ch.type == "init_declarator":
+                    decl = ch.child_by_field_name("declarator")
+                    if decl is not None:
+                        for sub_id in find_nodes(decl, "identifier"):
+                            nm = node_text(sub_id, src_bytes)
+                            mutated_vars.add(nm)
+                            declared_counts[nm] = declared_counts.get(nm, 0) + 1
+                elif ch.type == "identifier":
+                    nm = node_text(ch, src_bytes)
+                    mutated_vars.add(nm)
+                    declared_counts[nm] = declared_counts.get(nm, 0) + 1
+
+    # Identifiers already present in `pre_loop_clean` (avoid shadowing or redeclaration)
+    pre_idents = set(re.findall(r"\b[A-Za-z_]\w*\b", pre_loop_clean))
+
+    hoisted_lines: list[str] = []
+    hoisted_vars: set[str] = set()
+    edits: list[Edit] = []
+
+    for stmt in body.children:
+        if stmt.type != "declaration":
+            continue
+        type_node = stmt.child_by_field_name("type")
+        if type_node is None:
+            continue
+        ctype = node_text(type_node, src_bytes).strip()
+        if ctype not in _SCALAR_HOIST_TYPES:
+            continue
+
+        init_decls = [c for c in stmt.children if c.type == "init_declarator"]
+        if len(init_decls) != 1:
+            continue
+        decl_node = init_decls[0].child_by_field_name("declarator")
+        val_node = init_decls[0].child_by_field_name("value")
+        if decl_node is None or val_node is None or decl_node.type != "identifier":
+            continue
+
+        vname = node_text(decl_node, src_bytes)
+        if vname in pre_idents or vname in reassigned_vars or declared_counts.get(vname, 0) != 1:
+            continue
+
+        # Reject any impure or memory-accessing AST constructs in the RHS
+        if find_nodes(
+            val_node,
+            (
+                "subscript_expression",
+                "pointer_expression",
+                "assignment_expression",
+                "update_expression",
+                "field_expression",
+            ),
+        ):
+            continue
+
+        # Every function call in the RHS must be in the strict pure allowlist
+        call_fn_nodes: set[int] = set()
+        impure_call = False
+        for call in find_nodes(val_node, "call_expression"):
+            fn_node = call.child_by_field_name("function")
+            if fn_node is None or fn_node.type != "identifier":
+                impure_call = True
+                break
+            fn_name = node_text(fn_node, src_bytes)
+            if fn_name not in _PURE_HOIST_FUNCS:
+                impure_call = True
+                break
+            call_fn_nodes.add(fn_node.start_byte)
+        if impure_call:
+            continue
+
+        # Every identifier read in the RHS (excluding call function names) must be loop-invariant
+        depends_on_variant = False
+        for ident in find_nodes(val_node, "identifier"):
+            if ident.start_byte in call_fn_nodes:
+                continue
+            iname = node_text(ident, src_bytes)
+            if iname in mutated_vars and iname not in hoisted_vars:
+                depends_on_variant = True
+                break
+        if depends_on_variant:
+            continue
+
+        stmt_txt = node_text(stmt, src_bytes).strip()
+        hoisted_lines.append(f"    {stmt_txt}")
+        hoisted_vars.add(vname)
+        pre_idents.add(vname)
+        edits.append(Edit(stmt.start_byte, stmt.end_byte, ""))
+
+    if not edits:
+        return pre_loop_clean, loop_inner_clean
+
+    new_loop = _unwrap_rw_block(apply_edits(src_bytes, edits), added_semi)
+    new_pre = (pre_loop_clean.rstrip() + "\n" + "\n".join(hoisted_lines)).lstrip("\n")
+    return new_pre, new_loop
