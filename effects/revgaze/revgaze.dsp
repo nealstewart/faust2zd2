@@ -116,29 +116,31 @@ bk_dA = 32.0*sr_sc+2.0*bk_pA*back_w;
 bk_dB = 32.0*sr_sc+2.0*bk_pB*back_w;
 
 // ---- 3. Boss SG-1 Slow Gear Envelope Attack Stripper (`SWELL`) ----
-// Time 80..800 ms maps to 40..1500 ms SG-1 swell attack time
-sg1_att_ms = 40.0+((time_ms-80.0)/720.0)*1460.0;
+// Time 80..800 ms maps via musical quadratic taper to 35..1000 ms SG-1 swell attack time
+sg1_t_norm = aa.clip(0.0, 1.0, (time_ms-80.0)/720.0);
+sg1_att_ms = 35.0+sg1_t_norm*(280.0+685.0*sg1_t_norm);
 sg1_att_inc = 1.0/(0.001*max(20.0, sg1_att_ms)*SR);
-sg1_rel_dec = 1.0/(0.035*SR);
-sg1_rtr_dec = 1.0/(0.012*SR);
-sg1_fast_a = ema_ms(4.0);
-sg1_slow_a = ema_ms(28.0);
-// PreD knob sets SG-1 trigger threshold sensitivity in SWELL mode (0..50 -> 0.006..0.080)
-sg1_thresh = 0.006+(pred_ms*0.02)*0.074;
+sg1_rel_dec = 1.0/(0.180*SR);
+sg1_rtr_dec = 1.0/(0.015*SR);
+sg1_fast_a = ema_ms(3.0);
+sg1_slow_a = ema_ms(22.0);
+// PreD knob sets SG-1 trigger threshold in SWELL mode (0..50 -> 0.0015..0.030, quadratic taper)
+sg1_p_norm = aa.clip(0.0, 1.0, pred_ms*0.02);
+sg1_thresh = 0.0015+sg1_p_norm*sg1_p_norm*0.0285;
 
 sg1_vca(xL, xR) = gain
     with {
         pk = max(abs(xL), abs(xR));
         fast = pd_ema(sg1_fast_a, pk);
         slow = pd_ema(sg1_slow_a, pk);
-        // Gate stays active above threshold; re-trigger on sharp new pick attack even while ringing
+        // Gate stays active above threshold; re-trigger only on genuine sharp pick attacks
         gate = ba.if(fast>sg1_thresh, 1.0, 0.0);
-        retrig = ba.if((fast>sg1_thresh)&(fast>slow*1.45), 1.0, 0.0);
-        // Linear ramp with fast 12 ms re-trigger reset and 35 ms phrase-gap release
+        retrig = ba.if((fast>sg1_thresh*2.5)&(fast>slow*1.85), 1.0, 0.0);
+        // Linear ramp with fast 15 ms re-trigger reset and gentle 180 ms phrase-gap release
         step(g, rt, prev) = aa.clip(0.0, 1.0, prev+ba.if(rt>0.5, 0.0-sg1_rtr_dec, ba.if(g>0.5, sg1_att_inc, 0.0-sg1_rel_dec)));
         ramp = (step(gate, retrig)~_);
-        // Concave-up cubed audio-taper curve for smooth violin-like swell from silence
-        gain = ramp*ramp*ramp;
+        // Concave-up squared audio-taper curve for smooth violin-like swell from silence
+        gain = ramp*ramp;
     };
 
 // ---- 4. SPX90 Input Conditioning & 8-Tap Rising Reverse-Gate Bank ----

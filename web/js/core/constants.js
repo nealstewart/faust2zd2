@@ -27,7 +27,7 @@ export const PRESETS = Object.freeze({
     },
     {
       slug: 'glidvib',
-      params: { Mode: 0, Rate: 3.6, Depth: 38, Rise: 220, Drift: 25, Tone: 74, Mix: 65, Level: 80 },
+      params: { Mode: 0, Rate: 34, Depth: 38, Rise: 4, Drift: 25, Tone: 74, Mix: 65, Level: 80 },
     },
     {
       slug: 'outoffocus',
@@ -50,11 +50,11 @@ export const PRESETS = Object.freeze({
   loveless_glide: [
     {
       slug: 'glidvib',
-      params: { Mode: 1, Rate: 3.4, Depth: 58, Rise: 260, Drift: 25, Tone: 68, Mix: 100, Level: 80 },
+      params: { Mode: 1, Rate: 32, Depth: 58, Rise: 5, Drift: 25, Tone: 68, Mix: 100, Level: 80 },
     },
     {
       slug: 'revgaze',
-      params: { Mode: 0, Time: 260, Decay: 50, PreD: 8, Mod: 35, Tone: 62, Mix: 85, Level: 80 },
+      params: { Mode: 0, Time: 25, Decay: 50, PreD: 8, Mod: 35, Tone: 62, Mix: 85, Level: 80 },
     },
     {
       slug: 'majormoot',
@@ -70,11 +70,11 @@ export const PRESETS = Object.freeze({
     'gnaw',
     {
       slug: 'lushphs',
-      params: { Mode: 2, Rate: 0.42, Depth: 76, Res: 60, Center: 54, Spread: 75, Mix: 50, Level: 80 },
+      params: { Mode: 2, Rate: 3, Depth: 76, Res: 60, Center: 54, Spread: 75, Mix: 50, Level: 80 },
     },
     {
       slug: 'avalonflg',
-      params: { Mode: 0, Rate: 0.32, Range: 58, Manual: 32, Color: 64, Tone: 74, Mix: 50, Level: 80 },
+      params: { Mode: 0, Rate: 2, Range: 58, Manual: 32, Color: 64, Tone: 74, Mix: 50, Level: 80 },
     },
     {
       slug: 'dreamvb',
@@ -85,7 +85,7 @@ export const PRESETS = Object.freeze({
     'jnglcmp',
     {
       slug: 'avalonflg',
-      params: { Mode: 3, Rate: 0.38, Range: 60, Manual: 28, Color: 62, Tone: 78, Mix: 52, Level: 80 },
+      params: { Mode: 3, Rate: 3, Range: 60, Manual: 28, Color: 62, Tone: 78, Mix: 52, Level: 80 },
     },
     'orchchr',
     {
@@ -100,11 +100,11 @@ export const PRESETS = Object.freeze({
   modern_ambient_gaze: [
     {
       slug: 'glidvib',
-      params: { Mode: 2, Rate: 1.6, Depth: 48, Rise: 450, Drift: 55, Tone: 58, Mix: 80, Level: 80 },
+      params: { Mode: 2, Rate: 14, Depth: 48, Rise: 9, Drift: 55, Tone: 58, Mix: 80, Level: 80 },
     },
     {
       slug: 'revgaze',
-      params: { Mode: 2, Time: 420, Decay: 64, PreD: 16, Mod: 40, Tone: 64, Mix: 62, Level: 80 },
+      params: { Mode: 2, Time: 40, Decay: 64, PreD: 12, Mod: 40, Tone: 64, Mix: 62, Level: 80 },
     },
     'burrowdly',
     {
@@ -115,7 +115,7 @@ export const PRESETS = Object.freeze({
   dark_star_dream: [
     {
       slug: 'lushphs',
-      params: { Mode: 3, Rate: 0.28, Depth: 68, Res: 52, Center: 46, Spread: 90, Mix: 50, Level: 80 },
+      params: { Mode: 3, Rate: 2, Depth: 68, Res: 52, Center: 46, Spread: 90, Mix: 50, Level: 80 },
     },
     {
       slug: 'amnesiadly',
