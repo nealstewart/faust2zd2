@@ -16,45 +16,45 @@
   "params": [
     {
       "name": "Trim",
-      "max": 100,
       "default": 20,
-      "explanation": "Tascam -10 dBV preamp Trim overload (0 = clean strip, 100 = thick uPC4570/4565 crunch)."
+      "explanation": "Tascam -10 dBV preamp Trim overload (0 = clean strip, 100 = thick uPC4570/4565 crunch).",
+      "max": 100
     },
     {
       "name": "Low",
-      "max": 100,
       "default": 50,
-      "explanation": "100 Hz Tascam Baxandall Low shelf pre-DAT (50 = flat, +/-12 dB)."
+      "explanation": "100 Hz Tascam Baxandall Low shelf pre-DAT (50 = flat, +/-12 dB).",
+      "max": 100
     },
     {
       "name": "Mid",
-      "max": 100,
       "default": 55,
-      "explanation": "1.5 kHz Tascam Mid bell pre-DAT (50 = flat, +/-12 dB)."
+      "explanation": "1.5 kHz Tascam Mid bell pre-DAT (50 = flat, +/-12 dB).",
+      "max": 100
     },
     {
       "name": "High",
-      "max": 100,
       "default": 50,
-      "explanation": "10 kHz Tascam Baxandall High shelf pre-DAT (50 = flat, +/-12 dB)."
+      "explanation": "10 kHz Tascam Baxandall High shelf pre-DAT (50 = flat, +/-12 dB).",
+      "max": 100
     },
     {
       "name": "DAT",
-      "max": 100,
       "default": 50,
-      "explanation": "1990s DAT Rec Level into tight input op-amp buffer, steep AA filter, and hard 0 dBFS 16-bit ADC ceiling."
+      "explanation": "1990s DAT Rec Level into tight input op-amp buffer, steep AA filter, and hard 0 dBFS 16-bit ADC ceiling.",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Parallel dry/wet blend (100 = full Tascam + DAT chain)."
+      "explanation": "Parallel dry/wet blend (100 = full Tascam + DAT chain).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output trim (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

@@ -26,33 +26,33 @@
     },
     {
       "name": "Sust",
-      "max": 100,
       "default": 70,
-      "explanation": "Dual-stage cascaded fuzz sustain (0 = woolly crunch, 70 = classic wall of fuzz, 100 = infinite sustain)."
+      "explanation": "Dual-stage cascaded fuzz sustain (0 = woolly crunch, 70 = classic wall of fuzz, 100 = infinite sustain).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 52,
-      "explanation": "Classic parallel LPF/HPF Major Moot tone stack (0 = dark bass, 50 = classic scooped noon, 100 = bright bite)."
+      "explanation": "Classic parallel LPF/HPF Major Moot tone stack (0 = dark bass, 50 = classic scooped noon, 100 = bright bite).",
+      "max": 100
     },
     {
       "name": "Mids",
-      "max": 100,
       "default": 35,
-      "explanation": "1.05 kHz midrange contour (0 = deep scoop, 35 = stock Muff scoop, 55 = flat, 100 = band-cutting mid hump)."
+      "explanation": "1.05 kHz midrange contour (0 = deep scoop, 35 = stock Muff scoop, 55 = flat, 100 = band-cutting mid hump).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Parallel dry/wet blend (100 = full Muff fuzz, 65-85 preserves chord clarity)."
+      "explanation": "Parallel dry/wet blend (100 = full Muff fuzz, 65-85 preserves chord clarity).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output recovery level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

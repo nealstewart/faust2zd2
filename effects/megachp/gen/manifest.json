@@ -27,39 +27,39 @@
     },
     {
       "name": "Rate",
-      "max": 100,
       "default": 52,
-      "explanation": "Z80 PCM / MEGA CHIP sample-and-hold clock (0 = 4 kHz crusty speech PCM, 52 = 16 kHz Streets of Rage PCM, 100 = 44.1 kHz)."
+      "explanation": "Z80 PCM / MEGA CHIP sample-and-hold clock (0 = 4 kHz crusty speech PCM, 52 = 16 kHz Streets of Rage PCM, 100 = 44.1 kHz).",
+      "max": 100
     },
     {
       "name": "Bits",
-      "max": 100,
       "default": 55,
-      "explanation": "DAC bit-depth quantization (0 = clean 15-bit, 55 = MEGA CHIP 9-bit DAC, 67 = Z80 8-bit PCM, 100 = 4.5-bit crunch)."
+      "explanation": "DAC bit-depth quantization (0 = clean 15-bit, 55 = MEGA CHIP 9-bit DAC, 67 = Z80 8-bit PCM, 100 = 4.5-bit crunch).",
+      "max": 100
     },
     {
       "name": "Ladder",
-      "max": 100,
       "default": 60,
-      "explanation": "MEGA CHIP 9-bit resistor-ladder zero-crossing discontinuity ('ladder effect' crossover buzz on quiet tails)."
+      "explanation": "MEGA CHIP 9-bit resistor-ladder zero-crossing discontinuity ('ladder effect' crossover buzz on quiet tails).",
+      "max": 100
     },
     {
       "name": "DMAJit",
-      "max": 100,
       "default": 35,
-      "explanation": "Z80 / 68000 DMA bus-contention sample clock jitter (59.92 Hz VBlank & scanline stutter)."
+      "explanation": "Z80 / 68000 DMA bus-contention sample clock jitter (59.92 Hz VBlank & scanline stutter).",
+      "max": 100
     },
     {
       "name": "Drive",
-      "max": 100,
       "default": 35,
-      "explanation": "Pre-DAC 9-bit digital rail & Genesis LM324/CXA1034P op-amp overdrive (auto-level compensated)."
+      "explanation": "Pre-DAC 9-bit digital rail & Genesis LM324/CXA1034P op-amp overdrive (auto-level compensated).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

@@ -16,15 +16,15 @@
   "params": [
     {
       "name": "Gain",
-      "max": 100,
       "default": 42,
-      "explanation": "Dual-gang JFET cascade drive (15 = clean chime boost, 42 = jangly edge-of-breakup, 100 = gritty fuzz-drive)."
+      "explanation": "Dual-gang JFET cascade drive (15 = clean chime boost, 42 = jangly edge-of-breakup, 100 = gritty fuzz-drive).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 55,
-      "explanation": "BD-2 contour (0 = warm 725 Hz mid-peak, 50 = flat transparent, 100 = treble-booster sparkle)."
+      "explanation": "BD-2 contour (0 = warm 725 Hz mid-peak, 50 = flat transparent, 100 = treble-booster sparkle).",
+      "max": 100
     },
     {
       "name": "Phat",
@@ -37,15 +37,15 @@
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Parallel dry/wet blend (100 = full BD-2 overdrive, 50-80 = sparkling parallel chime)."
+      "explanation": "Parallel dry/wet blend (100 = full BD-2 overdrive, 50-80 = sparkling parallel chime).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     },
     {

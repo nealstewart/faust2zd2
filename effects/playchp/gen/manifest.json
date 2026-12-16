@@ -16,15 +16,15 @@
   "params": [
     {
       "name": "Rate",
-      "max": 100,
       "default": 56,
-      "explanation": "SPU voice sample clock (0 = 6 kHz dark loop, 56 = 22.05 kHz VAG, 89 = 37.8 kHz XA, 100 = 44.1 kHz)."
+      "explanation": "SPU voice sample clock (0 = 6 kHz dark loop, 56 = 22.05 kHz VAG, 89 = 37.8 kHz XA, 100 = 44.1 kHz).",
+      "max": 100
     },
     {
       "name": "ADPCM",
-      "max": 100,
       "default": 50,
-      "explanation": "4-bit XA ADPCM intensity and predictor drive (0 = 16-bit PCM, 50 = 4-bit XA, 100 = slope-overload crunch)."
+      "explanation": "4-bit XA ADPCM intensity and predictor drive (0 = 16-bit PCM, 50 = 4-bit XA, 100 = slope-overload crunch).",
+      "max": 100
     },
     {
       "name": "Pred",
@@ -40,21 +40,21 @@
     },
     {
       "name": "Gauss",
-      "max": 100,
       "default": 75,
-      "explanation": "DAC reconstruction (0 = ZOH steps, 35 = linear, 75 = PS1 4-point Gaussian, 100 = warm pillow)."
+      "explanation": "DAC reconstruction (0 = ZOH steps, 35 = linear, 75 = PS1 4-point Gaussian, 100 = warm pillow).",
+      "max": 100
     },
     {
       "name": "Width",
-      "max": 100,
       "default": 100,
-      "explanation": "Stereo sample width (0 = mono 512KB RAM-saver voice, 100 = full stereo)."
+      "explanation": "Stereo sample width (0 = mono 512KB RAM-saver voice, 100 = full stereo).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

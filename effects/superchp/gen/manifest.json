@@ -38,33 +38,33 @@
     },
     {
       "name": "Rate",
-      "max": 28,
       "default": 14,
-      "explanation": "BRR voice sample rate into the 32 kHz S-DSP Gaussian interpolator (4..32 kHz)."
+      "explanation": "BRR voice sample rate into the 32 kHz S-DSP Gaussian interpolator (4..32 kHz).",
+      "max": 28
     },
     {
       "name": "Gauss",
-      "max": 100,
       "default": 75,
-      "explanation": "SNES 4-point Gaussian interpolator warmth / blanket rolloff (0 = crisp linear/ZOH, 75 = authentic SNES, 100 = extra cloudy)."
+      "explanation": "SNES 4-point Gaussian interpolator warmth / blanket rolloff (0 = crisp linear/ZOH, 75 = authentic SNES, 100 = extra cloudy).",
+      "max": 100
     },
     {
       "name": "BrrGrit",
-      "max": 100,
       "default": 55,
-      "explanation": "4-bit BRR ADPCM compression & adaptive nibble quantization grit (0 = clean 16-bit, 55 = authentic BRR, 100 = crushed)."
+      "explanation": "4-bit BRR ADPCM compression & adaptive nibble quantization grit (0 = clean 16-bit, 55 = authentic BRR, 100 = crushed).",
+      "max": 100
     },
     {
       "name": "Drive",
-      "max": 100,
       "default": 15,
-      "explanation": "Pre-BRR input overdrive with S-DSP 16-bit saturation (0..100)."
+      "explanation": "Pre-BRR input overdrive with S-DSP 16-bit saturation (0..100).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity gain).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

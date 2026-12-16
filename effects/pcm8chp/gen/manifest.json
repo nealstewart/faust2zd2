@@ -27,39 +27,39 @@
     },
     {
       "name": "Rate",
-      "max": 29,
       "default": 18,
-      "explanation": "Ricoh RF5C164 PCM clock rate (4..33 kHz; 33 = max 32.55 kHz)."
+      "explanation": "Ricoh RF5C164 PCM clock rate (4..33 kHz; 33 = max 32.55 kHz).",
+      "max": 29
     },
     {
       "name": "Bits",
-      "max": 100,
       "default": 55,
-      "explanation": "8-bit sign-magnitude PCM grit (0 = clean 16-bit CD-DA, 55 = authentic 8-bit RF5C164, 100 = crunchy 4.5-bit)."
+      "explanation": "8-bit sign-magnitude PCM grit (0 = clean 16-bit CD-DA, 55 = authentic 8-bit RF5C164, 100 = crunchy 4.5-bit).",
+      "max": 100
     },
     {
       "name": "ClkJit",
-      "max": 100,
       "default": 20,
-      "explanation": "Random S&H RF5C164 clock jitter & drift (0 = crystal-locked, 100 = unstable clock)."
+      "explanation": "Random S&H RF5C164 clock jitter & drift (0 = crystal-locked, 100 = unstable clock).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 65,
-      "explanation": "Analog reconstruction low-pass filter trim (0 = dark, 100 = bright)."
+      "explanation": "Analog reconstruction low-pass filter trim (0 = dark, 100 = bright).",
+      "max": 100
     },
     {
       "name": "Drive",
-      "max": 100,
       "default": 15,
-      "explanation": "Pre-PCM input overdrive (0..100)."
+      "explanation": "Pre-PCM input overdrive (0..100).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity gain).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

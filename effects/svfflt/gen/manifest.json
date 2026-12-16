@@ -39,27 +39,27 @@
     },
     {
       "name": "Freq",
-      "max": 100,
       "default": 11,
-      "explanation": "Filter cutoff frequency (80..12000 Hz)."
+      "explanation": "Filter cutoff frequency (80..12000 Hz).",
+      "max": 100
     },
     {
       "name": "Res",
-      "max": 100,
       "default": 35,
-      "explanation": "Resonance amount (0..100; >75 pushes into self-oscillation)."
+      "explanation": "Resonance amount (0..100; >75 pushes into self-oscillation).",
+      "max": 100
     },
     {
       "name": "Drive",
-      "max": 100,
       "default": 30,
-      "explanation": "Linear input drive (1x..12x) into the filter's fixed analog rails (0..100)."
+      "explanation": "Linear input drive (1x..12x) into the filter's fixed analog rails (0..100).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity gain).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

@@ -16,39 +16,39 @@
   "params": [
     {
       "name": "HPF",
-      "max": 100,
       "default": 20,
-      "explanation": "2-pole Butterworth high-pass cutoff (60..160 Hz; 80 Hz preserves male chest warmth)."
+      "explanation": "2-pole Butterworth high-pass cutoff (60..160 Hz; 80 Hz preserves male chest warmth).",
+      "max": 100
     },
     {
       "name": "Gate",
-      "max": 40,
       "default": 15,
-      "explanation": "Smart vocal gate open threshold (-55..-15 dBFS; close is 5 dB lower + 100 ms hold)."
+      "explanation": "Smart vocal gate open threshold (-55..-15 dBFS; close is 5 dB lower + 100 ms hold).",
+      "max": 40
     },
     {
       "name": "Floor",
-      "max": 40,
       "default": 22,
-      "explanation": "Gate closed floor clamp (-40..0 dB; default -18 dB tames feedback without dead dropouts)."
+      "explanation": "Gate closed floor clamp (-40..0 dB; default -18 dB tames feedback without dead dropouts).",
+      "max": 40
     },
     {
       "name": "DeEss",
-      "max": 100,
       "default": 50,
-      "explanation": "5.2 kHz relative split-band de-esser sensitivity (0..100; capped at -10 dB max cut)."
+      "explanation": "5.2 kHz relative split-band de-esser sensitivity (0..100; capped at -10 dB max cut).",
+      "max": 100
     },
     {
       "name": "Drive",
-      "max": 24,
       "default": 4,
-      "explanation": "Pre-clipper vocal drive / peak catcher saturation (0..12 dB; 0 dB is unity)."
+      "explanation": "Pre-clipper vocal drive / peak catcher saturation (0..12 dB; 0 dB is unity).",
+      "max": 24
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity gain).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

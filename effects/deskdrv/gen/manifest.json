@@ -6,7 +6,7 @@
   "display": "DESK DRV",
   "badge": "DK",
   "description": "Overdriven compact analog console channel strip preamp with soft clipping and 3-band EQ. Thanks to Greg Mackie (1202/CR-1604 console preamp circuit).",
-  "dspload": 42.29,
+  "dspload": 35,
   "kernel": "deskdrv.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -16,39 +16,39 @@
   "params": [
     {
       "name": "Gain",
-      "max": 100,
       "default": 55,
-      "explanation": "Console mic-preamp Trim overload (0 = warm glue, 100 = crushed gabber/EBM)."
+      "explanation": "Console mic-preamp Trim overload (0 = warm glue, 100 = crushed gabber/EBM).",
+      "max": 100
     },
     {
       "name": "Low",
-      "max": 100,
       "default": 50,
-      "explanation": "80 Hz Mackie channel-strip Low shelf (50 = flat, 0 = -15 dB cut, 100 = +15 dB boost)."
+      "explanation": "80 Hz Mackie channel-strip Low shelf (50 = flat, 0 = -15 dB cut, 100 = +15 dB boost).",
+      "max": 100
     },
     {
       "name": "Mid",
-      "max": 100,
       "default": 60,
-      "explanation": "2.5 kHz Mackie channel-strip Mid bell (50 = flat, 0 = -15 dB scoop, 100 = +15 dB bite)."
+      "explanation": "2.5 kHz Mackie channel-strip Mid bell (50 = flat, 0 = -15 dB scoop, 100 = +15 dB bite).",
+      "max": 100
     },
     {
       "name": "High",
-      "max": 100,
       "default": 45,
-      "explanation": "12 kHz Mackie channel-strip High shelf (50 = flat, 0 = -15 dB dark, 100 = +15 dB air)."
+      "explanation": "12 kHz Mackie channel-strip High shelf (50 = flat, 0 = -15 dB dark, 100 = +15 dB air).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Parallel dry/wet blend (100 = full console strip)."
+      "explanation": "Parallel dry/wet blend (100 = full console strip).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Channel fader output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

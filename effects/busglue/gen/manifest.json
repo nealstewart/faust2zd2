@@ -6,7 +6,7 @@
   "display": "BUS GLUE",
   "badge": "BG",
   "description": "Transparent feed-forward stereo VCA mix-bus glue compressor with 2nd-order SC HPF, 4 dB soft knee, dual-stage auto-release, subtle VCA trim drift, and parallel mix. Thanks to Colin Sanders & Alan Smart (SSL VCA bus compressor).",
-  "dspload": 27.32,
+  "dspload": 12,
   "kernel": "busglue.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -16,21 +16,21 @@
   "params": [
     {
       "name": "Thresh",
-      "max": 48,
       "default": 28,
-      "explanation": "Compression threshold (-24 to 0 dBFS, default -10 dB)."
+      "explanation": "Compression threshold (-24 to 0 dBFS, default -10 dB).",
+      "max": 48
     },
     {
       "name": "Ratio",
-      "max": 24,
       "default": 4,
-      "explanation": "Mix-bus compression ratio (1.2:1 to 6.0:1, default 2.0:1)."
+      "explanation": "Mix-bus compression ratio (1.2:1 to 6.0:1, default 2.0:1).",
+      "max": 24
     },
     {
       "name": "Attack",
-      "max": 35,
       "default": 15,
-      "explanation": "Punch-preserving VCA attack time (5 to 40 ms, default 20 ms)."
+      "explanation": "Punch-preserving VCA attack time (5 to 40 ms, default 20 ms).",
+      "max": 35
     },
     {
       "name": "Release",
@@ -50,21 +50,21 @@
     },
     {
       "name": "SC HPF",
-      "max": 36,
       "default": 12,
-      "explanation": "2nd-order Butterworth sidechain high-pass filter (20 to 200 Hz, default 80 Hz)."
+      "explanation": "2nd-order Butterworth sidechain high-pass filter (20 to 200 Hz, default 80 Hz).",
+      "max": 36
     },
     {
       "name": "Makeup",
-      "max": 48,
       "default": 27,
-      "explanation": "Linear output makeup trim (-12 to +12 dB, default +1.5 dB)."
+      "explanation": "Linear output makeup trim (-12 to +12 dB, default +1.5 dB).",
+      "max": 48
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 100,
-      "explanation": "Parallel dry/wet blend (0 to 100%, default 100%)."
+      "explanation": "Parallel dry/wet blend (0 to 100%, default 100%).",
+      "max": 100
     }
   ],
   "credits": "Colin Sanders & Alan Smart (SSL 4000 G-series VCA mix-bus compressor)",

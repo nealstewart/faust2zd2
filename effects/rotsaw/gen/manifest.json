@@ -16,51 +16,51 @@
   "params": [
     {
       "name": "Dist",
-      "max": 100,
       "default": 68,
-      "explanation": "Cascaded HM-2 chainsaw clipping gain (0..100)."
+      "explanation": "Cascaded HM-2 chainsaw clipping gain (0..100).",
+      "max": 100
     },
     {
       "name": "Col L",
-      "max": 100,
       "default": 80,
-      "explanation": "HM-2 ~90-110 Hz low punch."
+      "explanation": "HM-2 ~90-110 Hz low punch.",
+      "max": 100
     },
     {
       "name": "Col H",
-      "max": 100,
       "default": 78,
-      "explanation": "HM-2 ~1.15 kHz + ~3.0 kHz active gyrator chainsaw snarl."
+      "explanation": "HM-2 ~1.15 kHz + ~3.0 kHz active gyrator chainsaw snarl.",
+      "max": 100
     },
     {
       "name": "Fault",
-      "max": 100,
       "default": 40,
-      "explanation": "Fault character from dense oxidized chatter (0) to sparse failing-jack cutouts (1)."
+      "explanation": "Fault character from dense oxidized chatter (0) to sparse failing-jack cutouts (1).",
+      "max": 100
     },
     {
       "name": "Sag",
-      "max": 100,
       "default": 72,
-      "explanation": "Starved-9V rail collapse and contact dropout depth."
+      "explanation": "Starved-9V rail collapse and contact dropout depth.",
+      "max": 100
     },
     {
       "name": "Recov",
-      "max": 100,
       "default": 35,
-      "explanation": "Squared RC 9V rail recovery time (2 ms micro-crackle to 400 ms molten sag)."
+      "explanation": "Squared RC 9V rail recovery time (2 ms micro-crackle to 400 ms molten sag).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (100 = full starved chainsaw, 70-85 preserves punch)."
+      "explanation": "Parallel dry/wet blend (100 = full starved chainsaw, 70-85 preserves punch).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

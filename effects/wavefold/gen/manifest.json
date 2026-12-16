@@ -6,7 +6,7 @@
   "display": "WAVEFLD",
   "badge": "WF",
   "description": "4x-oversampled ADAA West-Coast analog wavefolder (Buchla/Lockhart/Serge/Clip) with symmetry bias, pre-fold smoothing LPF, and post-fold tone. Thanks to Fabian Esqueda, Julian Parker & Vesa Valimaki (ADAA wavefolding), Don Buchla (259 folder), Bryan Lockhart (BJT folder), and Serge Tcherepnin (Wave Multiplier).",
-  "dspload": 22.58,
+  "dspload": 23,
   "kernel": "wavefold.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -27,39 +27,39 @@
     },
     {
       "name": "Fold",
-      "max": 100,
       "default": 45,
-      "explanation": "Wavefolder drive / number of folds (0 = warm saturation, 45 = juicy fold, 100 = multi-fold metallic harmonics)."
+      "explanation": "Wavefolder drive / number of folds (0 = warm saturation, 45 = juicy fold, 100 = multi-fold metallic harmonics).",
+      "max": 100
     },
     {
       "name": "Sym",
-      "max": 100,
       "default": 50,
-      "explanation": "Symmetry / DC bias offset (50 = symmetric odd harmonics; <50 or >50 adds asymmetric even harmonics & vocal formants)."
+      "explanation": "Symmetry / DC bias offset (50 = symmetric odd harmonics; <50 or >50 adds asymmetric even harmonics & vocal formants).",
+      "max": 100
     },
     {
       "name": "PreLP",
-      "max": 100,
       "default": 70,
-      "explanation": "Pre-fold low-pass filter (0 = dark 350 Hz rubbery fundamental, 100 = wide open 16 kHz)."
+      "explanation": "Pre-fold low-pass filter (0 = dark 350 Hz rubbery fundamental, 100 = wide open 16 kHz).",
+      "max": 100
     },
     {
       "name": "Tone",
-      "max": 100,
       "default": 65,
-      "explanation": "Post-fold low-pass tone control (0 = dark 600 Hz, 100 = bright open overtones)."
+      "explanation": "Post-fold low-pass tone control (0 = dark 600 Hz, 100 = bright open overtones).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (0 = dry, 85 = punchy folded blend, 100 = full wet)."
+      "explanation": "Parallel dry/wet blend (0 = dry, 85 = punchy folded blend, 100 = full wet).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Master output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

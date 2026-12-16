@@ -16,51 +16,51 @@
   "params": [
     {
       "name": "Dist",
-      "max": 100,
       "default": 72,
-      "explanation": "LM308 gain + 1N914 silicon diode drive."
+      "explanation": "LM308 gain + 1N914 silicon diode drive.",
+      "max": 100
     },
     {
       "name": "Fltr",
-      "max": 100,
       "default": 25,
-      "explanation": "Classic RAT backwards Filter tone control (0 = bright, 100 = dark)."
+      "explanation": "Classic RAT backwards Filter tone control (0 = bright, 100 = dark).",
+      "max": 100
     },
     {
       "name": "Tight",
-      "max": 100,
       "default": 35,
-      "explanation": "Sub-anchor / Ruetz bass cut (0 = massive sub, 100 = tight RAT bark)."
+      "explanation": "Sub-anchor / Ruetz bass cut (0 = massive sub, 100 = tight RAT bark).",
+      "max": 100
     },
     {
       "name": "Fault",
-      "max": 100,
       "default": 40,
-      "explanation": "Fault character from dense oxidized chatter (0) to sparse failing-jack cutouts (1)."
+      "explanation": "Fault character from dense oxidized chatter (0) to sparse failing-jack cutouts (1).",
+      "max": 100
     },
     {
       "name": "Sag",
-      "max": 100,
       "default": 72,
-      "explanation": "LM308 slew-rate collapse and intermittent 1N914 diode-lift depth."
+      "explanation": "LM308 slew-rate collapse and intermittent 1N914 diode-lift depth.",
+      "max": 100
     },
     {
       "name": "Recov",
-      "max": 100,
       "default": 35,
-      "explanation": "Squared RC recovery time (2 ms micro-crackle to 400 ms molten sludge)."
+      "explanation": "Squared RC recovery time (2 ms micro-crackle to 400 ms molten sludge).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (100 = full starved RAT, 70-85 preserves punch)."
+      "explanation": "Parallel dry/wet blend (100 = full starved RAT, 70-85 preserves punch).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

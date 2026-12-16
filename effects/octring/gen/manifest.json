@@ -6,7 +6,7 @@
   "display": "OCT RING",
   "badge": "SH",
   "description": "True-stereo Hellektro Octave/Ring-Mod Fuzz: isolated dual full-wave rectifier octave gnarl, detuned stereo ring modulator, shared starved-BJT gate/sag, and 4x oversampled gated velcro fuzz. Thanks to Roger Mayer (Octavia octave-fuzz rectifier).",
-  "dspload": 33.5,
+  "dspload": 42,
   "kernel": "octring.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -16,39 +16,39 @@
   "params": [
     {
       "name": "Fuzz",
-      "max": 100,
       "default": 60,
-      "explanation": "Gated velcro fuzz drive (0..100)."
+      "explanation": "Gated velcro fuzz drive (0..100).",
+      "max": 100
     },
     {
       "name": "Oct",
-      "max": 100,
       "default": 55,
-      "explanation": "Octavia/Superfuzz full-wave rectifier upper-octave gnarl (0..100)."
+      "explanation": "Octavia/Superfuzz full-wave rectifier upper-octave gnarl (0..100).",
+      "max": 100
     },
     {
       "name": "Ring",
-      "max": 100,
       "default": 35,
-      "explanation": "Internal sine-carrier Ring Modulator depth (0 = pure octave fuzz, 100 = full robotic ring)."
+      "explanation": "Internal sine-carrier Ring Modulator depth (0 = pure octave fuzz, 100 = full robotic ring).",
+      "max": 100
     },
     {
       "name": "Freq",
-      "max": 100,
       "default": 35,
-      "explanation": "Ring Mod carrier frequency (40 Hz demonic growl -> 1200 Hz metallic shriek)."
+      "explanation": "Ring Mod carrier frequency (40 Hz demonic growl -> 1200 Hz metallic shriek).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 80,
-      "explanation": "Parallel dry/wet blend (60-85 keeps vocals intelligible while ripping)."
+      "explanation": "Parallel dry/wet blend (60-85 keeps vocals intelligible while ripping).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

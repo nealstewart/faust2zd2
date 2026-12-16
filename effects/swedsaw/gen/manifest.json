@@ -6,7 +6,7 @@
   "display": "SWED SAW",
   "badge": "SW",
   "description": "True-stereo high-gain Swedish chainsaw distortion with shared thermal sag, PCB crosstalk, and dual-band resonant mid/high gyrator EQ. Thanks to Yoshinori Ikegami (Boss HM-2 gyrator-EQ distortion circuit).",
-  "dspload": 32.55,
+  "dspload": 58,
   "kernel": "swedsaw.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -16,33 +16,33 @@
   "params": [
     {
       "name": "Dist",
-      "max": 100,
       "default": 75,
-      "explanation": "Cascaded dual-stage chainsaw clipping gain (0..100; dime it for Swedish buzz!)."
+      "explanation": "Cascaded dual-stage chainsaw clipping gain (0..100; dime it for Swedish buzz!).",
+      "max": 100
     },
     {
       "name": "Col L",
-      "max": 100,
       "default": 75,
-      "explanation": "HM-2 ~90 Hz active gyrator low punch (50 = neutral, 100 = dimed wall)."
+      "explanation": "HM-2 ~90 Hz active gyrator low punch (50 = neutral, 100 = dimed wall).",
+      "max": 100
     },
     {
       "name": "Col H",
-      "max": 100,
       "default": 85,
-      "explanation": "HM-2 ~1.15 kHz + ~3.0 kHz active gyrator chainsaw snarl (50 = neutral, 100 = full buzz)."
+      "explanation": "HM-2 ~1.15 kHz + ~3.0 kHz active gyrator chainsaw snarl (50 = neutral, 100 = full buzz).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (100 = pure chainsaw, 65-85 keeps vocals razor-clear)."
+      "explanation": "Parallel dry/wet blend (100 = pure chainsaw, 65-85 keeps vocals razor-clear).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

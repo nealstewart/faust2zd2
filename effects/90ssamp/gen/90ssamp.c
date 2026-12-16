@@ -135,7 +135,11 @@ static inline float sh_dread_1_fast(const float *restrict buf, uint32_t wpos, fl
 
 /* Integer delay tap reader on a power-of-two ring buffer (`de.delay` in stdfaust.lib/delays.lib) */
 static inline float sh_dread_i(const float *restrict buf, uint32_t wpos, float d) {
+#if defined(__TI_COMPILER_VERSION__) && !defined(__clang__)
+    int id = _spint(d);
+#else
     int id = (int)(d + 0.5f);
+#endif
     if (id < 0)
         id = 0;
     else if (id > (int)SH_DELAY_MASK)
@@ -212,7 +216,11 @@ static inline float sh_ceilf(float x) {
 }
 
 static inline float sh_roundf(float x) {
+#if defined(__TI_COMPILER_VERSION__) && !defined(__clang__)
+    return (float)_spint(x);
+#else
     return sh_floorf(x + 0.5f);
+#endif
 }
 
 static inline float sh_signf(float x) {
@@ -226,40 +234,35 @@ static inline float sh_fmodf(float x, float y) {
 }
 
 static inline float sh_sqrtf(float x) {
-    if (!(x > 1.0e-18f))
-        return 0.0f;
+    float px = (x > 0.0f) ? x : 0.0f;
 #ifdef __TI_COMPILER_VERSION__
-    float rs = _rsqrsp(x);
-    rs = rs * (1.5f - 0.5f * x * rs * rs);
-    rs = rs * (1.5f - 0.5f * x * rs * rs);
-    return x * rs;
+    float rs = _rsqrsp(px + 1.0e-18f);
 #else
     union {
         float f;
         uint32_t u;
     } v;
-    v.f = x;
+    v.f = px + 1.0e-18f;
     v.u = 0x5f3759dfu - (v.u >> 1);
     float rs = v.f;
-    rs = rs * (1.5f - 0.5f * x * rs * rs);
-    rs = rs * (1.5f - 0.5f * x * rs * rs);
-    return x * rs;
 #endif
+    float hx = 0.5f * px;
+    rs = rs * (1.5f - hx * rs * rs);
+    rs = rs * (1.5f - hx * rs * rs);
+    return (hx + hx) * rs;
 }
 
 /* Parabolic sine approximation on radians x (<0.08% THD, 0 CALLs) */
 static inline float sh_sinf(float x) {
-    float p = x * 0.318309886f;
-    float half = (p + 1.0f) * 0.5f;
-    int ih = (int)half;
-    float fh = (float)ih;
-    if (fh > half)
-        fh -= 1.0f;
-    float u = (half - fh) * 2.0f - 1.0f;
-    float au = (u < 0.0f) ? -u : u;
-    float y = 4.0f * u * (1.0f - au);
-    float ay = (y < 0.0f) ? -y : y;
-    return y + 0.225f * (y * ay - y);
+    float t = x * 0.159154943f;
+#if defined(__TI_COMPILER_VERSION__) && !defined(__clang__)
+    float f = t - (float)_spint(t);
+#else
+    float f = t - sh_floorf(t + 0.5f);
+#endif
+    float u = f + f;
+    float y = 4.0f * u * (1.0f - sh_fabsf(u));
+    return y * (0.775f + 0.225f * sh_fabsf(y));
 }
 
 static inline float sh_cosf(float x) {
@@ -280,43 +283,33 @@ static inline float sh_tanhf(float x) {
     return c * (27.0f + c2) * sh_rcp_pos(27.0f + 9.0f * c2);
 }
 
-/* Fast IEEE-754 + cubic polynomial expf(x) */
+/* Fast IEEE-754 + cubic polynomial expf(x) (branchless via +127 shift + bit-space mantissa) */
 static inline float sh_expf(float x) {
     float c = sh_clipf(x, -20.0f, 20.0f);
-    float t = c * 1.44269504f;
-    int i = (int)t;
-    float fi = (float)i;
-    if (fi > t) {
-        i -= 1;
-        fi -= 1.0f;
-    }
-    float f = t - fi;
-    float p = 1.0f + f * (0.6931472f + f * (0.2402265f + f * 0.0555041f));
+    float u = c * 1.44269504f + 127.0f;
+    int i = (int)u;
+    float f = u - (float)i;
+    float m = f * (0.6931472f + f * (0.2402265f + f * 0.0555041f));
     union {
         uint32_t u;
         float f;
-    } scale;
-    scale.u = (uint32_t)((i + 127) << 23);
-    return p * scale.f;
+    } out;
+    out.u = (uint32_t)(int)(8388608.0f * ((float)i + m));
+    return out.f;
 }
 
 /* Fast IEEE-754 + cubic polynomial exp2f(x) = 2^x (avoids sh_logf(2.0f) in pow(2.0f, x)) */
 static inline float sh_exp2f(float x) {
-    float t = sh_clipf(x, -28.0f, 28.0f);
-    int i = (int)t;
-    float fi = (float)i;
-    if (fi > t) {
-        i -= 1;
-        fi -= 1.0f;
-    }
-    float f = t - fi;
-    float p = 1.0f + f * (0.6931472f + f * (0.2402265f + f * 0.0555041f));
+    float u = sh_clipf(x, -28.0f, 28.0f) + 127.0f;
+    int i = (int)u;
+    float f = u - (float)i;
+    float m = f * (0.6931472f + f * (0.2402265f + f * 0.0555041f));
     union {
         uint32_t u;
         float f;
-    } scale;
-    scale.u = (uint32_t)((i + 127) << 23);
-    return p * scale.f;
+    } out;
+    out.u = (uint32_t)(int)(8388608.0f * ((float)i + m));
+    return out.f;
 }
 
 /* Exact floor(log2(x)) for x > 0 via IEEE-754 biased exponent extraction (0 transcendentals) */
@@ -347,26 +340,24 @@ static inline float sh_exp2_floor_log2f(float x) {
 
 /* Fast IEEE-754 exponent extraction + Padé logf(x) */
 static inline float sh_logf(float x) {
-    if (!(x > 1.0e-18f))
-        return -41.4f;
+    float sx = (x > 1.0e-18f) ? x : 1.0e-18f;
     union {
         float f;
         uint32_t u;
     } v;
-    v.f = x;
+    v.f = sx;
     int exp2 = (int)((v.u >> 23) & 0xFFu) - 127;
     v.u = (v.u & 0x007FFFFFu) | 0x3F800000u;
     float m = v.f;
-    float z = (m - 1.0f) * sh_rcp(m + 1.0f);
+    float z = (m - 1.0f) * sh_rcp_pos(m + 1.0f);
     float z2 = z * z;
     float ln_m = 2.0f * z * (1.0f + z2 * (0.3333333f + z2 * 0.2f));
     return ((float)exp2) * 0.69314718f + ln_m;
 }
 
 static inline float sh_powf(float base, float exponent) {
-    if (!(base > 1.0e-18f))
-        return 0.0f;
-    return sh_expf(exponent * sh_logf(base));
+    float r = sh_expf(exponent * sh_logf(base));
+    return (base > 1.0e-18f) ? r : 0.0f;
 }
 
 static inline float sh_log2f(float x) {
@@ -692,6 +683,17 @@ void SH_AUDIO_FN(void **instance, void **ctx) {
     st_fRec9_1 = _sh_s16_0 * fSlow10 + _sh_p16_0 * st_fRec9_1;
     st_fRec12_1 = _sh_s16_0 * fSlow12 + _sh_p16_0 * st_fRec12_1;
     st_fRec14_1 = _sh_s16_0 * fSlow15 + _sh_p16_0 * st_fRec14_1;
+    float fTemp1 = sh_maxf(1.8e+02f, sh_minf(st_fConst4, st_fRec3_1));
+    float fTemp2 = sh_tanf(st_fConst5 * fTemp1);
+    float fTemp3 = 1.0f + fTemp2 * (fTemp2 + sh_maxf(0.14f, 1.414f - 1.274f * sh_sqrtf(st_fRec2_1)));
+    float fTemp4 = sh_maxf(0.05f, sh_minf(1.0f, fSlow9 * st_fRec6_1));
+    int iTemp5 = fTemp4 >= 0.999f;
+    float fTemp8 = 1.0f + st_fRec9_1 * (2.2f + 2.1f * st_fRec9_1);
+    float fTemp9 = 1.0f + st_fRec9_1 * (2.4f + 5.6f * st_fRec9_1);
+    int iTemp16 = st_fRec12_1 < 0.01f;
+    float fTemp17 = sh_maxf(18.0f, 4096.0f * sh_powf(0.0044f, st_fRec12_1));
+    float fTemp22 = sh_expf(-(st_fConst12 * sh_minf(1.18f * fTemp1, st_fConst11)));
+    float fTemp23 = 1.0f - fTemp22;
 
     /* ---- 5. FAUST sample-rate loop (16 frames, stereo in-place) -------- */
 #ifdef __TI_COMPILER_VERSION__
@@ -714,18 +716,10 @@ void SH_AUDIO_FN(void **instance, void **ctx) {
 
         float fTemp0 = (float)(in0);
 
-        float fTemp1 = sh_maxf(1.8e+02f, sh_minf(st_fConst4, st_fRec3_1));
-        float fTemp2 = sh_tanf(st_fConst5 * fTemp1);
-        float fTemp3 = 1.0f + fTemp2 * (fTemp2 + sh_maxf(0.14f, 1.414f - 1.274f * sh_sqrtf(st_fRec2_1)));
-
-        float fTemp4 = sh_maxf(0.05f, sh_minf(1.0f, fSlow9 * st_fRec6_1));
-        int iTemp5 = fTemp4 >= 0.999f;
         float fTemp6 = fTemp4 + st_fRec7_1;
         st_fRec7_0 = ((iTemp5) ? 0.0f : fTemp6 - sh_floorf(fTemp6));
         int iTemp7 = (((fTemp6 >= 1.0f) ? 1.0f : 0.0f) > 0.5f) | iTemp5;
 
-        float fTemp8 = 1.0f + st_fRec9_1 * (2.2f + 2.1f * st_fRec9_1);
-        float fTemp9 = 1.0f + st_fRec9_1 * (2.4f + 5.6f * st_fRec9_1);
         st_fRec11_0 = st_fConst8 * fTemp0 + st_fConst7 * st_fRec11_1;
         float fTemp10 = fTemp0 - st_fRec11_0;
         st_fRec10_0 = st_fConst9 * st_fRec10_1 + st_fConst10 * fTemp10;
@@ -735,8 +729,6 @@ void SH_AUDIO_FN(void **instance, void **ctx) {
         float fTemp14 = sh_fabsf(fTemp13);
         float fTemp15 = ((fTemp13 >= 0.0f) ? 1.0f : -1.0f);
 
-        int iTemp16 = st_fRec12_1 < 0.01f;
-        float fTemp17 = sh_maxf(18.0f, 4096.0f * sh_powf(0.0044f, st_fRec12_1));
         float fTemp18 = ((iTemp7) ? ((fTemp14 < 1e-05f) ? 0.0f : ((iTemp16) ? fTemp13 : sh_fdiv(fTemp15 * sh_floorf(0.5f + fTemp14 * fTemp17), fTemp17)) + ((fTemp14 > 0.0001f) ? fSlow13 * st_fRec12_1 * fTemp15 : 0.0f)) : st_fRec8_1);
         st_fRec8_0 = fTemp18;
         float fTemp19 = st_fRec4_1 + fTemp2 * (fTemp18 - st_fRec5_1);
@@ -744,8 +736,7 @@ void SH_AUDIO_FN(void **instance, void **ctx) {
         st_fRec4_0 = 2.0f * fTemp20 * (1.0f - 0.11f * mydsp_faustpower2_f(fTemp20)) - st_fRec4_1;
         float fTemp21 = st_fRec5_1 + sh_fdiv(fTemp2 * fTemp19, fTemp3);
         st_fRec5_0 = 2.0f * fTemp21 - st_fRec5_1;
-        float fTemp22 = sh_expf(-(st_fConst12 * sh_minf(1.18f * fTemp1, st_fConst11)));
-        float fTemp23 = 1.0f - fTemp22;
+
         st_fRec13_0 = st_fRec13_1 * fTemp22 + fTemp21 * fTemp23;
         float fTemp24 = ((iSlow2) ? fTemp18 : fTemp21 + fSlow14 * (st_fRec13_0 - fTemp21));
         st_fRec1_0 = st_fConst13 * st_fRec1_1 + st_fConst14 * fTemp24;

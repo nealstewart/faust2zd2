@@ -16,33 +16,33 @@
   "params": [
     {
       "name": "Dist",
-      "max": 100,
       "default": 65,
-      "explanation": "LM308 gain + silicon diode distortion amount (0..100)."
+      "explanation": "LM308 gain + silicon diode distortion amount (0..100).",
+      "max": 100
     },
     {
       "name": "Fltr",
-      "max": 100,
       "default": 30,
-      "explanation": "Classic RAT backwards Filter tone control (0 = bright, 100 = dark)."
+      "explanation": "Classic RAT backwards Filter tone control (0 = bright, 100 = dark).",
+      "max": 100
     },
     {
       "name": "Tight",
-      "max": 100,
       "default": 45,
-      "explanation": "Pre-clip bass cut / Ruetz mod (0 = fat 60 Hz, 100 = tight 320 Hz)."
+      "explanation": "Pre-clip bass cut / Ruetz mod (0 = fat 60 Hz, 100 = tight 320 Hz).",
+      "max": 100
     },
     {
       "name": "Mix",
-      "max": 100,
       "default": 85,
-      "explanation": "Parallel dry/wet blend (100 = full distortion, 60-85 great on vocals)."
+      "explanation": "Parallel dry/wet blend (100 = full distortion, 60-85 great on vocals).",
+      "max": 100
     },
     {
       "name": "Level",
-      "max": 100,
       "default": 80,
       "explanation": "Output level (80 is unity at nominal MS-70CDR+ bus level).",
+      "max": 100,
       "curve": "stock_vol"
     }
   ],

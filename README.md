@@ -193,7 +193,7 @@ If you prefer an interactive browser workbench alongside (or instead of) the CLI
 
 ### Option A: With Podman or Docker (No Cloning Required)
 
-Using [Podman](https://podman.io/) (or Docker) lets you run the full Studio with zero manual compiler setup — Faust, Zig, `stomphacks`, and the 52-effect Auditioner are pre-bundled, and **TI C6000 CGT `8.5.0.LTS`** is automatically downloaded into a persistent local volume on first startup:
+Using [Podman](https://podman.io/) (or Docker) lets you run the full Studio with zero manual compiler setup — Faust, Zig, `stomphacks`, and the 60-effect Auditioner are pre-bundled, and **TI C6000 CGT `8.5.0.LTS`** is automatically downloaded into a persistent local volume on first startup:
 
 ```bash
 # Windows / macOS (uses Chrome/Edge Browser Web MIDI for pedal transfers):
@@ -222,25 +222,25 @@ pip install -e ".[server]"
 faust2zd2 web studio --open
 ```
 
-*(You can also rebuild and serve the standalone 52-effect WebAssembly Auditioner with `faust2zd2 build wasm` followed by `faust2zd2 web serve --open`.)*
+*(You can also rebuild and serve the standalone 60-effect WebAssembly Auditioner with `faust2zd2 build wasm` followed by `faust2zd2 web serve --open`.)*
 
 ### Opening Studio
 
 Once running (via Podman or locally), open:
 - **`faust2zd2` Studio (Desktop):** `http://localhost:8000/studio.html`
-- **52-Effect Web Auditioner:** `http://localhost:8000/`
+- **60-Effect Web Auditioner:** `http://localhost:8000/`
 
 > [!TIP]
 > **Just want to listen or sketch in the browser without installing anything?**
-> Try the hosted serverless previews on GitHub Pages: **[Live Web Auditioner (52 Effects) →](https://nealstewart.github.io/faust2zd2/)** · **[Browser Faust Studio (Serverless) →](https://nealstewart.github.io/faust2zd2/studio.html)** (for `.ZD2` hardware builds and USB-MIDI pedal flashing, run Studio locally or use the CLI above).
+> Try the hosted serverless previews on GitHub Pages: **[Live Web Auditioner (60 Effects) →](https://nealstewart.github.io/faust2zd2/)** · **[Browser Faust Studio (Serverless) →](https://nealstewart.github.io/faust2zd2/studio.html)** (for `.ZD2` hardware builds and USB-MIDI pedal flashing, run Studio locally or use the CLI above).
 
 ---
 
 ## Tested Effects
 
-Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `52` effects in `faust2zd2` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic chord sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
+Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `60` effects in `faust2zd2` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic chord sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
 
-- **Verified working on hardware (`52/52`):** `badbus`, `badcodec`, `baddesk`, `badsamp`, `badchip`, `majormoot`, `taxidrv`, `superchp`, `burrowdly`, `busglue`, `bussat`, `cdskip`, `datdesk`, `deadram`, `deskdrv`, `disruptor`, `firecho`, `gnaw`, `graindly`, `harmtrm`, `jnglcmp`, `uknow`, `luxadly`, `luxhall`, `luxtape`, `luxtdly`, `dreamvb`, `octring`, `peaklim`, `rackptch`, `pcm8csh`, `pcm8dly`, `pcm8chp`, `rotsaw`, `90ssamp`, `ringvrb`, `rotgnaw`, `sunnyens`, `popwg`, `stutrtch`, `svfflt`, `swedsaw`, `orchchr`, `tzflng`, `vocalfe`, `wavefold`, `wtdelay`, `playchr`, `playdly`, `playvrb`, `playchp`, `megachp`
+- **Verified working on hardware (`60/60`):** `90ssamp`, `amnesiadly`, `avalonflg`, `badbus`, `badchip`, `badcodec`, `baddesk`, `badsamp`, `burrowdly`, `busglue`, `bussat`, `cdskip`, `chimepre`, `datdesk`, `deadram`, `deskdrv`, `disruptor`, `dreamvb`, `etherrvb`, `firecho`, `glidvib`, `gnaw`, `graindly`, `harmtrm`, `jnglcmp`, `lushphs`, `luxadly`, `luxhall`, `luxtape`, `luxtdly`, `majormoot`, `megachp`, `octring`, `orchchr`, `outoffocus`, `pcm8chp`, `pcm8csh`, `pcm8dly`, `peaklim`, `playchp`, `playchr`, `playdly`, `playvrb`, `popwg`, `rackptch`, `revgaze`, `ringvrb`, `rotgnaw`, `rotsaw`, `stutrtch`, `sunnyens`, `superchp`, `svfflt`, `swedsaw`, `taxidrv`, `tzflng`, `uknow`, `vocalfe`, `wavefold`, `wtdelay`
 
 ---
 
