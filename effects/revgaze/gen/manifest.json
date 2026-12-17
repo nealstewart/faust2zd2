@@ -1,12 +1,12 @@
 {
   "name": "Rev Gaze",
-  "filename": "XXRVGAZE",
-  "id": "090013f9",
+  "filename": "HVRVGAZE",
+  "id": "0900a0c5",
   "version": "1.00",
   "display": "REV GAZE",
   "badge": "RG",
   "description": "Shoegaze reverse reverb & swell engine inspired by Yamaha SPX90 Reverse Gate, DigiTech RV-7/Polara Reverse, and Boss SG-1 Slow Gear (REV, BACK, SWELL, DUAL). Thanks to Kevin Shields / My Bloody Valentine (pre-fuzz reverse-gate shoegaze sound).",
-  "dspload": 79,
+  "dspload": 57.06,
   "kernel": "revgaze.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -81,6 +81,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Kevin Shields / My Bloody Valentine (pre-fuzz reverse-gate shoegaze sound)",
-  "source_sha256": "e9bc5b6850b95522f48d87d9fdfd799dd0929ff371fc58e6c184803e98ecb8d1"
+  "source_sha256": "8508bffc636fd0794938be236c4662efed5ea74a357cea9a27efabbaaa7038d5"
 }

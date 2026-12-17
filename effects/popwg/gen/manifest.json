@@ -1,12 +1,12 @@
 {
   "name": "Pop WG",
-  "filename": "XXPOPWG",
-  "id": "070011c0",
+  "filename": "HVPOPWG",
+  "id": "0700a0d4",
   "version": "1.00",
   "display": "POP WG",
   "badge": "PW",
   "description": "SOPHIE-style 4-point morphing Karplus-Strong + comb + triggered pitch-envelope vocal synthesizer (Rubber, Bubble, Squeaky Plastic, Inharmonic Metal). Thanks to SOPHIE (hyper-tactile sound design) and Kevin Karplus & Alex Strong (Karplus-Strong synthesis).",
-  "dspload": 32,
+  "dspload": 25.82,
   "kernel": "popwg.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -58,6 +58,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "SOPHIE (hyper-tactile rubber/bubble/plastic/metal sound design); Kevin Karplus & Alex Strong (Karplus-Strong plucked-string synthesis)",
-  "source_sha256": "e593ee69330edd522eee66319f79ace2b286e7704dea7140e756fd10d3d280ae"
+  "source_sha256": "ab5b82326e4a37b6647632635390cfc84df17c8b2784646114d16f58c53a618f"
 }

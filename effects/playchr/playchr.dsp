@@ -20,8 +20,9 @@
 // Credits & Thanks: Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation).
 
 declare name "Play Chr";
-declare zd2_filename "XXPLYCHR";
-declare zd2_id "06001200";
+declare zd2_filename "HVPLYCHR";
+declare zd2_id "0600a0c5";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PLAY CHR";
 declare zd2_badge "PC";

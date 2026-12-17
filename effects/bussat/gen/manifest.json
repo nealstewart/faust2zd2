@@ -1,12 +1,12 @@
 {
   "name": "Bus Sat",
-  "filename": "XXBUSSAT",
-  "id": "01001360",
+  "filename": "HVBUSSAT",
+  "id": "0100a0c1",
   "version": "1.00",
   "display": "BUS SAT",
   "badge": "BS",
   "description": "High-fidelity stereo VCA bus compressor with 4x oversampled polyphase anti-aliased analog transformer saturation, tone tilt, and phase-aligned parallel mix. Thanks to Colin Sanders & Alan Smart (SSL VCA bus compressor).",
-  "dspload": 28,
+  "dspload": 36.01,
   "kernel": "bussat.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -63,6 +63,7 @@
       "max": 100
     }
   ],
+  "author": "hverv",
   "credits": "Colin Sanders & Alan Smart (SSL 4000 G-series VCA mix-bus compressor)",
-  "source_sha256": "0b60a1b8f33953e521a93921c1e8e1b640d0594ed355e781e4846b0380d09668"
+  "source_sha256": "3672b8cf99d14e0eb6b3fd6a8fa771a0ef3a6a167f36844a7e6d54819fa1a27a"
 }

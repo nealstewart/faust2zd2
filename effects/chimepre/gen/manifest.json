@@ -1,12 +1,12 @@
 {
   "name": "Chime Pre",
-  "filename": "XXCHMPRE",
-  "id": "070013ff",
+  "filename": "HVCHMPRE",
+  "id": "0700a0c7",
   "version": "1.00",
   "display": "CHIME PR",
   "badge": "CP",
   "description": "True-stereo 4x-oversampled jangly indie rock preamp inspired by the Vox AC30 Top Boost, Roland JC-120 Bright preamp, Dallas Rangemaster treble booster, and starved-rail JFET sag (AC30, JC120, TREB, SAG). Thanks to Dick Denney & Tom Jennings (Vox AC30), Ikutaro Kakehashi (JC-120), and Gary Hurst (Rangemaster).",
-  "dspload": 53,
+  "dspload": 40.09,
   "kernel": "chimepre.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -81,6 +81,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Dick Denney & Tom Jennings (Vox AC30 Top Boost); Ikutaro Kakehashi (Roland JC-120); Gary Hurst (Dallas Rangemaster)",
-  "source_sha256": "355586f74dcc4d2a8a3accd9d4f25507f5a2488d672478c53ce9f6d9e11f7437"
+  "source_sha256": "b24b44f0602395c82d2245356dfb44fbdb72e90307e312cfb3b36ba16be29b68"
 }

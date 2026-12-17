@@ -1,12 +1,12 @@
 {
   "name": "Stut Rtch",
-  "filename": "XXSTUTRT",
-  "id": "070011d0",
+  "filename": "HVSTUTRT",
+  "id": "0700a0d7",
   "version": "2.00",
   "display": "STUT RTCH",
   "badge": "SR",
   "description": "FAUST 3s SDRAM stutter & random ratchet looper (UNLATCH=retro grab, LATCH=auto transient) with random SRR/BRR, driven analog LPF, and clean HPF.",
-  "dspload": 27,
+  "dspload": 38.05,
   "kernel": "stutrtch.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -89,5 +89,6 @@
     }
   ],
   "footswitch": {},
-  "source_sha256": "7aa4075308b79d63bc85db70b2290aad083d71a9be6876f5b46b8b7624ba0cba"
+  "author": "hverv",
+  "source_sha256": "41bab23d9f560d16bc809fd92a960e72fc2bc564d6848a40fd8e2b399f7b7725"
 }

@@ -6,8 +6,9 @@
 // Credits & Thanks: Yoshinori Ikegami (Boss HM-2 Heavy Metal gyrator-EQ distortion circuit).
 
 declare name "Swed Saw";
-declare zd2_filename "XXSWDSAW";
-declare zd2_id "07001140";
+declare zd2_filename "HVSWDSAW";
+declare zd2_id "0700a0d9";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "SWED SAW";
 declare zd2_badge "SW";

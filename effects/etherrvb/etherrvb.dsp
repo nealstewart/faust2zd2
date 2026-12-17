@@ -22,8 +22,9 @@
 // Brady Smith & Seth McCarroll (OBNE Dark Star).
 
 declare name "Ether Rvb";
-declare zd2_filename "XXETHRVB";
-declare zd2_id "090013fb";
+declare zd2_filename "HVETHRVB";
+declare zd2_id "0900a0c1";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "ETHER RVB";
 declare zd2_badge "ER";

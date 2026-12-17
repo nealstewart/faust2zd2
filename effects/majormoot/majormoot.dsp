@@ -24,8 +24,9 @@
 // Kit Rae (Major Moot Page archive) & ElectroSmash (Major Moot circuit analysis).
 
 declare name "Major Moot";
-declare zd2_filename "XXMJRMOT";
-declare zd2_id "070013d0";
+declare zd2_filename "HVMJRMOT";
+declare zd2_id "0700a0ce";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "MAJOR MOOT";
 declare zd2_badge "MM";

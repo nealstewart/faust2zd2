@@ -1,12 +1,12 @@
 {
   "name": "PCM8 Chip",
-  "filename": "XXP8CHIP",
-  "id": "07001240",
+  "filename": "HVP8CHIP",
+  "id": "0700a0d1",
   "version": "1.00",
   "display": "PCM8 CHIP",
   "badge": "8P",
   "description": "Ricoh RF5C164 8-bit sign-magnitude PCM lo-fi processor with 4-32.55 kHz clock, random S&H clock jitter, and 4 output stages. Thanks to Charles MacDonald & Genesis Plus GX / MAME contributors (RF5C164 PCM docs).",
-  "dspload": 14,
+  "dspload": 17.37,
   "kernel": "pcm8chp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -63,6 +63,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)",
-  "source_sha256": "ff3d9ee113b6e5696f65dc22ef333a1e185150722634277e7825bd0efed27fcf"
+  "source_sha256": "1f5646284a29d824bebd0f10d67725ba5d8e2ee4d98fc5000288b4f4a002f664"
 }

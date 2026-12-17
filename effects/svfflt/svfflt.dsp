@@ -16,8 +16,9 @@
 // Credits & Thanks: Vadim Zavalishin (TPT/ZDF filter theory); Will Pirkle (Korg35 & diode-ladder ZDF models); Andy Simper (Cytomic SVF); Lorenzo Della Cioppa (ZDF ladder feedback correction); Bob Moog (24 dB transistor ladder); Fumio Mieda (Korg35 MS-20); Tadao Kikumoto (TB-303 diode ladder); Chris Huggett (EDP Wasp CMOS filter); Herman Gillis (Sherman Filterbank).
 
 declare name "SVF Filter";
-declare zd2_filename "XXSVFFLT";
-declare zd2_id "02001160";
+declare zd2_filename "HVSVFFLT";
+declare zd2_id "0200a0c0";
+declare author "hverv";
 declare version "2.20";
 declare zd2_display "SVF FLT";
 declare zd2_badge "SF";

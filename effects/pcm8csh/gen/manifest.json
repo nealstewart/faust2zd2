@@ -1,12 +1,12 @@
 {
   "name": "PCM8 Crush",
-  "filename": "XXP8CRSH",
-  "id": "07001290",
+  "filename": "HVP8CRSH",
+  "id": "0700a0d2",
   "version": "1.00",
   "display": "PCM8 CRUSH",
   "badge": "8C",
   "description": "Delayed Ricoh RF5C164 sign-magnitude phase-wrap bit-crusher for variable bit-crushed rhythmic accenting. Thanks to Charles MacDonald & Genesis Plus GX / MAME contributors (RF5C164 PCM docs).",
-  "dspload": 14,
+  "dspload": 20.74,
   "kernel": "pcm8csh.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -83,6 +83,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)",
-  "source_sha256": "1c77aec1dd37b87473968dcd35e83e7ba133b92d9387c5a5c2eab1c0a1f0c1f5"
+  "source_sha256": "5d17f2172c3afabc44f24f0b316d0a4a34f1168c8e08946e953af2fbd8bce952"
 }

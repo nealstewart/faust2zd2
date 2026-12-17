@@ -31,8 +31,9 @@
 // Credits & Thanks: Curtis Roads (microsound & granular synthesis theory); Barry Truax (real-time granular synthesis).
 
 declare name "GrainDelay";
-declare zd2_filename "XXGRNDLY";
-declare zd2_id "080012b0";
+declare zd2_filename "HVGRNDLY";
+declare zd2_id "0800a0c3";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "GRAINDLY";
 declare zd2_badge "GD";

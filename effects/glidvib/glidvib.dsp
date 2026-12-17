@@ -23,8 +23,9 @@
 // Credits & Thanks: Freek Sangster (Bucket-Brigade Device invention); Joel Korte (Chase Bliss Warped Vinyl).
 
 declare name "Glid Vib";
-declare zd2_filename "XXGLDVIB";
-declare zd2_id "060013fa";
+declare zd2_filename "HVGLDVIB";
+declare zd2_id "0600a0c1";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "GLID VIB";
 declare zd2_badge "GV";

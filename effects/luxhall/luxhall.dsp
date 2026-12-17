@@ -20,8 +20,9 @@
 // Credits & Thanks: Manfred Schroeder (all-pass diffuser & comb reverberator); Michael Gerzon (unitary FDN reverb); Jean-Marc Jot (T60-matched FDN damping).
 
 declare name "Lux Hall";
-declare zd2_filename "XXLUXRVB";
-declare zd2_id "090012a0";
+declare zd2_filename "HVLUXRVB";
+declare zd2_id "0900a0c2";
+declare author "hverv";
 declare version "2.00";
 declare zd2_display "LUX HALL";
 declare zd2_badge "LX";

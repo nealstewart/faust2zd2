@@ -1,12 +1,12 @@
 {
   "name": "Mega Chip",
-  "filename": "XXMGACHP",
-  "id": "07001210",
+  "filename": "HVMGACHP",
+  "id": "0700a0cf",
   "version": "1.00",
   "display": "MEGA CHIP",
   "badge": "MC",
   "description": "16-bit FM-era MEGA CHIP 9-bit ladder DAC, Z80 PCM rate/jitter, and analog output stage emulator. Thanks to Nemesis & Alexey Khokholov (Nuke.YKT) (MEGA CHIP ladder DAC reverse-engineering).",
-  "dspload": 20,
+  "dspload": 17.73,
   "kernel": "megachp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -75,6 +75,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Nemesis & Alexey Khokholov (Nuke.YKT) (Sega Genesis MEGA CHIP ladder DAC & silicon reverse-engineering)",
-  "source_sha256": "ecdaee67f9553b5f03a52a0cf373c35944459b6bc8f7e50536d3d4e0c473a7c6"
+  "source_sha256": "f3a8c906abbe4c36fcd4b057e8ad46b2684b86b80f3c646e153fb5e479a82a97"
 }

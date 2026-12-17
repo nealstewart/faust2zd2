@@ -1,12 +1,12 @@
 {
   "name": "Dead RAM",
-  "filename": "XXDEDRAM",
-  "id": "070013f3",
+  "filename": "HVDEDRAM",
+  "id": "0700a0c9",
   "version": "1.00",
   "display": "DEAD RAM",
   "badge": "DM",
   "description": "Circuit-bent 90s DSP coupled with Contact Disruptor: corrupted 4-bit ADPCM predictor headers, shorted SRAM power-of-two address pins, vintage DAC filter, and 110 Hz sub anchor.",
-  "dspload": 24,
+  "dspload": 35.44,
   "kernel": "deadram.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -64,5 +64,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "5de734de931d3cb6f8ef864203019c5c7bc7b57e0201089f67f45fbc95e41be5"
+  "author": "hverv",
+  "source_sha256": "99b60a1778eaab99ba9faf4218bb646ced965435b3a79802ac684e751fdab9eb"
 }

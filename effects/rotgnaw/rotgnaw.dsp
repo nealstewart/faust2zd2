@@ -9,8 +9,9 @@
 
 declare name "Rot Gnaw";
 declare zd2_name "Rot Gnaw";
-declare zd2_filename "XXRTGNAW";
-declare zd2_id "070013b0";
+declare zd2_filename "HVRTGNAW";
+declare zd2_id "0700a0d5";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "ROT GNAW";
 declare zd2_badge "RN";

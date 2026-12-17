@@ -1,12 +1,12 @@
 {
   "name": "DAT Desk",
-  "filename": "XXDATDSK",
-  "id": "070012c0",
+  "filename": "HVDATDSK",
+  "id": "0700a0c8",
   "version": "1.00",
   "display": "DAT DESK",
   "badge": "DT",
   "description": "Inspired by the 1990s Detroit live-to-DAT mixer-overdrive workflow: Tascam 424/M-series channel strip into a 1990s DAT front-end (op-amp buffer, steep AA filter, and hard 0 dBFS 16-bit ADC ceiling).",
-  "dspload": 67,
+  "dspload": 49.91,
   "kernel": "datdesk.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -58,5 +58,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "9af6f1e4e268b662fe48b146348a6e20d8ed45019dfc5af2444eb56ed1c5a601"
+  "author": "hverv",
+  "source_sha256": "bc9e08efa627b5bb390baba8e8ecdaaaca19bae4caa71bdf1e724fd32c939408"
 }

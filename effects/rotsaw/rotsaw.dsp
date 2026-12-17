@@ -10,8 +10,9 @@
 
 declare name "Rot Saw";
 declare zd2_name "Rot Saw";
-declare zd2_filename "XXROTSAW";
-declare zd2_id "070013a0";
+declare zd2_filename "HVROTSAW";
+declare zd2_id "0700a0d6";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "ROT SAW";
 declare zd2_badge "RS";

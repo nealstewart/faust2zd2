@@ -17,8 +17,9 @@
 // Credits & Thanks: Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation).
 
 declare name "PCM8 Chip";
-declare zd2_filename "XXP8CHIP";
-declare zd2_id "07001240";
+declare zd2_filename "HVP8CHIP";
+declare zd2_id "0700a0d1";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PCM8 CHIP";
 declare zd2_badge "8P";

@@ -1,12 +1,12 @@
 {
   "name": "Jangle Com",
-  "filename": "XXJNGLCP",
-  "id": "010013f0",
+  "filename": "HVJNGLCP",
+  "id": "0100a0c2",
   "version": "1.00",
   "display": "JNGL CMP",
   "badge": "JC",
   "description": "True-stereo Diamond CPR-1-inspired VTL5C3 optical feedback guitar compressor (dual-stage optical release, 110 Hz SC HPF) with classic 900 Hz +/-6 dB jangle Tilt EQ and parallel mix. Thanks to Diamond Pedals.",
-  "dspload": 14,
+  "dspload": 28.37,
   "kernel": "jnglcmp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -58,6 +58,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Diamond Pedals (CPR-1 optical compressor & 900 Hz Tilt EQ)",
-  "source_sha256": "e45825940a8de879f7c2a6f1a89608e17297797bae262155754e037dc3932516"
+  "source_sha256": "a2c3eae58627724990738b25f892cad9d95c3ac9fd68931b4f816658fb6f9fd3"
 }

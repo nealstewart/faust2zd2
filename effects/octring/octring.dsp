@@ -6,8 +6,9 @@
 // Credits & Thanks: Roger Mayer (Octavia full-wave rectifier octave-fuzz circuit).
 
 declare name "Oct Ring";
-declare zd2_filename "XXOCTRG";
-declare zd2_id "07001150";
+declare zd2_filename "HVOCTRG";
+declare zd2_id "0700a0d0";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "OCT RING";
 declare zd2_badge "SH";

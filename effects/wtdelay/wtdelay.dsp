@@ -26,8 +26,9 @@
 // Credits & Thanks: Wolfgang Palm (PPG wavetable synthesis).
 
 declare name "WT Delay";
-declare zd2_filename "XXWTDLY";
-declare zd2_id "08001270";
+declare zd2_filename "HVWTDLY";
+declare zd2_id "0800a0c8";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "WT DELAY";
 declare zd2_badge "WT";

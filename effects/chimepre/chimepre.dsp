@@ -24,8 +24,9 @@
 // Ikutaro Kakehashi (Roland JC-120); Gary Hurst (Dallas Rangemaster).
 
 declare name "Chime Pre";
-declare zd2_filename "XXCHMPRE";
-declare zd2_id "070013ff";
+declare zd2_filename "HVCHMPRE";
+declare zd2_id "0700a0c7";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "CHIME PR";
 declare zd2_badge "CP";

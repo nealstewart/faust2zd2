@@ -1,12 +1,12 @@
 {
   "name": "Ring Verb",
-  "filename": "XXRNGVRB",
-  "id": "09001220",
+  "filename": "HVRNGVRB",
+  "id": "0900a0c6",
   "version": "1.00",
   "display": "RING VERB",
   "badge": "RV",
   "description": "YMF292 SCSP 44.1 kHz programmable DSP reverb with PACK/UNPACK floating-point delay RAM compression, Hadamard FDN tank, and 5 presets. Thanks to R. Belmont, ElSemi & Kingshriek (SCSP DSP docs), Manfred Schroeder (all-pass diffusers), and Michael Gerzon (FDN reverb).",
-  "dspload": 30,
+  "dspload": 28.3,
   "kernel": "ringvrb.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -76,6 +76,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "R. Belmont, ElSemi & Kingshriek (Sega Saturn YMF292 SCSP DSP documentation); Manfred Schroeder (all-pass diffusers); Michael Gerzon (Hadamard FDN reverb)",
-  "source_sha256": "25fb41e3c10911fd484ebd2e0a3b0cfe241ce5b4094b6828fb05bae53154d6e2"
+  "source_sha256": "464b614ec11aa2aee594044e5695e447b6a6eeffd97aaaefe231c8bf527250cc"
 }

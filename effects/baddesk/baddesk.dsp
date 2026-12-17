@@ -9,8 +9,9 @@
 
 declare name "Bad Desk";
 declare zd2_name "Bad Desk";
-declare zd2_filename "XXBADDSK";
-declare zd2_id "07001390";
+declare zd2_filename "HVBADDSK";
+declare zd2_id "0700a0c4";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "BAD DESK";
 declare zd2_badge "BD";

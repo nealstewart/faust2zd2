@@ -1,12 +1,12 @@
 {
   "name": "Rack Pitch",
-  "filename": "XXRCKPTC",
-  "id": "06001110",
+  "filename": "HVRCKPTC",
+  "id": "0600a0c6",
   "version": "1.00",
   "display": "RACK PTC",
   "badge": "RP",
   "description": "Boss SE-50 Alg.12-inspired 3-voice dual-tap stereo micro-pitch shifter with 32 kHz / 12-bit rack DAC character and feedback.",
-  "dspload": 22,
+  "dspload": 34.8,
   "kernel": "rackptch.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -226,5 +226,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "af6be4e092a5c5c7e95c3ce279cc50d09e1e1d1eff3558e8d2cbd091562369f9"
+  "author": "hverv",
+  "source_sha256": "8bf9335441407396290cdff04384e2d70f4bdfb5a487f61f416a7e8a9397ca31"
 }

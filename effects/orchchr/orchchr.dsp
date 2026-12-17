@@ -14,8 +14,9 @@
 //       * DUAL  : Clean 2-voice opposite-phase digital stereo chorus
 //
 declare name "Orch Chr";
-declare zd2_filename "XXORCCHR";
-declare zd2_id "06001320";
+declare zd2_filename "HVORCCHR";
+declare zd2_id "0600a0c4";
+declare author "hverv";
 declare version "1.10";
 declare zd2_display "ORCH CHR";
 declare zd2_badge "OC";

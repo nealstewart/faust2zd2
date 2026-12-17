@@ -21,8 +21,9 @@
 // Douglas Self & Reg Williamson (Tilt EQ topology).
 
 declare name "Jangle Comp";
-declare zd2_filename "XXJNGLCP";
-declare zd2_id "010013f0";
+declare zd2_filename "HVJNGLCP";
+declare zd2_id "0100a0c2";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "JNGL CMP";
 declare zd2_badge "JC";

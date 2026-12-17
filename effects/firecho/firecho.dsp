@@ -21,8 +21,9 @@
 // Credits & Thanks: Ken Kutaragi (SNES Sony S-DSP 8-tap FIR echo); Near (byuu) & Shay Green (blargg) (S-DSP echo documentation).
 
 declare name "FIR Echo";
-declare zd2_filename "XXFIRECH";
-declare zd2_id "08001250";
+declare zd2_filename "HVFIRECH";
+declare zd2_id "0800a0c2";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "FIR ECHO";
 declare zd2_badge "FE";

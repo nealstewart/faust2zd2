@@ -16,8 +16,9 @@
 // Credits & Thanks: Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation).
 
 declare name "PCM8 Delay";
-declare zd2_filename "XXP8DLY";
-declare zd2_id "08001230";
+declare zd2_filename "HVP8DLY";
+declare zd2_id "0800a0c6";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PCM8 DELAY";
 declare zd2_badge "8D";

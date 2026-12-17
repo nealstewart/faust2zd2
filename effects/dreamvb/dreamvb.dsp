@@ -21,8 +21,9 @@
 // Credits & Thanks: Keith Barr (Alesis MidiVerb II DSP architecture & reverb algorithms).
 
 declare name "DreamVerb";
-declare zd2_filename "XXDRMVRB";
-declare zd2_id "09001330";
+declare zd2_filename "HVDRMVRB";
+declare zd2_id "0900a0c0";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "DREAM VERB";
 declare zd2_badge "DV";

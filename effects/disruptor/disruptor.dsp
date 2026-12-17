@@ -6,8 +6,9 @@
 
 declare name "Contact Disruptor";
 declare zd2_name "Disruptor";
-declare zd2_filename "XXDISRPT";
-declare zd2_id "07001370";
+declare zd2_filename "HVDISRPT";
+declare zd2_id "0700a0cb";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "DISRUPTOR";
 declare zd2_badge "DR";

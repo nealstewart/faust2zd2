@@ -23,8 +23,9 @@
 //      Guarantees mathematically that `|outL|, |outR| <= ceil_lin` on every sample.
 
 declare name "Peak Lim";
-declare zd2_filename "XXPEAKLM";
-declare zd2_id "01001380";
+declare zd2_filename "HVPEAKLM";
+declare zd2_id "0100a0c3";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PEAK LIM";
 declare zd2_badge "PL";

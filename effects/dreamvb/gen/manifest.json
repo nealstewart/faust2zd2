@@ -1,12 +1,12 @@
 {
   "name": "DreamVerb",
-  "filename": "XXDRMVRB",
-  "id": "09001330",
+  "filename": "HVDRMVRB",
+  "id": "0900a0c0",
   "version": "1.00",
   "display": "DREAM VERB",
   "badge": "DV",
   "description": "Alesis MidiVerb II 15 kHz 16-bit Keith Barr reverb & multi-FX (HALL, BLOOM #45/#49, GATE, CHOR). Thanks to Keith Barr (MidiVerb II DSP architecture & algorithms).",
-  "dspload": 41,
+  "dspload": 61.91,
   "kernel": "dreamvb.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -75,6 +75,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Keith Barr (Alesis MidiVerb II DSP architecture & reverb algorithms)",
-  "source_sha256": "3bd870c270d1c1a46cf36e2da54cfd06680e6a6108743e6fd44bac612a180cdd"
+  "source_sha256": "102ecc3054c54a571211754836242212b8437cb22c2fc93a341228a93d19574e"
 }

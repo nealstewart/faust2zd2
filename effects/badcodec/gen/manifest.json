@@ -1,12 +1,12 @@
 {
   "name": "Bad Codec",
-  "filename": "XXBDCDEC",
-  "id": "070013f4",
+  "filename": "HVBDCDEC",
+  "id": "0700a0c3",
   "version": "1.00",
   "display": "BAD CDEC",
   "badge": "BC",
   "description": "Failing lossy spectral codec coupled with Contact Disruptor: 5-band complementary Joint-Stereo filterbank, frame-clocked scale-factor quantization, bistable packet-loss band freezing/drops, and <140 Hz sub anchor.",
-  "dspload": 26,
+  "dspload": 58.05,
   "kernel": "badcodec.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -64,5 +64,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "180da84983c8f18f5b0e4ee304631dcdd119f8de8a050cc038ebf2b0403e3791"
+  "author": "hverv",
+  "source_sha256": "4f86910a655f70719beec2dcde0749c85fc347cdb1e73b45930adf8e299c13e2"
 }

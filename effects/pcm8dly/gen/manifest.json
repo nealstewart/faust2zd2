@@ -1,12 +1,12 @@
 {
   "name": "PCM8 Delay",
-  "filename": "XXP8DLY",
-  "id": "08001230",
+  "filename": "HVP8DLY",
+  "id": "0800a0c6",
   "version": "1.00",
   "display": "PCM8 DELAY",
   "badge": "8D",
   "description": "Ricoh RF5C164 8-bit sign-magnitude PCM stereo ping-pong delay (up to 740 ms) with 4-32.55 kHz clock and random S&H clock jitter. Thanks to Charles MacDonald & Genesis Plus GX / MAME contributors (RF5C164 PCM docs).",
-  "dspload": 20,
+  "dspload": 22.37,
   "kernel": "pcm8dly.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -101,6 +101,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation)",
-  "source_sha256": "93b1058d5637a0cb36cfffd46ea04cbc4d91cd520a77de42ff748b82021b689d"
+  "source_sha256": "531771ef9c59891c55fe7b23cfe3fe1d3c1724ef8dcc418b1c3da7037bcb7ea7"
 }

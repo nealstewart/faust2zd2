@@ -22,8 +22,9 @@
 // Credits & Thanks: Fabian Esqueda, Julian Parker & Vesa Valimaki (ADAA wavefolding); Don Buchla (Buchla 259 timbre wavefolder); Bryan Lockhart (Lockhart BJT wavefolder); Serge Tcherepnin (Serge Wave Multiplier).
 
 declare name "Wave Folder";
-declare zd2_filename "XXWVFLD";
-declare zd2_id "070012e0";
+declare zd2_filename "HVWVFLD";
+declare zd2_id "0700a0db";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "WAVEFLD";
 declare zd2_badge "WF";

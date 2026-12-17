@@ -1,12 +1,12 @@
 {
   "name": "Play Verb",
-  "filename": "XXPLYVRB",
-  "id": "090011b0",
+  "filename": "HVPLYVRB",
+  "id": "0900a0c4",
   "version": "1.00",
   "display": "PLAY VERB",
   "badge": "PV",
   "description": "22.05 kHz half-rate 16-bit hardware reverb with 5 space presets (Room, Studio, Hall, Space, Pipe) and momentary footswitch. Thanks to Ken Kutaragi (PS1 SPU reverb) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).",
-  "dspload": 32,
+  "dspload": 41.01,
   "kernel": "playvrb.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -76,6 +76,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU hardware reverb engine); Martin Korth (nocash) & Neill Corlett (PS1 SPU reverb documentation)",
-  "source_sha256": "187e52f7faff531ff1da715f15ce863046462a6a18883eb7260b72c47ddb5cdd"
+  "source_sha256": "a8f1714320e32e409ac88d97891ce63a72bb5f023ea494670761f2692f6b7cc8"
 }

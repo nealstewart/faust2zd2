@@ -26,8 +26,9 @@
 // Robert Keeley (Phat Mod bass-retention concept).
 
 declare name "TaxiDriver";
-declare zd2_filename "XXTXIDRV";
-declare zd2_id "070013e0";
+declare zd2_filename "HVTXIDRV";
+declare zd2_id "0700a0da";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "TAXIDRIVER";
 declare zd2_badge "TX";

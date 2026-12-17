@@ -6,8 +6,9 @@
 // Credits & Thanks: Ken Kutaragi (PS1 CXD2922Q SPU XA-ADPCM & Gaussian DAC); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation).
 
 declare name "Play Chip";
-declare zd2_filename "XXPLYCHP";
-declare zd2_id "070011a0";
+declare zd2_filename "HVPLYCHP";
+declare zd2_id "0700a0d3";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PLAY CHIP";
 declare zd2_badge "PP";

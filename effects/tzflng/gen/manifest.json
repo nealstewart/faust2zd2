@@ -1,12 +1,12 @@
 {
   "name": "TZ Flanger",
-  "filename": "XXTZFLNG",
-  "id": "06001190",
+  "filename": "HVTZFLNG",
+  "id": "0600a0c8",
   "version": "1.00",
   "display": "TZ FLNG",
   "badge": "TZ",
   "description": "True-stereo through-zero vocal & tape flanger with cross-coupled all-pass feedback dispersion. Thanks to Richard Factor & Tony Agnello (Instant Flanger / H910) and Geordie Walker / Killing Joke (comb-flange sound).",
-  "dspload": 46,
+  "dspload": 37.79,
   "kernel": "tzflng.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -61,6 +61,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Richard Factor & Tony Agnello (Eventide Instant Flanger / H910); Geordie Walker / Killing Joke (post-punk comb-flange sound)",
-  "source_sha256": "451c6855d5ae380ed2d84ca174359ef00d0732620369e1b0e1b68e727693e782"
+  "source_sha256": "91930eb91e7bad9b2596b4ac6b12d65fe95fe202ef525ac7250b5790e2e225c4"
 }

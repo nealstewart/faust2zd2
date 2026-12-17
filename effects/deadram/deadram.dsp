@@ -13,8 +13,9 @@
 
 declare name "Dead RAM";
 declare zd2_name "Dead RAM";
-declare zd2_filename "XXDEDRAM";
-declare zd2_id "070013f3";
+declare zd2_filename "HVDEDRAM";
+declare zd2_id "0700a0c9";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "DEAD RAM";
 declare zd2_badge "DM";

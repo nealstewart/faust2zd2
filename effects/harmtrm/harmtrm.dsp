@@ -22,8 +22,9 @@
 // & Blackface optical/bias tremolo circuits); Merlin Blencowe / Valve Wizard (LFO analysis).
 
 declare name "Harmonic Trem";
-declare zd2_filename "XXHRMTRM";
-declare zd2_id "060013f2";
+declare zd2_filename "HVHRMTRM";
+declare zd2_id "0600a0c2";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "HARM TRM";
 declare zd2_badge "HT";

@@ -1,12 +1,12 @@
 {
   "name": "Oct Ring",
-  "filename": "XXOCTRG",
-  "id": "07001150",
+  "filename": "HVOCTRG",
+  "id": "0700a0d0",
   "version": "1.00",
   "display": "OCT RING",
   "badge": "SH",
   "description": "True-stereo Hellektro Octave/Ring-Mod Fuzz: isolated dual full-wave rectifier octave gnarl, detuned stereo ring modulator, shared starved-BJT gate/sag, and 4x oversampled gated velcro fuzz. Thanks to Roger Mayer (Octavia octave-fuzz rectifier).",
-  "dspload": 42,
+  "dspload": 36.15,
   "kernel": "octring.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -52,6 +52,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Roger Mayer (Octavia full-wave rectifier octave-fuzz circuit)",
-  "source_sha256": "20a8d985d9ae7f9774141acad17a1e4192d50a125cbc0ae787e728c784b612f3"
+  "source_sha256": "d9c7194913c75bf63b5ab5818421cf7e43fb58c7d6f63ebde531e3f00aaabe91"
 }

@@ -1,12 +1,12 @@
 {
   "name": "CD Skip",
-  "filename": "XXCDSKIP",
-  "id": "070011e0",
+  "filename": "HVCDSKIP",
+  "id": "0700a0c6",
   "version": "1.00",
   "display": "CD SKIP",
   "badge": "CD",
   "description": "Scratched-CD / failing Discman tracking-skip & CIRC read-error burst looper (UNLATCH=retro grab, LATCH=auto transient) with laser-hunt, stereo desync, and clean Butterworth LPF. Thanks to Markus Popp / Oval (scratched-CD skip aesthetic).",
-  "dspload": 27,
+  "dspload": 48.32,
   "kernel": "cdskip.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -103,6 +103,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Markus Popp / Oval (scratched-CD skip & read-error aesthetic)",
-  "source_sha256": "550fe3460df956e20d4615058e3f9da2e58177d4c98138a9187d8ee0ad53c432"
+  "source_sha256": "fa9fb0f74225582ea7ead3d591845c4023123b24cb0d4cb604214136a0a4575d"
 }

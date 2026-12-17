@@ -1,13 +1,13 @@
 {
-  "name": "LUXADLY",
-  "filename": "XXLUXADL",
-  "id": "08001300",
+  "name": "Play Gold",
+  "filename": "HVPLYGLD",
+  "id": "0800a0c4",
   "version": "1.00",
-  "display": "LUPLAY DEL",
-  "badge": "LX",
+  "display": "PLAY GOLD",
+  "badge": "PG",
   "description": "PlayStation 1 SPU dual digital delay (Strymon DIG-inspired Burrower engine): 4-bit XA ADPCM + inverse sample clock macro, bipolar 4-point Gaussian/ZOH+HPF DAC, Golden Ratio & rhythmic subdivisions, and Series/Ping-Pong/Parallel routing. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (SPU docs).",
-  "dspload": 38,
-  "kernel": "luxadly.c",
+  "dspload": 53.1,
+  "kernel": "playgold.c",
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
@@ -112,6 +112,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU); Martin Korth (nocash) & Neill Corlett (PS1 SPU/XA-ADPCM docs)",
-  "source_sha256": "e939daf3ea176aa3f72ffacf1f7a157df8ee6644ad038d2a1b46f672e2b0d96a"
+  "source_sha256": "b469bb06d50a80f146cc0e5864f5a87da72c067cec8a1e9dbe3141a3dbaab181"
 }

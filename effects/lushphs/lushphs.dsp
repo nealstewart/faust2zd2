@@ -19,8 +19,9 @@
 // Mike Beigel (Mu-Tron Bi-Phase); Emma Anderson / Lush (12-stage 4AD phaser sound).
 
 declare name "Lush Phs";
-declare zd2_filename "XXLSHPHS";
-declare zd2_id "060013fd";
+declare zd2_filename "HVLSHPHS";
+declare zd2_id "0600a0c3";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "LUSH PHS";
 declare zd2_badge "LP";

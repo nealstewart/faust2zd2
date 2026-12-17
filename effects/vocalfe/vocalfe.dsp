@@ -11,8 +11,9 @@
 //   4. Dual Output Soft Clipper / Peak Catcher (Padé tanh, unity at Drive = 0 dB).
 
 declare name "Vocal FE";
-declare zd2_filename "XXVOCLFE";
-declare zd2_id "01001180";
+declare zd2_filename "HVVOCLFE";
+declare zd2_id "0100a0c4";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "VOCAL FE";
 declare zd2_badge "VF";

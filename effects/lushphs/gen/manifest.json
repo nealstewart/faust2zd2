@@ -1,12 +1,12 @@
 {
   "name": "Lush Phs",
-  "filename": "XXLSHPHS",
-  "id": "060013fd",
+  "filename": "HVLSHPHS",
+  "id": "0600a0c3",
   "version": "1.00",
   "display": "LUSH PHS",
   "badge": "LP",
   "description": "Zero-SDRAM 4/10/12-stage OTA & stereo phaser inspired by EHX Small Stone (4-stage + Color), Boss PH-2 Super Phaser (10/12-stage), and Mu-Tron Bi-Phase (STONE, PH2 10, PH2 12, BIPHS). Thanks to David Cockerell (Small Stone), Mike Beigel (Bi-Phase), and Emma Anderson / Lush.",
-  "dspload": 33,
+  "dspload": 33.87,
   "kernel": "lushphs.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -109,6 +109,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "David Cockerell (Electro-Harmonix Small Stone OTA phaser); Mike Beigel (Mu-Tron Bi-Phase); Emma Anderson / Lush (12-stage 4AD phaser sound)",
-  "source_sha256": "408fd7620d9de7e82dc99361c3f51ad1a8fac89913676e37185c32b14befade4"
+  "source_sha256": "7df85803e0d82601a1d16687617c0b27c9722b49bbdb350c6f604aec6fa16747"
 }

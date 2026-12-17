@@ -1,12 +1,12 @@
 {
   "name": "Lux TDly",
-  "filename": "XXLUXTDL",
-  "id": "080013c0",
+  "filename": "HVLUXTDL",
+  "id": "0800a0c5",
   "version": "1.00",
   "display": "LUX TDLY",
   "badge": "TD",
   "description": "True-stereo multi-head 6-format tape echo expanding Lux Tape's 4x-oversampled Jiles-Atherton hysteresis, FET bloom, capstan drag, Brownian drift, and FM-to-AM dropouts into a regenerative tape delay loop (Single, Dual, Tri-head, Ping-Pong) with BPM sync and trailing bypass. Thanks to Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis).",
-  "dspload": 48,
+  "dspload": 62.71,
   "kernel": "luxtdly.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -109,6 +109,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis model)",
-  "source_sha256": "8a669543887d04342f4fb0dcb85ceae96e02a6a8ef4f3f182825dedb02d84b8f"
+  "source_sha256": "3079e83f2e46818154fb78600eef3317499217d2b13947a7e08525afb4f6c0a3"
 }

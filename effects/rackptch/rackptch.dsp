@@ -22,8 +22,9 @@
 //        intentional — this effect targets metallic 1990s EBM vocal shimmer/grit.
 //
 declare name "Rack Pitch";
-declare zd2_filename "XXRCKPTC";
-declare zd2_id "06001110";
+declare zd2_filename "HVRCKPTC";
+declare zd2_id "0600a0c6";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "RACK PTC";
 declare zd2_badge "RP";

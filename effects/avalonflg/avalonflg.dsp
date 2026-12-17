@@ -25,8 +25,9 @@
 // Miki Berenyi / Lush (4AD flanger sound).
 
 declare name "Avalon Flg";
-declare zd2_filename "XXAVLFLG";
-declare zd2_id "060013fe";
+declare zd2_filename "HVAVLFLG";
+declare zd2_id "0600a0c0";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "AVALON FLG";
 declare zd2_badge "AF";

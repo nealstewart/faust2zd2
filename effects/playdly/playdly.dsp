@@ -21,8 +21,9 @@
 // Credits & Thanks: Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation).
 
 declare name "Play Delay";
-declare zd2_filename "XXPLYDLY";
-declare zd2_id "080011f0";
+declare zd2_filename "HVPLYDLY";
+declare zd2_id "0800a0c7";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PLAY DELAY";
 declare zd2_badge "PD";

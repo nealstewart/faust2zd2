@@ -1,12 +1,12 @@
 {
   "name": "Bad Bus",
-  "filename": "XXBADBUS",
-  "id": "070013f1",
+  "filename": "HVBADBUS",
+  "id": "0700a0c1",
   "version": "1.00",
   "display": "BAD BUS",
   "badge": "BB",
   "description": "Failing I2S/S-PDIF digital audio bus coupled with Contact Disruptor: word-clock PLL unlock, 2's-complement integer wrap-around, floating DAC data-pin bit-XOR, ZOH freeze-latch, and 110 Hz sub anchor.",
-  "dspload": 22,
+  "dspload": 31.12,
   "kernel": "badbus.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -70,5 +70,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "360ec47095d76262fc3eb8b7030d8ff7ed93d99e2621c928085882c953bfbbcc"
+  "author": "hverv",
+  "source_sha256": "e0b29054621a1641780c741e657ce83cc9c655af2e84c810f85b17a543d6dc2d"
 }

@@ -1,12 +1,12 @@
 {
   "name": "Lux Tape",
-  "filename": "XXLUXTAP",
-  "id": "070012d0",
+  "filename": "HVLUXTAP",
+  "id": "0700a0cd",
   "version": "1.00",
   "display": "LUX TAPE",
   "badge": "LT",
   "description": "Boutique 4x-oversampled 6-format stereo tape saturation (30 IPS, 15 IPS, 7.5 IPS, CrO2, Ferric, VHS) with nonlinear bias physics, FET bloom, capstan drag, Brownian drift, FM-to-AM dropouts, modulation noise, and Strymon Deco-inspired parallel mix bloom. Thanks to Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis).",
-  "dspload": 48,
+  "dspload": 65.59,
   "kernel": "luxtape.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -77,6 +77,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis model)",
-  "source_sha256": "a8cbdf2709479c734874c8f164cc17d3eb42165e13900b41363f4132a8d4b16e"
+  "source_sha256": "490ae534b407f8b95dd08b715aaaa1a08121ffd29cb91284cca4ba9f2e19db8d"
 }

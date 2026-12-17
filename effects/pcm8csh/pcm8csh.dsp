@@ -14,8 +14,9 @@
 // Credits & Thanks: Charles MacDonald & Genesis Plus GX / MAME contributors (Sega CD Ricoh RF5C164 PCM documentation).
 
 declare name "PCM8 Crush";
-declare zd2_filename "XXP8CRSH";
-declare zd2_id "07001290";
+declare zd2_filename "HVP8CRSH";
+declare zd2_id "0700a0d2";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PCM8 CRUSH";
 declare zd2_badge "8C";

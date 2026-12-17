@@ -14,8 +14,9 @@
 
 declare name "Bad Codec";
 declare zd2_name "Bad Codec";
-declare zd2_filename "XXBDCDEC";
-declare zd2_id "070013f4";
+declare zd2_filename "HVBDCDEC";
+declare zd2_id "0700a0c3";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "BAD CDEC";
 declare zd2_badge "BC";

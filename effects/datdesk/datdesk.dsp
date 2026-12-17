@@ -23,8 +23,9 @@
 //      ENOB quantization without shaped dither, and subtle DA/AD clock jitter.
 //
 declare name "DAT Desk";
-declare zd2_filename "XXDATDSK";
-declare zd2_id "070012c0";
+declare zd2_filename "HVDATDSK";
+declare zd2_id "0700a0c8";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "DAT DESK";
 declare zd2_badge "DT";

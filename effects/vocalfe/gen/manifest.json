@@ -1,12 +1,12 @@
 {
   "name": "Vocal FE",
-  "filename": "XXVOCLFE",
-  "id": "01001180",
+  "filename": "HVVOCLFE",
+  "id": "0100a0c4",
   "version": "1.00",
   "display": "VOCAL FE",
   "badge": "VF",
   "description": "True-stereo All-in-One Vocal Front-End (male-vocal calibrated): dual 2-pole Butterworth HPF, stereo-linked smart gate with hold and floor clamp, 5.2 kHz LR2 relative de-esser, and Pade tanh peak catcher.",
-  "dspload": 42,
+  "dspload": 32.44,
   "kernel": "vocalfe.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -52,5 +52,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "3b8c5373fa3b9542fac8496080c15bfa6593f1339c8124f9033a243461d7169f"
+  "author": "hverv",
+  "source_sha256": "f9eca85a5616e4822561e261c52a71a1bb1985b378e228bd8ca4709c59cb0b01"
 }

@@ -1,12 +1,12 @@
 {
   "name": "Bus Glue",
-  "filename": "XXBUSGLU",
-  "id": "01001350",
+  "filename": "HVBUSGLU",
+  "id": "0100a0c0",
   "version": "1.00",
   "display": "BUS GLUE",
   "badge": "BG",
   "description": "Transparent feed-forward stereo VCA mix-bus glue compressor with 2nd-order SC HPF, 4 dB soft knee, dual-stage auto-release, subtle VCA trim drift, and parallel mix. Thanks to Colin Sanders & Alan Smart (SSL VCA bus compressor).",
-  "dspload": 12,
+  "dspload": 29.68,
   "kernel": "busglue.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -67,6 +67,7 @@
       "max": 100
     }
   ],
+  "author": "hverv",
   "credits": "Colin Sanders & Alan Smart (SSL 4000 G-series VCA mix-bus compressor)",
-  "source_sha256": "51535cd3c9b2757c1863ed23b76a2846c2fff0151c1ce58de4f1af0892f94ed4"
+  "source_sha256": "e4e832a20424fad531a1d5fb0526c24094582608c032815de22de74e6d090dff"
 }

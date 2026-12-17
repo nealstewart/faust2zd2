@@ -13,8 +13,9 @@
 
 declare name "90s Samp";
 declare zd2_name "Samp 950";
-declare zd2_filename "XX90SSMP";
-declare zd2_id "070013f5";
+declare zd2_filename "HV90SSMP";
+declare zd2_id "0700a0c0";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "90S SAMP";
 declare zd2_badge "90";

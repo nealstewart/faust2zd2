@@ -1,12 +1,12 @@
 {
   "name": "Samp 950",
-  "filename": "XX90SSMP",
-  "id": "070013f5",
+  "filename": "HV90SSMP",
+  "id": "0700a0c0",
   "version": "1.00",
   "display": "90S SAMP",
   "badge": "90",
   "description": "Lo-fi 12-bit hardware sampler inspired by the Akai S950, E-mu SP-1200, and MPC60: hot analog input preamp, 7.5-48 kHz variable clock, 12-bit DAC quantization, and resonant analog output low-pass filter.",
-  "dspload": 22,
+  "dspload": 29.51,
   "kernel": "90ssamp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -69,5 +69,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "3bdc3e849b1eafa975684886563b00b96180c4b869b4a8c5a06b5530e880d5c1"
+  "author": "hverv",
+  "source_sha256": "ddf0cdda5586b73186ea309e3dbe0a04c9a004a4ff60b05cfd88425bba44f3e7"
 }

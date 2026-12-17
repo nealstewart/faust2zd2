@@ -26,8 +26,9 @@
 // Credits & Thanks: Greg Mackie (Mackie 1202/CR-1604 console preamp circuit).
 
 declare name "Desk Drive";
-declare zd2_filename "XXDESKDR";
-declare zd2_id "07001130";
+declare zd2_filename "HVDESKDR";
+declare zd2_id "0700a0ca";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "DESK DRV";
 declare zd2_badge "DK";

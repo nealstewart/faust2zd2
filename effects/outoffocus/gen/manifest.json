@@ -1,12 +1,12 @@
 {
   "name": "OutOfFocus",
-  "filename": "XXOTOFCS",
-  "id": "090013f8",
+  "filename": "HVOTOFCS",
+  "id": "0900a0c3",
   "version": "1.00",
   "display": "OUTOFFOCUS",
   "badge": "OF",
   "description": "Yamaha FX500 Patch #40 & Catalinbread OutOfFocus dreampop plate reverb with 3-voice Symphonic chorus and +1 octave shimmer halo. Thanks to Jon Dattorro (1997 plate topology).",
-  "dspload": 28,
+  "dspload": 47.77,
   "kernel": "outoffocus.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -70,6 +70,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Jon Dattorro (1997 JAES figure-8 plate reverb topology)",
-  "source_sha256": "ccf783edda81d93a13cb1d245e507824f547f8931ca955ab9f815315a126036a"
+  "source_sha256": "142b91939aa87a66859f6dcd85362cf988a6c88994d2858888ef238705ee88d0"
 }

@@ -29,8 +29,9 @@
 // Credits & Thanks: Colin Sanders & Alan Smart (SSL 4000 G-series VCA mix-bus compressor).
 
 declare name "Bus Glue";
-declare zd2_filename "XXBUSGLU";
-declare zd2_id "01001350";
+declare zd2_filename "HVBUSGLU";
+declare zd2_id "0100a0c0";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "BUS GLUE";
 declare zd2_badge "BG";

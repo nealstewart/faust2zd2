@@ -1,12 +1,12 @@
 {
   "name": "Bad Samp",
-  "filename": "XXBADSMP",
-  "id": "070013f6",
+  "filename": "HVBADSMP",
+  "id": "0700a0c5",
   "version": "1.00",
   "display": "BAD SAMP",
   "badge": "SM",
   "description": "Dying 90s hardware sampler coupled with Contact Disruptor: hot sampler input preamp, corrupted 4-bit ADPCM headers, shorted SRAM address + floating data pins, and PSU-sagging resonant SSM2044/S950 analog LPF.",
-  "dspload": 36,
+  "dspload": 47.13,
   "kernel": "badsamp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -76,5 +76,6 @@
       "curve": "stock_vol"
     }
   ],
-  "source_sha256": "6756efd66abdc4eda3facee65ccec174562d06a187b5c155fba317feafb50050"
+  "author": "hverv",
+  "source_sha256": "8fd3e293bd17c377ddf3dfdd8bc920819e94ae3b54b4bd9e2e95fa8f1bbee25b"
 }

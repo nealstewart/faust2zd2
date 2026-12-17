@@ -23,8 +23,9 @@
 // Credits & Thanks: Nemesis & Alexey Khokholov (Nuke.YKT) (Sega Genesis MEGA CHIP ladder DAC & silicon reverse-engineering).
 
 declare name "Mega Chip";
-declare zd2_filename "XXMGACHP";
-declare zd2_id "07001210";
+declare zd2_filename "HVMGACHP";
+declare zd2_id "0700a0cf";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "MEGA CHIP";
 declare zd2_badge "MC";

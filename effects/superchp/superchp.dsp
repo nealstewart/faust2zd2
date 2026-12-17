@@ -17,8 +17,9 @@
 // Credits & Thanks: Ken Kutaragi (SNES Sony S-DSP chip); Near (byuu) & Shay Green (blargg) (SPC700/BRR & Gaussian ROM documentation).
 
 declare name "Super Chip";
-declare zd2_filename "XXSPRCHP";
-declare zd2_id "07001260";
+declare zd2_filename "HVSPRCHP";
+declare zd2_id "0700a0d8";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "SUPER CHIP";
 declare zd2_badge "SC";

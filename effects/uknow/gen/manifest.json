@@ -1,12 +1,12 @@
 {
   "name": "U Know",
-  "filename": "XXUKNCHR",
-  "id": "06001310",
+  "filename": "HVUKNCHR",
+  "id": "0600a0c9",
   "version": "1.10",
   "display": "U KNOW CHR",
   "badge": "UK",
   "description": "Roland Juno-60/106/Alpha analog MN3009 BBD stereo chorus with Sallen-Key filters, pre/de-emphasis, and I/II/I+II/Alpha modes. Thanks to Hideki Izuchi, Kazuhisa Takahashi & Akira Matsui (Juno-60/106 chorus) and Freek Sangster (BBD invention).",
-  "dspload": 17,
+  "dspload": 23.21,
   "kernel": "uknow.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -75,6 +75,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Hideki Izuchi, Kazuhisa Takahashi & Akira Matsui (Roland Juno-60/106 BBD chorus); Freek Sangster (Bucket-Brigade Device invention)",
-  "source_sha256": "83a3c6fde818bdfbf1a19b8117a6c5f16a2910abbb06d8ccb9ceaaec916cc301"
+  "source_sha256": "3f3391287a01e98dd5c64bf324122c3e38e6486613e448197eb947c5b5457851"
 }

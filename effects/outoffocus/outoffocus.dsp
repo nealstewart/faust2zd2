@@ -21,8 +21,9 @@
 // Credits & Thanks: Jon Dattorro (1997 JAES figure-8 plate reverb topology).
 
 declare name "OutOfFocus";
-declare zd2_filename "XXOTOFCS";
-declare zd2_id "090013f8";
+declare zd2_filename "HVOTOFCS";
+declare zd2_id "0900a0c3";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "OUTOFFOCUS";
 declare zd2_badge "OF";

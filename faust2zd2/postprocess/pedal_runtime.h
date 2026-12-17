@@ -39,6 +39,7 @@
 #pragma FUNC_ALWAYS_INLINE(sh_dread_1)
 #pragma FUNC_ALWAYS_INLINE(sh_dread_1_fast)
 #pragma FUNC_ALWAYS_INLINE(sh_dread_i)
+#pragma FUNC_ALWAYS_INLINE(sh_sdram_rd)
 #pragma FUNC_ALWAYS_INLINE(faustmaxi)
 #pragma FUNC_ALWAYS_INLINE(faustmini)
 #pragma FUNC_ALWAYS_INLINE(mydsp_faustpower2_f)
@@ -128,6 +129,16 @@ static inline float sh_dread_i(const float * restrict buf, uint32_t wpos, float 
     if (id < 0) id = 0;
     else if (id > (int)SH_DELAY_MASK) id = (int)SH_DELAY_MASK;
     return buf[(wpos - (uint32_t)id) & SH_DELAY_MASK];
+}
+
+/* Guarded SDRAM ring-buffer read: returns 0.0f for any tap older than `iota`
+ * samples written since init (eliminates stale-SDRAM clangs on patch switch
+ * with zero init-time SDRAM clearing overhead). */
+static inline float sh_sdram_rd(const float * restrict buf, int iota, int offset, int mask, int len)
+{
+    return ((unsigned)iota < (unsigned)len && (unsigned)offset > (unsigned)iota)
+        ? 0.0f
+        : buf[(iota - offset) & mask];
 }
 
 /* Single-cycle C674x RCPSP instruction + 1 Newton-Raphson step (~16-bit audio precision) */

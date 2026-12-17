@@ -1,4 +1,4 @@
-/* effects/luxadly/helpers.h — Branchless Sony PS1 CXD2922Q 4-bit XA ADPCM C674x helper */
+/* effects/playgold/helpers.h — Branchless Sony PS1 CXD2922Q 4-bit XA ADPCM C674x helper */
 
 #ifdef __TI_COMPILER_VERSION__
 #pragma FUNC_ALWAYS_INLINE(sh_xa_adpcm_dec)

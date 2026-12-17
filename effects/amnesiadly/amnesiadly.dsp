@@ -24,8 +24,9 @@
 // Bonfiglio Bini (Binson Echorec magnetic drum echo); Freek Sangster (BBD invention).
 
 declare name "AmnesiaDly";
-declare zd2_filename "XXAMNDLY";
-declare zd2_id "080013fc";
+declare zd2_filename "HVAMNDLY";
+declare zd2_id "0800a0c0";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "AMNESIA DL";
 declare zd2_badge "AD";

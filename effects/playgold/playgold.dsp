@@ -1,6 +1,6 @@
-// effects/luxadly/luxadly.dsp
+// effects/playgold/playgold.dsp
 //
-// LUXADLY ("LUPLAY DELAY") — PlayStation 1 SPU True-Stereo Dual Digital Delay
+// Play Gold ("PLAY GOLD") — PlayStation 1 SPU True-Stereo Dual Digital Delay
 // Combines the Strymon DIG / Burrower dual-delay architecture (`burrow.lib`)
 // with the Sony PS1 CXD2922Q SPU 4-bit XA ADPCM codec and bipolar 4-point
 // Gaussian DAC interpolator (`helpers.h`).
@@ -25,12 +25,13 @@
 //
 // Credits & Thanks: Ken Kutaragi (PS1 CXD2922Q SPU); Martin Korth (nocash) & Neill Corlett (PS1 SPU/XA-ADPCM docs).
 
-declare name "LUXADLY";
-declare zd2_filename "XXLUXADL";
-declare zd2_id "08001300";
+declare name "Play Gold";
+declare zd2_filename "HVPLYGLD";
+declare zd2_id "0800a0c4";
+declare author "hverv";
 declare version "1.00";
-declare zd2_display "LUPLAY DELAY";
-declare zd2_badge "LX";
+declare zd2_display "PLAY GOLD";
+declare zd2_badge "PG";
 declare description "PlayStation 1 SPU dual digital delay (Strymon DIG-inspired Burrower engine): 4-bit XA ADPCM + inverse sample clock macro, bipolar 4-point Gaussian/ZOH+HPF DAC, Golden Ratio & rhythmic subdivisions, and Series/Ping-Pong/Parallel routing. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (SPU docs).";
 declare credits "Ken Kutaragi (PS1 CXD2922Q SPU); Martin Korth (nocash) & Neill Corlett (PS1 SPU/XA-ADPCM docs)";
 declare zd2_dspload "38";

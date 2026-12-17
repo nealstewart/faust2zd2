@@ -18,8 +18,9 @@
 // Credits & Thanks: Richard Factor & Tony Agnello (Eventide Instant Flanger / H910); Geordie Walker / Killing Joke (post-punk comb-flange sound).
 
 declare name "TZ Flanger";
-declare zd2_filename "XXTZFLNG";
-declare zd2_id "06001190";
+declare zd2_filename "HVTZFLNG";
+declare zd2_id "0600a0c8";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "TZ FLNG";
 declare zd2_badge "TZ";

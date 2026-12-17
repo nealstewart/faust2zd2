@@ -1,12 +1,12 @@
 {
   "name": "Peak Lim",
-  "filename": "XXPEAKLM",
-  "id": "01001380",
+  "filename": "HVPEAKLM",
+  "id": "0100a0c3",
   "version": "1.00",
   "display": "PEAK LIM",
   "badge": "PL",
   "description": "Transparent stereo lookahead brickwall output limiter (1.45 ms lookahead, ISP detector, 2 ms peak hold, dual-stage AUTO release, optional soft knee, and hard DAC safety ceiling).",
-  "dspload": 12,
+  "dspload": 13.68,
   "kernel": "peaklim.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -46,5 +46,6 @@
       "max": 20
     }
   ],
-  "source_sha256": "9dc9a2b810e8ac266e8873199014ad2cd8a41decfb7c1fa3f4913f446ac9b643"
+  "author": "hverv",
+  "source_sha256": "02237b31c6e46c4e7cabafce2bf8bfe7dafe216ded8f9e054496321f24feb2f7"
 }

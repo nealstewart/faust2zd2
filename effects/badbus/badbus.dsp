@@ -12,8 +12,9 @@
 
 declare name "Bad Bus";
 declare zd2_name "Bad Bus";
-declare zd2_filename "XXBADBUS";
-declare zd2_id "070013f1";
+declare zd2_filename "HVBADBUS";
+declare zd2_id "0700a0c1";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "BAD BUS";
 declare zd2_badge "BB";

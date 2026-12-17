@@ -29,8 +29,9 @@
 // Credits & Thanks: Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis model).
 
 declare name "Lux TDly";
-declare zd2_filename "XXLUXTDL";
-declare zd2_id "080013c0";
+declare zd2_filename "HVLUXTDL";
+declare zd2_id "0800a0c5";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "LUX TDLY";
 declare zd2_badge "TD";

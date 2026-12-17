@@ -30,8 +30,9 @@
 // Credits & Thanks: Markus Popp / Oval (scratched-CD skip & read-error aesthetic).
 
 declare name "CD Skip";
-declare zd2_filename "XXCDSKIP";
-declare zd2_id "070011e0";
+declare zd2_filename "HVCDSKIP";
+declare zd2_id "0700a0c6";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "CD SKIP";
 declare zd2_badge "CD";

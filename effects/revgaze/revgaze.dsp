@@ -22,8 +22,9 @@
 // Credits & Thanks: Kevin Shields / My Bloody Valentine (pre-fuzz reverse-gate shoegaze sound).
 
 declare name "Rev Gaze";
-declare zd2_filename "XXRVGAZE";
-declare zd2_id "090013f9";
+declare zd2_filename "HVRVGAZE";
+declare zd2_id "0900a0c5";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "REV GAZE";
 declare zd2_badge "RG";

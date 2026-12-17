@@ -18,8 +18,9 @@
 // Credits & Thanks: Freek Sangster (Bucket-Brigade Device invention); Jurgen Haible (Solina Triple Chorus analysis & stereo expansion).
 
 declare name "Sunny Ens";
-declare zd2_filename "XXSNYENS";
-declare zd2_id "06001340";
+declare zd2_filename "HVSNYENS";
+declare zd2_id "0600a0c7";
+declare author "hverv";
 declare version "1.10";
 declare zd2_display "SUNNY ENS";
 declare zd2_badge "SE";

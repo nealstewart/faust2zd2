@@ -15,8 +15,9 @@
 // Credits & Thanks: Ken Kutaragi (PS1 CXD2922Q SPU hardware reverb engine); Martin Korth (nocash) & Neill Corlett (PS1 SPU reverb documentation).
 
 declare name "Play Verb";
-declare zd2_filename "XXPLYVRB";
-declare zd2_id "090011b0";
+declare zd2_filename "HVPLYVRB";
+declare zd2_id "0900a0c4";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "PLAY VERB";
 declare zd2_badge "PV";

@@ -1,12 +1,12 @@
 {
   "name": "Desk Drive",
-  "filename": "XXDESKDR",
-  "id": "07001130",
+  "filename": "HVDESKDR",
+  "id": "0700a0ca",
   "version": "1.00",
   "display": "DESK DRV",
   "badge": "DK",
   "description": "Overdriven compact analog console channel strip preamp with soft clipping and 3-band EQ. Thanks to Greg Mackie (1202/CR-1604 console preamp circuit).",
-  "dspload": 35,
+  "dspload": 49.91,
   "kernel": "deskdrv.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -52,6 +52,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Greg Mackie (Mackie 1202/CR-1604 console preamp circuit)",
-  "source_sha256": "a086dc205afd6100918672432c66bc3795fb07326445dd4321134587e52831e0"
+  "source_sha256": "e7042ce9aef5e5ce029ae8b9104d385d6ae0e1c46f9599beab710ea7af3080f1"
 }

@@ -788,6 +788,65 @@ def _emit_c674x_kernel_from_parts(
             sdram_ptr_lines.append(
                 f"    {ptr_type} * restrict st_{vname} = (({ptr_type} *)dbaseAddr) + {off}u;"
             )
+        # Guard SDRAM ring reads against uninitialized SDRAM on patch switch
+        # (firmware does not zero instance[3] on effect load, and zeroing 512 KB
+        # in init causes audio cutouts). Rewrite `st_arr[(st_IOTA0 - off) & mask]`
+        # reads to `sh_sdram_rd(st_arr, st_IOTA0, off, mask, alen)`.
+        sdram_float_lens = {
+            f"st_{vname}": alen
+            for ctype, vname, alen, _off in arr_offsets
+            if ctype != "int" and alen > 0 and (alen & (alen - 1)) == 0
+        }
+        if sdram_float_lens and "st_IOTA0" in loop_inner_clean:
+            wrap_prefix = "void _sh_sdram_wrap(void) {\n"
+            wrap_src = f"{wrap_prefix}{loop_inner_clean}\n}}"
+            w_bytes, w_tree = parse_c(wrap_src)
+            sdram_edits: List[Edit] = []
+            for sub in find_nodes(w_tree.root_node, "subscript_expression"):
+                parent = sub.parent
+                if parent is not None and parent.type == "assignment_expression":
+                    if parent.child_by_field_name("left") == sub:
+                        continue
+                arg = sub.child_by_field_name("argument")
+                idx = sub.child_by_field_name("index")
+                if arg is None or idx is None:
+                    continue
+                arr_name = node_text(unwrap_parens(arg), w_bytes).strip()
+                alen = sdram_float_lens.get(arr_name)
+                if alen is None:
+                    continue
+                idx_u = unwrap_parens(idx)
+                if idx_u.type != "binary_expression":
+                    continue
+                op_and = idx_u.child_by_field_name("operator")
+                if op_and is None or node_text(op_and, w_bytes) != "&":
+                    continue
+                mask_node = unwrap_parens(idx_u.child_by_field_name("right"))
+                if mask_node is None or node_text(mask_node, w_bytes).strip() != str(alen - 1):
+                    continue
+                lhs_and = unwrap_parens(idx_u.child_by_field_name("left"))
+                if lhs_and is None or lhs_and.type != "binary_expression":
+                    continue
+                op_sub = lhs_and.child_by_field_name("operator")
+                if op_sub is None or node_text(op_sub, w_bytes) != "-":
+                    continue
+                iota_node = unwrap_parens(lhs_and.child_by_field_name("left"))
+                off_node = lhs_and.child_by_field_name("right")
+                if iota_node is None or off_node is None:
+                    continue
+                if node_text(iota_node, w_bytes).strip() != "st_IOTA0":
+                    continue
+                off_txt = node_text(unwrap_parens(off_node), w_bytes).strip()
+                sdram_edits.append(
+                    Edit(
+                        sub.start_byte,
+                        sub.end_byte,
+                        f"sh_sdram_rd({arr_name}, st_IOTA0, {off_txt}, {alen - 1}, {alen})",
+                    )
+                )
+            if sdram_edits:
+                rewritten = apply_edits(w_bytes, sdram_edits)
+                loop_inner_clean = rewritten[len(wrap_prefix) : rewritten.rfind("\n}")]
 
     loop_section_c = f"""    /* ---- 5. FAUST sample-rate loop (16 frames, stereo in-place) -------- */
 #ifdef __TI_COMPILER_VERSION__

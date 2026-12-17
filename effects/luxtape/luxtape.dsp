@@ -34,8 +34,9 @@
 // Credits & Thanks: Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis model).
 
 declare name "Lux Tape";
-declare zd2_filename "XXLUXTAP";
-declare zd2_id "070012d0";
+declare zd2_filename "HVLUXTAP";
+declare zd2_id "0700a0cd";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "LUX TAPE";
 declare zd2_badge "LT";

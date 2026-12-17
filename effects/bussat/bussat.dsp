@@ -33,8 +33,9 @@
 // Credits & Thanks: Colin Sanders & Alan Smart (SSL 4000 G-series VCA mix-bus compressor).
 
 declare name "Bus Sat";
-declare zd2_filename "XXBUSSAT";
-declare zd2_id "01001360";
+declare zd2_filename "HVBUSSAT";
+declare zd2_id "0100a0c1";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "BUS SAT";
 declare zd2_badge "BS";

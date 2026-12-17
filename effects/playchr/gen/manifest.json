@@ -1,12 +1,12 @@
 {
   "name": "Play Chr",
-  "filename": "XXPLYCHR",
-  "id": "06001200",
+  "filename": "HVPLYCHR",
+  "id": "0600a0c5",
   "version": "1.00",
   "display": "PLAY CHR",
   "badge": "PC",
   "description": "22.05 kHz 3-voice stereo modulation chorus with 16-bit saturation and warm low-pass rolloff. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).",
-  "dspload": 26,
+  "dspload": 20.9,
   "kernel": "playchr.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -101,6 +101,7 @@
     }
   ],
   "footswitch": {},
+  "author": "hverv",
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)",
-  "source_sha256": "c687911bf6a8df50d36a684e5f65039ef594b7ee081ff5356dacfc2de2fdf377"
+  "source_sha256": "7286b96ba655c2d5c89b9bd6c4500e02f61819beabe2e49c4cab1bea004c0151"
 }

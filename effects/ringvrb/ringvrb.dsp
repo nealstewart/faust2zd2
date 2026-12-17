@@ -16,8 +16,9 @@
 // Credits & Thanks: R. Belmont, ElSemi & Kingshriek (Sega Saturn YMF292 SCSP DSP documentation); Manfred Schroeder (all-pass diffusers); Michael Gerzon (Hadamard FDN reverb).
 
 declare name "Ring Verb";
-declare zd2_filename "XXRNGVRB";
-declare zd2_id "09001220";
+declare zd2_filename "HVRNGVRB";
+declare zd2_id "0900a0c6";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "RING VERB";
 declare zd2_badge "RV";

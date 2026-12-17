@@ -28,8 +28,9 @@
 //      Unity-calibrated stock `Level`, and trailing `ON/OFF` footswitch.
 //
 declare name "BurrowDly";
-declare zd2_filename "XXBRWDLY";
-declare zd2_id "080012f0";
+declare zd2_filename "HVBRWDLY";
+declare zd2_id "0800a0c1";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "BURROW DL";
 declare zd2_badge "BW";

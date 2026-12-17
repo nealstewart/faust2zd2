@@ -1,12 +1,12 @@
 {
   "name": "Wave Folde",
-  "filename": "XXWVFLD",
-  "id": "070012e0",
+  "filename": "HVWVFLD",
+  "id": "0700a0db",
   "version": "1.00",
   "display": "WAVEFLD",
   "badge": "WF",
   "description": "4x-oversampled ADAA West-Coast analog wavefolder (Buchla/Lockhart/Serge/Clip) with symmetry bias, pre-fold smoothing LPF, and post-fold tone. Thanks to Fabian Esqueda, Julian Parker & Vesa Valimaki (ADAA wavefolding), Don Buchla (259 folder), Bryan Lockhart (BJT folder), and Serge Tcherepnin (Wave Multiplier).",
-  "dspload": 23,
+  "dspload": 26.32,
   "kernel": "wavefold.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -63,6 +63,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Fabian Esqueda, Julian Parker & Vesa Valimaki (ADAA wavefolding); Don Buchla (Buchla 259 timbre wavefolder); Bryan Lockhart (Lockhart BJT wavefolder); Serge Tcherepnin (Serge Wave Multiplier)",
-  "source_sha256": "1fb755409e2de6f5b229b84a5490084da89eb595fcfc2acee14d8918551e78e0"
+  "source_sha256": "3fbf7d3bc9a91e74729fabdfc862b6e1f2da84abc6d2d799d98b7381e7023f1d"
 }

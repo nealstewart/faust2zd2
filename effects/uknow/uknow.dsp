@@ -22,8 +22,9 @@
 // Credits & Thanks: Hideki Izuchi, Kazuhisa Takahashi & Akira Matsui (Roland Juno-60/106 BBD chorus); Freek Sangster (Bucket-Brigade Device invention).
 
 declare name "U Know";
-declare zd2_filename "XXUKNCHR";
-declare zd2_id "06001310";
+declare zd2_filename "HVUKNCHR";
+declare zd2_id "0600a0c9";
+declare author "hverv";
 declare version "1.10";
 declare zd2_display "U KNOW CHR";
 declare zd2_badge "UK";

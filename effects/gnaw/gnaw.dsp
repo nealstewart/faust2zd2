@@ -16,8 +16,9 @@
 // Credits & Thanks: Scott Burnham & Steve Kiraly (ProCo RAT LM308/diode circuit).
 
 declare name "Gnaw";
-declare zd2_filename "XXGNAW";
-declare zd2_id "07001120";
+declare zd2_filename "HVGNAW";
+declare zd2_id "0700a0cc";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "GNAW";
 declare zd2_badge "GN";

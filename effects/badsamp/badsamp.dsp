@@ -8,8 +8,9 @@
 
 declare name "Bad Samp";
 declare zd2_name "Bad Samp";
-declare zd2_filename "XXBADSMP";
-declare zd2_id "070013f6";
+declare zd2_filename "HVBADSMP";
+declare zd2_id "0700a0c5";
+declare author "hverv";
 declare version "1.00";
 declare zd2_display "BAD SAMP";
 declare zd2_badge "SM";

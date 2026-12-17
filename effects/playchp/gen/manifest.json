@@ -1,12 +1,12 @@
 {
   "name": "Play Chip",
-  "filename": "XXPLYCHP",
-  "id": "070011a0",
+  "filename": "HVPLYCHP",
+  "id": "0700a0d3",
   "version": "1.00",
   "display": "PLAY CHIP",
   "badge": "PP",
   "description": "32-bit era 4-bit XA ADPCM codec and 4-point Gaussian DAC interpolator lo-fi processor. Thanks to Ken Kutaragi (PS1 SPU XA-ADPCM) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).",
-  "dspload": 23,
+  "dspload": 22.7,
   "kernel": "playchp.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -58,6 +58,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Ken Kutaragi (PS1 CXD2922Q SPU XA-ADPCM & Gaussian DAC); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)",
-  "source_sha256": "b3c5671d3439504800834eea114e6ad3a1ca9c687986f082c72944d01457a071"
+  "source_sha256": "aecfd4ccf7b09135873448eee31ca76faac3505119f905ca2630e740d443c157"
 }

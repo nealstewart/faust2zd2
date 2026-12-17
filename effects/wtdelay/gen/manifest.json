@@ -1,12 +1,12 @@
 {
   "name": "WT Delay",
-  "filename": "XXWTDLY",
-  "id": "08001270",
+  "filename": "HVWTDLY",
+  "id": "0800a0c8",
   "version": "1.00",
   "display": "WT DELAY",
   "badge": "WT",
   "description": "Two-parallel-delay wavetable echo: amplitude feedback delay modulating a live-captured 64-frame ZOH wavetable sequencer. Thanks to Wolfgang Palm (PPG wavetable synthesis).",
-  "dspload": 28,
+  "dspload": 28.69,
   "kernel": "wtdelay.c",
   "kernel_section": "text",
   "allow_stack": true,
@@ -97,6 +97,7 @@
       "curve": "stock_vol"
     }
   ],
+  "author": "hverv",
   "credits": "Wolfgang Palm (PPG wavetable synthesis)",
-  "source_sha256": "b447c09e390f3c7208e8e56ccbb0efb387e9e58509c5123eae4242a51976eed8"
+  "source_sha256": "a9d1ba78c9712fcee6e759098e757615b6efc4e41ca310250981b023c461e5f7"
 }
