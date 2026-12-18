@@ -147,7 +147,7 @@ def compile_dsp_to_kernel(
             cmd = [
                 faust_exe,
                 "-t",
-                "30",
+                "120",
                 "-lang",
                 "c",
                 "-cn",
@@ -157,14 +157,14 @@ def compile_dsp_to_kernel(
             ]
             try:
                 res = subprocess.run(
-                    cmd, capture_output=True, text=True, check=True, timeout=60
+                    cmd, capture_output=True, text=True, check=True, timeout=150
                 )
             except subprocess.CalledProcessError as exc:
                 detail = (exc.stderr or exc.stdout or str(exc)).strip()
                 raise RuntimeError(detail) from exc
             except subprocess.TimeoutExpired as exc:
                 raise RuntimeError(
-                    "Faust CLI timed out after 60s compiling DSP."
+                    "Faust CLI timed out after 150s compiling DSP."
                 ) from exc
         finally:
             cli_dsp_path.unlink(missing_ok=True)
