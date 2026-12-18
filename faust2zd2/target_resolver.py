@@ -8,6 +8,7 @@ into concrete paths expected by each CLI command.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 
@@ -18,6 +19,9 @@ def repo_root() -> Path:
 
 def default_effects_dir() -> Path:
     """Return the default ``effects/`` directory."""
+    env_dir = os.environ.get("FAUST2ZD2_EFFECTS_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir).resolve()
     cwd_effects = Path.cwd() / "effects"
     if cwd_effects.is_dir():
         return cwd_effects

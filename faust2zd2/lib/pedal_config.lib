@@ -1,0 +1,8 @@
+// effects/pedal_config.lib
+//
+// Compile-time configuration for `effects/pedal.lib`.
+// Hardware C674x builds keep `PD_BUF_SCALE = 1` so SDRAM ring sizes stay exact.
+// Desktop / VST oversampled builds can shadow this file via `-I` with a larger
+// scale factor (e.g. `PD_BUF_SCALE = 8;`).
+
+PD_BUF_SCALE = 1;

@@ -95,6 +95,10 @@ def compile_dsp_to_kernel(
         inc_dirs.insert(0, dsp_path.parent)
     if dsp_path.parent.parent not in inc_dirs:
         inc_dirs.append(dsp_path.parent.parent)
+    # Include shared SDK lib directory (`faust2zd2/lib`) before `lib_c674x`
+    sdk_lib_dir = Path(__file__).resolve().parent / "lib"
+    if sdk_lib_dir.is_dir() and sdk_lib_dir not in inc_dirs:
+        inc_dirs.append(sdk_lib_dir)
     # Append C674x shadow pedal.lib directory last: Faust searches `-I` paths in LIFO order
     # so the last `-I` flag has highest priority and shadows `effects/pedal.lib`.
     c674x_lib_dir = Path(__file__).resolve().parent / "lib_c674x"

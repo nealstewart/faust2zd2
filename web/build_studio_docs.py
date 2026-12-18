@@ -13,6 +13,7 @@ Outputs (consumed by GitHub Pages, Studio serverless mode, Reference page, and A
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -26,11 +27,17 @@ from faust2zd2.server.project_store import TEMPLATES  # noqa: E402
 
 WEB_DIR = Path(__file__).resolve().parent
 STUDIO_DIST_DIR = WEB_DIR / "dist" / "studio"
-EFFECTS_DIR = ROOT / "effects"
+EFFECTS_DIR = Path(
+    os.environ.get("FAUST2ZD2_EFFECTS_DIR", ROOT / "effects")
+).resolve()
 PEDAL_LIB_PATH = (
-    EFFECTS_DIR / "pedal.lib"
-    if (EFFECTS_DIR / "pedal.lib").is_file()
-    else ROOT / "faust2zd2" / "lib_c674x" / "pedal.lib"
+    ROOT / "faust2zd2" / "lib" / "pedal.lib"
+    if (ROOT / "faust2zd2" / "lib" / "pedal.lib").is_file()
+    else (
+        EFFECTS_DIR / "pedal.lib"
+        if (EFFECTS_DIR / "pedal.lib").is_file()
+        else ROOT / "faust2zd2" / "lib_c674x" / "pedal.lib"
+    )
 )
 
 ALLOWED_ROWS: list[dict[str, str]] = [
