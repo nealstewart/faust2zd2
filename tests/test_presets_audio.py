@@ -19,10 +19,11 @@ import unittest
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+from faust2zd2.target_resolver import default_effects_dir
 from tests.c_harness import KernelHarness, SH_FRAMES
 
 ROOT = Path(__file__).resolve().parent.parent
-EFFECTS_DIR = ROOT / "effects"
+EFFECTS_DIR = default_effects_dir()
 CONSTANTS_JS = ROOT / "web" / "js" / "core" / "constants.js"
 AUX_BUS_SLUGS = {"wfsplit", "wfswap", "wfmerge"}
 
@@ -127,6 +128,13 @@ def _is_unlatch_default(manifest: Dict[str, Any]) -> bool:
 
 
 class TestPresetsAudio(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        if not (EFFECTS_DIR / "jnglcmp").is_dir():
+            raise unittest.SkipTest(
+                f"Preset effect pack not present in {EFFECTS_DIR} (set FAUST2ZD2_EFFECTS_DIR to test full presets)"
+            )
+
     def test_all_web_presets_have_valid_param_ranges(self) -> None:
         presets = _parse_presets_js(CONSTANTS_JS.read_text(encoding="utf-8"))
         self.assertGreater(len(presets), 10, "Expected >10 presets in constants.js")

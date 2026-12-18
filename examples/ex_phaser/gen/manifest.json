@@ -1,0 +1,51 @@
+{
+  "name": "Ex Phaser",
+  "filename": "EXPHASR",
+  "id": "0600e004",
+  "version": "1.00",
+  "display": "EX PHASER",
+  "badge": "EP",
+  "description": "Stereo allpass phaser / diffuser demonstrating integer (pd_apf_n) and fractional modulated (pd_apf_f_n) SDRAM allpass combs swept in quadrature.",
+  "dspload": 10,
+  "kernel": "ex_phaser.c",
+  "kernel_section": "text",
+  "allow_stack": true,
+  "opt_for_space": null,
+  "state_bytes": 64,
+  "scaffold": "cleanroom",
+  "params": [
+    {
+      "name": "Rate",
+      "default": 10,
+      "explanation": "Phaser sweep rate (0.1..5.0 Hz).",
+      "max": 98
+    },
+    {
+      "name": "Depth",
+      "default": 60,
+      "explanation": "Allpass notch sweep depth (0..100).",
+      "max": 100
+    },
+    {
+      "name": "Fdbk",
+      "default": 40,
+      "explanation": "Resonant feedback intensity (0..80).",
+      "max": 80
+    },
+    {
+      "name": "Mix",
+      "default": 50,
+      "explanation": "Dry/wet notch cancellation blend (50 is deepest notches).",
+      "max": 100
+    },
+    {
+      "name": "Level",
+      "default": 80,
+      "explanation": "Output level (80 is unity).",
+      "max": 100,
+      "curve": "stock_vol"
+    }
+  ],
+  "author": "faust2zd2",
+  "source_sha256": "0c3753bc3f767fd6d196756c35dc117e9d2b86076d1bd10934cc8b453b23539f"
+}

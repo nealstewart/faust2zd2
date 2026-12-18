@@ -53,14 +53,14 @@ class TestInputLoader(unittest.TestCase):
     def test_load_effect_directory(self) -> None:
         if not _has_stomphacks():
             self.skipTest("stomphacks checkout not found")
-        spec = input_loader.load(ROOT / "effects" / "svfflt")
+        spec = input_loader.load(ROOT / "examples" / "ex_drive")
         self.assertEqual(spec.source_type, "directory")
         self.assertIsNotNone(spec.dsp_path)
-        self.assertEqual(spec.output_dir, (ROOT / "effects" / "svfflt" / "build").resolve())
+        self.assertEqual(spec.output_dir, (ROOT / "examples" / "ex_drive" / "build").resolve())
 
     def test_missing_target_raises(self) -> None:
         with self.assertRaises(FileNotFoundError):
-            input_loader.load(ROOT / "effects" / "does_not_exist_12345")
+            input_loader.load(ROOT / "examples" / "does_not_exist_12345")
 
 
 class TestBenchmarkParser(unittest.TestCase):
@@ -248,7 +248,7 @@ class TestCLISmoke(unittest.TestCase):
 
     def test_check_fresh_json_single_effect(self) -> None:
         proc = subprocess.run(
-            [sys.executable, "-m", "faust2zd2.cli", "check", "fresh", "svfflt", "--json"],
+            [sys.executable, "-m", "faust2zd2.cli", "check", "fresh", "ex_drive", "--json"],
             cwd=str(ROOT),
             capture_output=True,
             text=True,
@@ -274,14 +274,14 @@ class TestCLISmoke(unittest.TestCase):
             resolve_zd2_targets,
         )
 
-        effects_dir = ROOT / "effects"
+        effects_dir = ROOT / "examples"
         self.assertEqual(
-            resolve_build_targets(["svfflt"], effects_dir=effects_dir),
-            [effects_dir / "svfflt"],
+            resolve_build_targets(["ex_drive"], effects_dir=effects_dir),
+            [effects_dir / "ex_drive"],
         )
         self.assertEqual(
-            resolve_benchmark_targets(["svfflt"], effects_dir=effects_dir),
-            [effects_dir / "svfflt"],
+            resolve_benchmark_targets(["ex_drive"], effects_dir=effects_dir),
+            [effects_dir / "ex_drive"],
         )
         self.assertEqual(
             resolve_benchmark_targets([], all_effects=True, effects_dir=effects_dir),
@@ -303,11 +303,10 @@ class TestCLISmoke(unittest.TestCase):
             self.assertEqual(resolve_zd2_targets([], all_effects=True, effects_dir=tmp_effects), [zd2])
 
     def test_intentional_aliasing_declaration_detection(self) -> None:
-        from tools.check_aliasing import has_intentional_aliasing_decl
+        from faust2zd2.aliasing import has_intentional_aliasing_decl
 
-        self.assertTrue(has_intentional_aliasing_decl(ROOT / "effects" / "datdesk" / "datdesk.dsp"))
-        self.assertTrue(has_intentional_aliasing_decl(ROOT / "effects" / "cdskip" / "cdskip.dsp"))
-        self.assertFalse(has_intentional_aliasing_decl(ROOT / "effects" / "rotgnaw" / "rotgnaw.dsp"))
+        self.assertTrue(has_intentional_aliasing_decl('declare zd2_intentional_aliasing "true";\nprocess = _, _;\n'))
+        self.assertFalse(has_intentional_aliasing_decl(ROOT / "examples" / "ex_drive" / "ex_drive.dsp"))
 
 
 class TestParallelBuildCLI(unittest.TestCase):

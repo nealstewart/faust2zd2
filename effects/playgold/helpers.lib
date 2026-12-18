@@ -1,5 +1,0 @@
-// effects/playgold/helpers.lib — FFI binding for effects/playgold/helpers.h
-pd_xa_adpcm_dec(x_c, pred, err, e_upd, adpcm_blend, drv_pre, drv_post) =
-    ffunction(float sh_xa_adpcm_dec(float, float, float, float, float, float, float), "", "")(
-        x_c, pred, err, e_upd, adpcm_blend, drv_pre, drv_post
-    );

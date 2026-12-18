@@ -30,8 +30,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from faust2zd2.source_hash import compute_source_hash  # noqa: E402
+from faust2zd2.target_resolver import default_effects_dir  # noqa: E402
 
-EFFECTS_DIR = ROOT / "effects"
+EFFECTS_DIR = default_effects_dir()
 
 
 def find_manifest(effect_dir: Path) -> Path | None:

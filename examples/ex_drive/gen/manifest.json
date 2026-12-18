@@ -1,0 +1,54 @@
+{
+  "name": "Ex Drive",
+  "filename": "EXDRIVE",
+  "id": "0700e001",
+  "version": "1.00",
+  "display": "EX DRIVE",
+  "badge": "ED",
+  "description": "Simple stereo overdrive demonstrating pd_soft_clip, pd_soft_clip_adaa (1st-order antialiased clipping), pd_ema tone filtering, and pd_allpass1 phase warmth.",
+  "dspload": 8,
+  "kernel": "ex_drive.c",
+  "kernel_section": "text",
+  "allow_stack": true,
+  "opt_for_space": null,
+  "state_bytes": 56,
+  "scaffold": "cleanroom",
+  "params": [
+    {
+      "name": "Mode",
+      "values": [
+        "SOFT",
+        "ADAA"
+      ],
+      "default": 1,
+      "explanation": "Clipping engine: SOFT (cubic soft clip) or ADAA (1st-order antialiased soft clip)."
+    },
+    {
+      "name": "Drive",
+      "default": 45,
+      "explanation": "Input overdrive gain (0..100).",
+      "max": 100
+    },
+    {
+      "name": "Tone",
+      "default": 70,
+      "explanation": "Post-clip 1-pole EMA low-pass filter (0=dark, 100=open).",
+      "max": 100
+    },
+    {
+      "name": "Mix",
+      "default": 100,
+      "explanation": "Dry/wet blend (0..100).",
+      "max": 100
+    },
+    {
+      "name": "Level",
+      "default": 80,
+      "explanation": "Output level (80 is unity).",
+      "max": 100,
+      "curve": "stock_vol"
+    }
+  ],
+  "author": "faust2zd2",
+  "source_sha256": "130b41dfa62870b9639866eddf04de2e31150eff6cbf3ee2b024daa5038a85a0"
+}

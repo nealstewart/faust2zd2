@@ -47,10 +47,10 @@ if [ -n "$staged_dsp" ]; then
         was_fresh=0
         slug=""
         case "$file" in
-            effects/*/*.dsp)
+            examples/*/*.dsp)
                 slug=$(echo "$file" | cut -d/ -f2)
-                if [ -f "effects/$slug/gen/manifest.json" ]; then
-                    if "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from faust2zd2.source_hash import compute_source_hash; m=json.loads(pathlib.Path('effects/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
+                if [ -f "examples/$slug/gen/manifest.json" ]; then
+                    if "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from faust2zd2.source_hash import compute_source_hash; m=json.loads(pathlib.Path('examples/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
                         was_fresh=1
                     fi
                 fi
@@ -61,9 +61,9 @@ if [ -n "$staged_dsp" ]; then
         git add -- "$file"
 
         if [ "$was_fresh" -eq 1 ] && [ -n "$slug" ]; then
-            if ! "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from faust2zd2.source_hash import compute_source_hash; m=json.loads(pathlib.Path('effects/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
+            if ! "$PYTHON" -c "import json, pathlib, sys; sys.path.insert(0, '.'); from faust2zd2.source_hash import compute_source_hash; m=json.loads(pathlib.Path('examples/$slug/gen/manifest.json').read_text(encoding='utf-8-sig')); sys.exit(0 if m.get('source_sha256')==compute_source_hash(pathlib.Path('$file')) else 1)" 2>/dev/null; then
                 "$PYTHON" tools/check_gen_fresh.py --stamp "$slug"
-                git add -- "effects/$slug/gen/manifest.json"
+                git add -- "examples/$slug/gen/manifest.json"
             fi
         fi
     done <<EOF
@@ -75,13 +75,13 @@ EOF
     fi
 fi
 
-# Ensure generated kernels are fresh whenever any .dsp, .lib, or effects/*/gen/* file is staged
-staged_fx=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dsp' '*.lib' 'effects/*/gen/*')
+# Ensure generated kernels are fresh whenever any .dsp, .lib, or examples/*/gen/* file is staged
+staged_fx=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dsp' '*.lib' 'examples/*/gen/*')
 if [ -n "$staged_fx" ]; then
     if ! "$PYTHON" tools/check_gen_fresh.py; then
         echo "" >&2
         echo "pre-commit: commit blocked due to stale or missing generated kernels." >&2
-        echo "  Rebuild affected effects and stage effects/<slug>/gen/ (or bypass with --no-verify)." >&2
+        echo "  Rebuild affected examples and stage examples/<slug>/gen/ (or bypass with --no-verify)." >&2
         exit 1
     fi
 fi

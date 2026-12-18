@@ -268,11 +268,13 @@ if __name__ == "__main__":
     # Quick preview / regenerate all web icons directly if run standalone
     import json
 
+    from .target_resolver import default_effects_dir
+
     root = Path(__file__).resolve().parent.parent
     out_dir = root / "web" / "dist" / "icons"
     out_dir.mkdir(parents=True, exist_ok=True)
     count = 0
-    for d_path in sorted((root / "effects").iterdir()):
+    for d_path in sorted(default_effects_dir().iterdir()):
         mp = d_path / "gen" / "manifest.json"
         if not mp.is_file():
             mp = d_path / "manifest.json"

@@ -157,10 +157,15 @@ def create_app(
 
     @app.get("/api/faust/pedal.lib")
     async def api_faust_pedal_lib() -> FileResponse:
-        pedal_lib = Path(__file__).resolve().parent.parent.parent / "effects" / "pedal.lib"
-        if not pedal_lib.is_file():
-            raise HTTPException(status_code=404, detail="effects/pedal.lib not found")
-        return FileResponse(pedal_lib, media_type="text/plain")
+        pkg_root = Path(__file__).resolve().parent.parent
+        for cand in (
+            pkg_root / "lib" / "pedal.lib",
+            pkg_root.parent / "effects" / "pedal.lib",
+            pkg_root / "lib_c674x" / "pedal.lib",
+        ):
+            if cand.is_file():
+                return FileResponse(cand, media_type="text/plain")
+        raise HTTPException(status_code=404, detail="pedal.lib not found")
 
     @app.get("/api/faust/allowlist")
     async def api_faust_allowlist() -> dict[str, Any]:

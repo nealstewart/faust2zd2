@@ -21,10 +21,11 @@ from typing import Any, Iterator
 from .. import benchmark, faust_bridge
 from ..input_loader import _deep_merge_manifest
 from ..postprocess import build_manifest_dict, parse_faust_dsp_metadata
+from ..target_resolver import default_effects_dir
 from . import kernel_cache
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-EFFECTS_DIR = ROOT / "effects"
+EFFECTS_DIR = default_effects_dir()
 ZIG_CACHE_DIR = ROOT / ".zig-cache"
 
 _CACHE_LOCK = threading.Lock()

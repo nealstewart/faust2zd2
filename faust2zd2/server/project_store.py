@@ -7,8 +7,10 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ..target_resolver import default_effects_dir
+
 ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_EFFECTS_DIR = ROOT / "effects"
+DEFAULT_EFFECTS_DIR = default_effects_dir()
 DEFAULT_SAMPLES_DIR = ROOT / "samples"
 
 ICON_SIZE = 32

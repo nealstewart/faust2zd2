@@ -18,14 +18,20 @@ def repo_root() -> Path:
 
 
 def default_effects_dir() -> Path:
-    """Return the default ``effects/`` directory."""
+    """Return the default effects directory (``FAUST2ZD2_EFFECTS_DIR``, ``./effects``, or ``examples/``)."""
     env_dir = os.environ.get("FAUST2ZD2_EFFECTS_DIR", "").strip()
     if env_dir:
         return Path(env_dir).resolve()
     cwd_effects = Path.cwd() / "effects"
     if cwd_effects.is_dir():
         return cwd_effects
-    return repo_root() / "effects"
+    repo_effects = repo_root() / "effects"
+    if repo_effects.is_dir():
+        return repo_effects
+    repo_examples = repo_root() / "examples"
+    if repo_examples.is_dir():
+        return repo_examples
+    return cwd_effects
 
 
 def list_faust_effect_dirs(effects_dir: Path | None = None) -> list[Path]:

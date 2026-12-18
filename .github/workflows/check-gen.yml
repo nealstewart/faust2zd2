@@ -19,5 +19,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify gen/*.c matches effects/*.dsp (source_sha256)
+      - name: Verify gen/*.c matches examples/*.dsp (source_sha256)
         run: python tools/check_gen_fresh.py

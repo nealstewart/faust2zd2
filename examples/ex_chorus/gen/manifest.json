@@ -1,0 +1,96 @@
+{
+  "name": "Ex Chorus",
+  "filename": "EXCHORUS",
+  "id": "0600e002",
+  "version": "1.00",
+  "display": "EX CHORUS",
+  "badge": "EC",
+  "description": "Multi-voice stereo chorus demonstrating all Q31 Loop-1 LFO shapes, quadrature/3-phase/4-phase/spread modulation, BPM-synced LFO rate (pd_lfo_sync_hz, pd_bpm), and footswitch hooks (pd_fsw_active, pd_is_unlatch).",
+  "dspload": 14,
+  "kernel": "ex_chorus.c",
+  "kernel_section": "text",
+  "allow_stack": true,
+  "opt_for_space": null,
+  "state_bytes": 40,
+  "scaffold": "cleanroom",
+  "params": [
+    {
+      "name": "Mode",
+      "values": [
+        "QUAD",
+        "3PH",
+        "SPRD",
+        "Q4",
+        "TRI",
+        "SAW",
+        "SQR",
+        "SH"
+      ],
+      "default": 0,
+      "explanation": "LFO modulation topology and waveshape."
+    },
+    {
+      "name": "Rate",
+      "default": 8,
+      "explanation": "Chorus LFO rate (0.1..6.0 Hz or BPM-synced note subdivisions).",
+      "bpm_sync": true,
+      "coeff_type": "int32",
+      "rate": {
+        "min_dhz": 1,
+        "max_dhz": 60,
+        "step_dhz": 1,
+        "notes": [
+          "1/32",
+          "1/16",
+          "1/8T",
+          "1/16.",
+          "1/8",
+          "1/4T",
+          "1/8.",
+          "1/4",
+          "1/4.",
+          "1/2"
+        ]
+      }
+    },
+    {
+      "name": "Depth",
+      "default": 50,
+      "explanation": "Modulation sweep depth (0..100).",
+      "max": 100
+    },
+    {
+      "name": "Spread",
+      "default": 50,
+      "explanation": "Stereo LFO phase offset for SPRD mode (0..100).",
+      "max": 100
+    },
+    {
+      "name": "Mix",
+      "default": 50,
+      "explanation": "Dry/wet chorus blend (0..100).",
+      "max": 100
+    },
+    {
+      "name": "Level",
+      "default": 80,
+      "explanation": "Output level (80 is unity).",
+      "max": 100,
+      "curve": "stock_vol"
+    },
+    {
+      "name": "ON/OFF",
+      "values": [
+        "LATCH",
+        "UNLATCH"
+      ],
+      "default": 0,
+      "footswitch_toggle": true,
+      "trailing": true,
+      "explanation": "LATCH: normal toggle. UNLATCH: momentary while held."
+    }
+  ],
+  "footswitch": {},
+  "author": "faust2zd2",
+  "source_sha256": "947cc0fcec364931edfa4553d05aa20e3e2aeb0825179df6d13a65c619c01d19"
+}

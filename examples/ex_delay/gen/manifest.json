@@ -1,0 +1,82 @@
+{
+  "name": "Ex Delay",
+  "filename": "EXDELAY",
+  "id": "0800e003",
+  "version": "1.00",
+  "display": "EX DELAY",
+  "badge": "EL",
+  "description": "BPM-synced stereo delay demonstrating pd_time_sync_ms, pd_time_sync32_ms, pd_bpm_ms, PD_RING_SIZE / PD_BUF_SCALE, and all fixed & parameterized SDRAM delay helpers.",
+  "dspload": 16,
+  "kernel": "ex_delay.c",
+  "kernel_section": "text",
+  "allow_stack": true,
+  "opt_for_space": null,
+  "state_bytes": 32,
+  "scaffold": "cleanroom",
+  "params": [
+    {
+      "name": "Interp",
+      "values": [
+        "INT",
+        "LIN",
+        "QUAD",
+        "CUBIC"
+      ],
+      "default": 1,
+      "explanation": "Delay line interpolation order (integer, linear, quadratic, cubic)."
+    },
+    {
+      "name": "Time",
+      "default": 180,
+      "explanation": "Delay time: 20..400 ms or BPM-synced note subdivisions (1/32..1/4.).",
+      "bpm_sync": true,
+      "time": {
+        "min_ms": 20,
+        "max_ms": 400,
+        "notes": [
+          "1/32",
+          "1/16",
+          "1/8T",
+          "1/8",
+          "1/4T",
+          "1/8.",
+          "1/4",
+          "1/4."
+        ]
+      }
+    },
+    {
+      "name": "Fdbk",
+      "default": 45,
+      "explanation": "Repeat feedback amount (0..90).",
+      "max": 90
+    },
+    {
+      "name": "Mix",
+      "default": 40,
+      "explanation": "Dry/wet blend (0..100).",
+      "max": 100
+    },
+    {
+      "name": "Level",
+      "default": 80,
+      "explanation": "Output level (80 is unity).",
+      "max": 100,
+      "curve": "stock_vol"
+    },
+    {
+      "name": "ON/OFF",
+      "values": [
+        "LATCH",
+        "UNLATCH"
+      ],
+      "default": 0,
+      "footswitch_toggle": true,
+      "trailing": true,
+      "explanation": "LATCH: normal toggle. UNLATCH: momentary while held."
+    }
+  ],
+  "footswitch": {},
+  "author": "faust2zd2",
+  "source_sha256": "e419ad2854860a6d58bd281c9bf09ea3c8966412f05012cc836f7c630be31d6e"
+}

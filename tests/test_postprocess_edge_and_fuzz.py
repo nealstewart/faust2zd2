@@ -249,11 +249,11 @@ class TestPostprocessEdgeCases(unittest.TestCase):
         self.assertEqual(clamp_out.count("sh_maxf("), 2)
 
     def test_state_memory_limit_enforced(self) -> None:
-        """Struct exceeding 188 B (47 words after slot-0 elision) must raise FaustMemoryLimitError."""
-        recs = "\n".join(f"            float fRec{i}[2];" for i in range(50))  # 50 persistent floats = 200 B
-        updates = "\n".join(f"                    dsp->fRec{i}[0] = 0.5f * dsp->fRec{i}[1] + (float)input0[i0];" for i in range(50))
-        shifts = "\n".join(f"                    dsp->fRec{i}[1] = dsp->fRec{i}[0];" for i in range(50))
-        sum_expr = " + ".join(f"dsp->fRec{i}[0]" for i in range(50))
+        """Struct exceeding 640 B (160 words after slot-0 elision) must raise FaustMemoryLimitError."""
+        recs = "\n".join(f"            float fRec{i}[2];" for i in range(165))  # 165 persistent floats = 660 B
+        updates = "\n".join(f"                    dsp->fRec{i}[0] = 0.5f * dsp->fRec{i}[1] + (float)input0[i0];" for i in range(165))
+        shifts = "\n".join(f"                    dsp->fRec{i}[1] = dsp->fRec{i}[0];" for i in range(165))
+        sum_expr = " + ".join(f"dsp->fRec{i}[0]" for i in range(165))
         faust_c = f"""
         typedef struct {{
             int fSampleRate;
@@ -661,11 +661,11 @@ class TestStaticAnalysisBugClasses(unittest.TestCase):
         self.assertIn("1e-3f", out)
 
     def test_compile_time_struct_padding_guard_catches_oversized_extra_state(self) -> None:
-        """Compile-time sizeof(faust_zd2_state_t) <= 188u guard must reject padded/oversized extra structs."""
+        """Compile-time sizeof(faust_zd2_state_t) <= 640u guard must reject padded/oversized extra structs."""
         extra_c = """
 #define SH_EXTRA_STATE_WORDS 1
 typedef struct {
-    double oversized_pad[30];
+    double oversized_pad[90];
 } sh_extra_state_t;
 static inline void sh_extra_state_init(sh_extra_state_t *st) { st->oversized_pad[0] = 0.0; }
 """
@@ -682,7 +682,7 @@ static inline void sh_extra_state_init(sh_extra_state_t *st) { st->oversized_pad
         kernel_c, state_bytes, params = convert_faust_c_to_zd2_kernel(
             faust_c, meta, [], extra_helpers_c=extra_c
         )
-        self.assertIn("sizeof(faust_zd2_state_t) <= 188u", kernel_c)
+        self.assertIn("sizeof(faust_zd2_state_t) <= 640u", kernel_c)
         if _has_zig():
             manifest = build_manifest_dict(meta, params, "pad.c", state_bytes)
             with self.assertRaises(Exception):

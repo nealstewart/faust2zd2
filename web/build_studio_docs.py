@@ -27,8 +27,9 @@ from faust2zd2.server.project_store import TEMPLATES  # noqa: E402
 
 WEB_DIR = Path(__file__).resolve().parent
 STUDIO_DIST_DIR = WEB_DIR / "dist" / "studio"
+_DEFAULT_FX_DIR = (ROOT / "effects") if (ROOT / "effects").is_dir() else (ROOT / "examples")
 EFFECTS_DIR = Path(
-    os.environ.get("FAUST2ZD2_EFFECTS_DIR", ROOT / "effects")
+    os.environ.get("FAUST2ZD2_EFFECTS_DIR", _DEFAULT_FX_DIR)
 ).resolve()
 PEDAL_LIB_PATH = (
     ROOT / "faust2zd2" / "lib" / "pedal.lib"

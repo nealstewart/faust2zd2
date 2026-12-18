@@ -290,9 +290,9 @@ class TestFaustCBackendConverter(unittest.TestCase):
         """Verify SDRAM kernels follow stock style: no SDRAM zero-loop in SH_AUDIO_FN."""
         import json
 
-        luxhall_dir = ROOT / "effects" / "luxhall" / "gen"
-        c_src = (luxhall_dir / "luxhall.c").read_text(encoding="utf-8")
-        manifest = json.loads((luxhall_dir / "manifest.json").read_text(encoding="utf-8"))
+        ex_delay_dir = ROOT / "examples" / "ex_delay" / "gen"
+        c_src = (ex_delay_dir / "ex_delay.c").read_text(encoding="utf-8")
+        manifest = json.loads((ex_delay_dir / "manifest.json").read_text(encoding="utf-8"))
 
         self.assertNotIn("for (int _k = 0;", c_src)
         self.assertNotIn("SH_CHUNKED_SDRAM_INIT", c_src)

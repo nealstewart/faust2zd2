@@ -357,8 +357,10 @@ class TestFastAPIAppOptional(unittest.TestCase):
 
 class TestFaustAllowlist(unittest.TestCase):
     def test_all_repo_effects_pass_allowlist(self) -> None:
-        dsp_files = sorted((ROOT / "effects").glob("*/*.dsp"))
-        self.assertGreaterEqual(len(dsp_files), 22)
+        from faust2zd2.target_resolver import default_effects_dir
+
+        dsp_files = sorted(default_effects_dir().glob("*/*.dsp"))
+        self.assertGreaterEqual(len(dsp_files), 4)
         for dsp in dsp_files:
             validate_faust_allowlist(dsp.read_text(encoding="utf-8"))
 

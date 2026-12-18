@@ -13,10 +13,11 @@ from pathlib import Path
 from typing import List, Tuple
 import unittest
 
+from faust2zd2.target_resolver import default_effects_dir
 from tests.c_harness import KernelHarness, SH_FRAMES
 
 ROOT = Path(__file__).resolve().parent.parent
-EFFECTS_DIR = ROOT / "effects"
+EFFECTS_DIR = default_effects_dir()
 
 
 def _discover_effect_kernels() -> List[Tuple[str, Path, Path]]:

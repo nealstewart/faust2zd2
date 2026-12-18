@@ -24,8 +24,9 @@ ROOT = Path(__file__).resolve().parent.parent
 STOMPHACKS_DIR = Path(
     os.environ.get("STOMPHACKS_DIR", ROOT / "vendor" / "stomphacks")
 ).resolve()
+_DEFAULT_FX_DIR = (ROOT / "effects") if (ROOT / "effects").is_dir() else (ROOT / "examples")
 EFFECTS_DIR = Path(
-    os.environ.get("FAUST2ZD2_EFFECTS_DIR", ROOT / "effects")
+    os.environ.get("FAUST2ZD2_EFFECTS_DIR", _DEFAULT_FX_DIR)
 ).resolve()
 STOMPHACKS_EFFECTS_DIR = STOMPHACKS_DIR / "effects"
 SAMPLES_DIR = ROOT / "samples"

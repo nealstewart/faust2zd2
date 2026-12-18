@@ -1,5 +1,0 @@
-// effects/ringvrb/helpers.lib — FFI binding for effects/ringvrb/helpers.h
-pd_scsp_pack(x, pack_steps, inv_pack_steps) =
-    ffunction(float sh_scsp_pack(float, float, float), "", "")(
-        x, pack_steps, inv_pack_steps
-    );

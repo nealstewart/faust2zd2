@@ -19,9 +19,10 @@ import threading
 from typing import Any
 
 from .. import aliasing, benchmark, faust_bridge, find_stomphacks_dir, find_ti_cgt_dir
+from ..target_resolver import default_effects_dir
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-EFFECTS_DIR = ROOT / "effects"
+EFFECTS_DIR = default_effects_dir()
 
 _COSMETIC_DECLARE_RE = re.compile(
     r'^\s*declare\s+(?:name|zd2_filename|filename|zd2_id|id|version|zd2_display|zd2_badge|description|zd2_dspload|author)\s+"[^"]*"\s*;\s*$',

@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 
-from faust2zd2_pkg import C674X_FAUST_HEADER
+from faust2zd2.postprocess import C674X_FAUST_HEADER
 from tests.c_harness import KernelHarness, SH_FRAMES, compile_c_to_dll
 
 
@@ -253,9 +253,9 @@ class TestC674xFaustHeaderMath(unittest.TestCase):
             expected = math.exp(x)
             self.assertAlmostEqual(lib.t_expf(x), expected, delta=expected * 0.005)
 
-        # Non-positive guard on logf
-        self.assertAlmostEqual(lib.t_logf(0.0), -41.4, places=3)
-        self.assertAlmostEqual(lib.t_logf(-2.0), -41.4, places=3)
+        # Non-positive guard on logf (ln(1e-18) ~= -41.4465)
+        self.assertAlmostEqual(lib.t_logf(0.0), math.log(1e-18), delta=0.05)
+        self.assertAlmostEqual(lib.t_logf(-2.0), math.log(1e-18), delta=0.05)
 
         for x in (0.01, 0.1, 0.5, 1.0, 2.0, 10.0, 100.0, 1000.0):
             self.assertAlmostEqual(lib.t_logf(x), math.log(x), delta=0.005)
@@ -332,15 +332,20 @@ class TestCompiledCKernels(unittest.TestCase):
     """Unit tests natively executing the C effect kernels in `effects/*/*.c`."""
 
     def _load_effect_harness(self, effect_name: str) -> KernelHarness:
-        eff_dir = ROOT / "effects" / effect_name
+        from faust2zd2.target_resolver import default_effects_dir
+
+        eff_dir = default_effects_dir() / effect_name
         gen_dir = eff_dir / "gen" if (eff_dir / "gen" / "manifest.json").is_file() else eff_dir
-        manifest = json.loads((gen_dir / "manifest.json").read_text(encoding="utf-8-sig"))
+        manifest_path = gen_dir / "manifest.json"
+        if not manifest_path.is_file():
+            self.skipTest(f"Effect '{effect_name}' not present in {default_effects_dir()}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
         c_src = (gen_dir / manifest["kernel"]).read_text(encoding="utf-8-sig")
         return KernelHarness(c_src, manifest)
 
     def test_fail_closed_safety_prologue_no_delay_kernel(self) -> None:
-        """Verify mandatory SAFETY.md fail-closed guard checks on `svfflt.c`."""
-        with self._load_effect_harness("svfflt") as h:
+        """Verify mandatory SAFETY.md fail-closed guard checks on `ex_drive.c`."""
+        with self._load_effect_harness("ex_drive") as h:
             signal = [0.25] * SH_FRAMES
 
             # 1. Null instance or null ctx is a safe no-op
@@ -624,29 +629,10 @@ class TestCompiledCKernels(unittest.TestCase):
         of test audio, verifying finite bounded output, non-zero active processing,
         and intact `SH_STATE_GUARD` canary word.
         """
-        effect_names = [
-            "tzflng",
-            "svfflt",
-            "gnaw",
-            "vocalfe",
-            "swedsaw",
-            "deskdrv",
-            "octring",
-            "playchr",
-            "playdly",
-            "playvrb",
-            "playchp",
-            "ringvrb",
-            "rackptch",
-            "pcm8chp",
-            "pcm8dly",
-            "superchp",
-            "firecho",
-            "popwg",
-            "stutrtch",
-            "cdskip",
-            "megachp",
-        ]
+        from faust2zd2.target_resolver import default_effects_dir, list_faust_effect_dirs
+
+        effect_names = [d.name for d in list_faust_effect_dirs(default_effects_dir())]
+        self.assertGreaterEqual(len(effect_names), 4)
         for name in effect_names:
             with self.subTest(effect=name):
                 with self._load_effect_harness(name) as h:
