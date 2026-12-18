@@ -2,7 +2,7 @@
 
 Command tree:
   faust2zd2 build {zd2, wasm}
-  faust2zd2 check {zd2, fresh, benchmark, calibrate, aliasing}
+  faust2zd2 check {zd2, fresh, audio, benchmark, calibrate, aliasing}
   faust2zd2 web   {serve, studio}
   faust2zd2 pedal {ports, connect, backup, selftest, install}
 
@@ -44,11 +44,19 @@ from .target_resolver import (
 _normalize_effect_slug = normalize_effect_slug
 
 _BUILD_SUBCOMMANDS = frozenset({"zd2", "wasm"})
-_CHECK_SUBCOMMANDS = frozenset({"zd2", "fresh", "benchmark", "calibrate", "aliasing"})
+_CHECK_SUBCOMMANDS = frozenset({"zd2", "fresh", "audio", "benchmark", "calibrate", "aliasing"})
+
+
+_PACKAGED_TOOL_MODULES = {
+    "analyze_calibration": "faust2zd2.calibrate_cli",
+    "check_aliasing": "faust2zd2.aliasing_cli",
+}
 
 
 def _load_tool_module(module_name: str):
-    """Import a repository tool module from ``tools/<module_name>.py``."""
+    """Import a packaged CLI tool module, falling back to ``tools/<module_name>.py``."""
+    if module_name in _PACKAGED_TOOL_MODULES:
+        return importlib.import_module(_PACKAGED_TOOL_MODULES[module_name])
     root = repo_root()
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
@@ -182,6 +190,17 @@ def _configure_calibrate_parser(p: argparse.ArgumentParser) -> None:
     p.set_defaults(handler=_handle_check_calibrate)
 
 
+def _configure_audio_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument("slugs", nargs="*", help="Effect slugs or paths (default: all Faust effects)")
+    p.add_argument("--all", action="store_true", help="Check all Faust effects in the effects directory")
+    p.add_argument(
+        "--no-generate",
+        action="store_true",
+        help="Require existing gen/<slug>.c instead of compiling missing kernels on the fly",
+    )
+    p.set_defaults(handler=_handle_check_audio)
+
+
 def _configure_aliasing_parser(p: argparse.ArgumentParser) -> None:
     p.add_argument("slugs", nargs="*", help="Effect slugs or paths (default: all Faust effects)")
     p.add_argument("--heavy", action="store_true", help="Also run with primary drive knob at 85%%")
@@ -277,7 +296,7 @@ def _build_parser() -> argparse.ArgumentParser:
     # ---- 2. check subtree ----
     p_check = sub.add_parser(
         "check",
-        help="Verify & audit: zd2 (default shorthand: check <target>), fresh, benchmark, calibrate, aliasing",
+        help="Verify & audit: zd2 (default shorthand: check <target>), fresh, audio, benchmark, calibrate, aliasing",
     )
     check_sub = p_check.add_subparsers(dest="check_command", required=True)
     _configure_check_zd2_parser(
@@ -285,6 +304,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     _configure_check_fresh_parser(
         check_sub.add_parser("fresh", help="Verify committed gen/*.c kernels match .dsp + pedal.lib (or --stamp)")
+    )
+    _configure_audio_parser(
+        check_sub.add_parser("audio", help="Run native C-kernel audio checks (finite, bounded, non-silent, wet!=dry)")
     )
     _configure_benchmark_parser(
         check_sub.add_parser("benchmark", help="Run C674x VLIW cycle, memory-hierarchy & gain-staging benchmark")
@@ -724,6 +746,25 @@ def _handle_check_calibrate(args: argparse.Namespace) -> int:
         fwd.append("--matrix")
     fwd.extend(normalize_effect_slug(e) for e in args.effects)
     return int(mod.main(fwd))
+
+
+def _handle_check_audio(args: argparse.Namespace) -> int:
+    from .audio_check import run_audio_checks
+
+    slugs = None if args.all or not args.slugs else [normalize_effect_slug(s) for s in args.slugs]
+    results = run_audio_checks(slugs, generate_if_missing=not args.no_generate)
+    if not results:
+        print(f"No matching Faust effects found in {default_effects_dir()}", file=sys.stderr)
+        return 1
+    failures = 0
+    for r in results:
+        if r.passed:
+            print(f"[PASS] {r.slug:<14} peak={r.peak:.3f}  diff={r.max_diff:.3f}")
+        else:
+            failures += 1
+            print(f"[FAIL] {r.slug:<14} {r.error}")
+    print(f"\nChecked {len(results)} effect(s): {len(results) - failures} passed, {failures} failed.")
+    return 1 if failures else 0
 
 
 def _handle_check_aliasing(args: argparse.Namespace) -> int:

@@ -470,12 +470,9 @@ def compile_c_to_dis(
 
 
 def try_host_timing(c_path: Path, manifest: dict, n_blocks: int = 50000) -> float | None:
-    """Optionally measure native host ns/block via tests/c_harness.py if a host C compiler exists."""
+    """Optionally measure native host ns/block via faust2zd2.c_harness if a host C compiler exists."""
     try:
-        repo_root = Path(__file__).resolve().parent.parent
-        if str(repo_root) not in sys.path:
-            sys.path.insert(0, str(repo_root))
-        from tests.c_harness import KernelHarness
+        from .c_harness import KernelHarness
     except Exception:
         return None
 
@@ -585,12 +582,9 @@ def _lin_to_dbfs(val: float) -> float:
 
 
 def try_gain_staging(c_path: Path, manifest: dict) -> GainStagingMetrics | None:
-    """Measure gain staging on a pedal-calibrated guitar bus via tests/c_harness.py."""
+    """Measure gain staging on a pedal-calibrated guitar bus via faust2zd2.c_harness."""
     try:
-        repo_root = Path(__file__).resolve().parent.parent
-        if str(repo_root) not in sys.path:
-            sys.path.insert(0, str(repo_root))
-        from tests.c_harness import KernelHarness
+        from .c_harness import KernelHarness
     except Exception:
         return None
 

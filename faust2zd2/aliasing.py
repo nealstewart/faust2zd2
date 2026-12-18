@@ -50,7 +50,9 @@ def _get_override_dir() -> Path:
     work = os.environ.get("STOMPHACKS_WORK_DIR")
     if work:
         return Path(work).expanduser().resolve() / "_aliasing_overrides"
-    return ROOT / ".zig-cache" / "faust_aliasing_overrides"
+    if (ROOT / "pyproject.toml").is_file():
+        return ROOT / ".zig-cache" / "faust_aliasing_overrides"
+    return Path.cwd() / ".zig-cache" / "faust_aliasing_overrides"
 
 
 def has_intentional_aliasing_decl(dsp_code_or_path: str | Path) -> bool:
@@ -345,7 +347,11 @@ def _setup_faust_overrides(override_dir: Path | None = None) -> Path:
         encoding="utf-8",
     )
 
-    pedal_lib_path = ROOT / "effects" / "pedal.lib"
+    from .target_resolver import default_effects_dir
+
+    pedal_lib_path = default_effects_dir() / "pedal.lib"
+    if not pedal_lib_path.is_file():
+        pedal_lib_path = ROOT / "effects" / "pedal.lib"
     if not pedal_lib_path.is_file():
         pedal_lib_path = Path(__file__).resolve().parent / "lib_c674x" / "pedal.lib"
     zoom_src = pedal_lib_path.read_text(encoding="utf-8")
@@ -359,19 +365,10 @@ def _setup_faust_overrides(override_dir: Path | None = None) -> Path:
         "        env_fast = pd_ema(1.0 - exp(-1.0 / (0.001 * 0.50 * ma.SR)), peak);\n"
         "        env_slow = pd_ema(1.0 - exp(-1.0 / (0.001 * 41.2 * ma.SR)), env_fast);",
     )
-    zoom_src = re.sub(r"de\.(f?delay\d*)\(4096,", r"de.\1(65536,", zoom_src)
-    # Expand parameterized `pd_*_n(N, ...)` SDRAM helpers to `N * 8` for 2x/8x multi-SR tests
+    (ov_dir / "pedal_config.lib").write_text("PD_BUF_SCALE = 8;\n", encoding="utf-8")
     zoom_src = zoom_src.replace(
-        "pd_delay_n(N, d, x)    = de.delay(N - 1, aa.clip(1.0, float(N - 2), d), x);\n"
-        "pd_fdelay1_n(N, d, x)  = de.fdelay1(N - 2, aa.clip(1.0, float(N - 3), d), x);\n"
-        "pd_fdelay3_n(N, d, x)  = de.fdelay3(N - 4, aa.clip(2.0, float(N - 5), d), x);\n"
-        "pd_apf_n(N, d, g, x)   = fi.allpass_comb(N - 1, aa.clip(1.0, float(N - 2), d), g, x);\n"
-        "pd_apf_f_n(N, d, g, x) = fi.allpass_fcomb(N - 2, aa.clip(1.0, float(N - 4), d), g, x);",
-        "pd_delay_n(N, d, x)    = de.delay(N * 8 - 1, aa.clip(1.0, float(N * 8 - 2), d), x);\n"
-        "pd_fdelay1_n(N, d, x)  = de.fdelay1(N * 8 - 2, aa.clip(1.0, float(N * 8 - 3), d), x);\n"
-        "pd_fdelay3_n(N, d, x)  = de.fdelay3(N * 8 - 4, aa.clip(2.0, float(N * 8 - 5), d), x);\n"
-        "pd_apf_n(N, d, g, x)   = fi.allpass_comb(N * 8 - 1, aa.clip(1.0, float(N * 8 - 2), d), g, x);\n"
-        "pd_apf_f_n(N, d, g, x) = fi.allpass_fcomb(N * 8 - 2, aa.clip(1.0, float(N * 8 - 4), d), g, x);",
+        "PD_RING_SIZE = 4096 * PD_BUF_SCALE;",
+        "PD_RING_SIZE = 65536;",
     )
     zoom_src = zoom_src.replace(
         "        comb(n, x) = (+(x) : de.delay(2048, n) : *(1.0 - d) + (*(d) ~ _)) ~ *(g);\n"
@@ -427,7 +424,8 @@ def compile_dsp_aliasing_runner(
     helper_h: str = "",
 ):
     """Compile arbitrary Faust `.dsp` code into a native multi-SR DLL/.so runner."""
-    from tests.c_harness import compile_c_to_dll
+    from .c_harness import compile_c_to_dll
+    from .target_resolver import default_effects_dir
 
     faust_bin = shutil.which("faust")
     if not faust_bin:
@@ -451,7 +449,10 @@ def compile_dsp_aliasing_runner(
             for d in (search_dirs or []):
                 if d.is_dir():
                     inc_args += ["-I", str(d)]
-            if (ROOT / "effects").is_dir():
+            eff_root = default_effects_dir()
+            if eff_root.is_dir():
+                inc_args += ["-I", str(eff_root)]
+            if (ROOT / "effects").is_dir() and (ROOT / "effects").resolve() != eff_root.resolve():
                 inc_args += ["-I", str(ROOT / "effects")]
             if is_stomp:
                 inc_args += ["-I", str(ov_dir / "stomp_overrides")]
@@ -588,11 +589,13 @@ static float g_outR[{max_hi}];
 
 def compile_slug_aliasing_runner(slug: str):
     """Compile `effects/<slug>/<slug>.dsp` into a native multi-SR DLL/.so runner."""
-    eff_dir = ROOT / "effects" / slug
+    from .target_resolver import default_effects_dir
+
+    eff_dir = default_effects_dir() / slug
     dsp_path = eff_dir / f"{slug}.dsp"
     dsp_src = dsp_path.read_text("utf-8")
     helper_h = (eff_dir / "helpers.h").read_text("utf-8") if (eff_dir / "helpers.h").is_file() else ""
-    return compile_dsp_aliasing_runner(dsp_src, name=slug, search_dirs=[eff_dir], helper_h=helper_h)
+    return compile_dsp_aliasing_runner(dsp_src, name=slug, search_dirs=[eff_dir, eff_dir.parent], helper_h=helper_h)
 
 
 def _run(fn, kind: str, ovs: int, heavy: bool) -> list[float]:
