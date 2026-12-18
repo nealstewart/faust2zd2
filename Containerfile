@@ -98,10 +98,10 @@ RUN pip install --no-cache-dir -e ".[server]" && \
 COPY faust2zd2 /app/faust2zd2
 COPY tools /app/tools
 COPY tests /app/tests
-COPY effects /app/effects
+COPY examples /app/examples
 COPY web /app/web
 
-# Pre-build the 52-effect WebAssembly Auditioner catalog & Studio reference docs
+# Pre-build the example WebAssembly Auditioner catalog & Studio reference docs
 # and ensure the entrypoint script has LF line endings + execute permission.
 RUN sed -i 's/\r$//' /app/tools/container_entrypoint.sh && \
     chmod +x /app/tools/container_entrypoint.sh && \
