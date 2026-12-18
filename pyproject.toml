@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "faust2zd2"
-version = "0.1.0"
+version = "0.1.1"
 description = "Standalone Python CLI and shared library to compile Faust DSP or C effects into Zoom MS Plus .ZD2/.ZIC modules"
 readme = "README.md"
 requires-python = ">=3.12"

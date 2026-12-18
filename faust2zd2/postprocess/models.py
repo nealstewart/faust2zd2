@@ -12,9 +12,10 @@ from typing import Dict, List, Optional, Tuple
 # Zoom MS Plus / TMS320C6745 Static Memory Budget Constants
 # ============================================================================
 
-# Persistent per-instance state budget in `instance[2]` (bytes 0..187; byte 188..191 is SH_STATE_GUARD)
-MAX_STATE_BYTES = 188
-MAX_STATE_WORDS = MAX_STATE_BYTES // 4  # 47 words total (46 DSP state words + 1 init_magic word)
+# Persistent per-instance state budget in `instance[2]` (bytes 0..639; bytes 640..643 are SH_STATE_GUARD,
+# within the VERIFIED-HW 644 B usable range of the 672 B per-slot firmware grant, leaving 644..671 untouched)
+MAX_STATE_BYTES = 640
+MAX_STATE_WORDS = MAX_STATE_BYTES // 4  # 160 words total (159 DSP state words + 1 init_magic word)
 
 # External SDRAM delay buffer safety cap in `instance[3]` (3.0 s @ 44.1 kHz = 132,300 floats,
 # leaving a 1.0 s / 176,400 B safety margin inside the 705,600 B per-slot firmware grant)

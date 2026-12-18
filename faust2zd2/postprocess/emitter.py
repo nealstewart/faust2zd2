@@ -995,7 +995,7 @@ typedef float FAUSTFLOAT;
 typedef struct {{
 {chr(10).join(f"    {ctype} {vname}" + (f"[{_persisted_words(vname, alen)}];" if _persisted_words(vname, alen) > 1 else ";") for ctype, vname, alen in all_state_vars)}{extra_state_field}
 }} faust_zd2_state_t;
-typedef char _sh_zd2_state_fit[(sizeof(faust_zd2_state_t) <= 188u) ? 1 : -1];
+typedef char _sh_zd2_state_fit[(sizeof(faust_zd2_state_t) <= {MAX_STATE_BYTES}u) ? 1 : -1];
 {edit_c_section}
 void SH_AUDIO_FN(void **instance, void **ctx)
 {{

@@ -141,8 +141,10 @@ def inspect_c674x_safe_dsp(dis_text: str, state_bytes: int, sdram_bytes: int) ->
     errors: list[str] = []
     warnings: list[str] = []
 
-    if state_bytes > 188:
-        errors.append(f"Instance state ({state_bytes} B) exceeds 188 B hardware limit.")
+    from faust2zd2.postprocess.models import MAX_STATE_BYTES
+
+    if state_bytes > MAX_STATE_BYTES:
+        errors.append(f"Instance state ({state_bytes} B) exceeds {MAX_STATE_BYTES} B hardware limit.")
     if sdram_bytes > 529200:
         errors.append(f"SDRAM delay memory ({sdram_bytes:,} B) exceeds 529,200 B hardware limit.")
 
