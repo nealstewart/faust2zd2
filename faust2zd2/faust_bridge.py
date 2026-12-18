@@ -85,7 +85,10 @@ def compile_dsp_to_kernel(
     """Compile a Faust `.dsp` file (or pre-generated C) into a Stomphacks C674x kernel."""
     dsp_path = dsp_path.resolve()
     dsp_text = dsp_path.read_text(encoding="utf-8")
-    validate_faust_allowlist(dsp_text)
+    validate_faust_allowlist(
+        dsp_text,
+        extra_allowed_dirs=[dsp_path.parent, dsp_path.parent.parent],
+    )
     meta, params = parse_faust_dsp_metadata(dsp_text)
 
     faust_c_code: Optional[str] = None

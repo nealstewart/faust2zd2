@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
+from typing import Optional, Sequence
 
 from .models import strip_c_comments
 
@@ -98,17 +100,32 @@ class FaustAllowlistError(ValueError):
     """Raised when a Faust .dsp uses a disallowed import, module, or FFI directive."""
 
 
-def validate_faust_allowlist(dsp_text: str) -> None:
+def validate_faust_allowlist(
+    dsp_text: str,
+    *,
+    extra_allowed_dirs: Optional[Sequence[Path]] = None,
+) -> None:
     """Validate that dsp_text only uses allowlisted Faust imports, modules, and directives."""
     clean = strip_c_comments(dsp_text)
     # Strip string literals for directive/module scanning (keep imports checked separately)
     for m in re.finditer(r'import\s*\(\s*"([^"]+)"\s*\)', clean):
         lib = m.group(1).strip()
-        if lib not in ALLOWED_IMPORTS:
-            allowed = ", ".join(sorted(ALLOWED_IMPORTS))
-            raise FaustAllowlistError(
-                f"Disallowed Faust import '{lib}'. Only allowlisted libraries are permitted: {allowed}."
-            )
+        if lib in ALLOWED_IMPORTS:
+            continue
+        # Permit pack-local `.lib` files present alongside the effect or pack root
+        if (
+            extra_allowed_dirs
+            and lib.endswith(".lib")
+            and "/" not in lib
+            and "\\" not in lib
+            and ".." not in lib
+            and any((d / lib).is_file() for d in extra_allowed_dirs)
+        ):
+            continue
+        allowed = ", ".join(sorted(ALLOWED_IMPORTS))
+        raise FaustAllowlistError(
+            f"Disallowed Faust import '{lib}'. Only allowlisted libraries are permitted: {allowed}."
+        )
 
     no_strings = re.sub(r'"(?:\\.|[^"\\])*"', '""', clean)
 
