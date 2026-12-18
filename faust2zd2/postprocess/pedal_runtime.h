@@ -42,6 +42,10 @@
 #pragma FUNC_ALWAYS_INLINE(sh_sdram_rd)
 #pragma FUNC_ALWAYS_INLINE(faustmaxi)
 #pragma FUNC_ALWAYS_INLINE(faustmini)
+#pragma FUNC_ALWAYS_INLINE(max_i)
+#pragma FUNC_ALWAYS_INLINE(min_i)
+#pragma FUNC_ALWAYS_INLINE(max_f)
+#pragma FUNC_ALWAYS_INLINE(min_f)
 #pragma FUNC_ALWAYS_INLINE(mydsp_faustpower2_f)
 #pragma FUNC_ALWAYS_INLINE(mydsp_faustpower3_f)
 #pragma FUNC_ALWAYS_INLINE(mydsp_faustpower4_f)
@@ -417,6 +421,11 @@ static inline int faust_wrap_sub(int a, int b) { return a - b; }
 static inline int faust_wrap_mul(int a, int b) { return a * b; }
 static inline int faustmaxi(int a, int b) { return (a > b) ? a : b; }
 static inline int faustmini(int a, int b) { return (a < b) ? a : b; }
+/* Faust <= 2.7x C-backend integer & float min/max helpers */
+static inline int max_i(int a, int b) { return (a > b) ? a : b; }
+static inline int min_i(int a, int b) { return (a < b) ? a : b; }
+static inline float max_f(float a, float b) { return sh_maxf(a, b); }
+static inline float min_f(float a, float b) { return sh_minf(a, b); }
 static inline float mydsp_faustpower2_f(float x) { return x * x; }
 static inline float mydsp_faustpower3_f(float x) { return x * x * x; }
 static inline float mydsp_faustpower4_f(float x) { float x2 = x * x; return x2 * x2; }
