@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple
 
 from .c_harness import KernelHarness, SH_FRAMES
 from .faust_bridge import compile_dsp_to_kernel
 from .target_resolver import default_effects_dir, list_faust_effect_dirs
+from .testing import measure_idle_rms, measure_sweep_click_ratio, param_max
 
 
 @dataclass
@@ -19,6 +20,8 @@ class AudioCheckResult:
     passed: bool
     peak: float = 0.0
     max_diff: float = 0.0
+    idle_rms: Optional[float] = None
+    knob_failures: List[str] = field(default_factory=list)
     error: str = ""
 
 
@@ -39,6 +42,10 @@ def check_effect_audio(
     effect_dir: Path,
     *,
     generate_if_missing: bool = True,
+    check_knobs: bool = False,
+    max_knob_click_ratio: float = 4.0,
+    check_idle: bool = False,
+    max_idle_rms: float = 0.02,
 ) -> AudioCheckResult:
     """Compile and run one effect natively via KernelHarness and check finite/bounds/distinct audio."""
     slug = effect_dir.name
@@ -95,7 +102,52 @@ def check_effect_audio(
         if max_diff < 1e-4:
             return AudioCheckResult(slug=slug, passed=False, peak=peak, max_diff=max_diff, error="Output identical to dry input")
 
-        return AudioCheckResult(slug=slug, passed=True, peak=peak, max_diff=max_diff)
+        idle_val: Optional[float] = None
+        if check_idle:
+            idle_val = measure_idle_rms(slug, effects_dir=effect_dir.parent)
+            if idle_val > max_idle_rms:
+                return AudioCheckResult(
+                    slug=slug,
+                    passed=False,
+                    peak=peak,
+                    max_diff=max_diff,
+                    idle_rms=idle_val,
+                    error=f"Idle RMS {idle_val:.4f} exceeds {max_idle_rms:.4f}",
+                )
+
+        knob_failures: List[str] = []
+        if check_knobs:
+            for p in manifest.get("params", []):
+                if p.get("values") or p.get("footswitch_toggle") or p.get("footswitchToggle"):
+                    continue
+                if p.get("rate") or p.get("lfo_sync") or p.get("coeff_type") == "int32":
+                    continue
+                pmax = param_max(p)
+                if pmax <= 1.0:
+                    continue
+                v_lo = round(0.2 * pmax)
+                v_hi = round(0.8 * pmax)
+                if v_lo == v_hi:
+                    continue
+                max_jump, steady = measure_sweep_click_ratio(
+                    slug, p["name"], v_lo, v_hi, effects_dir=effect_dir.parent
+                )
+                ratio = max_jump / max(steady, 1e-4)
+                if max_jump > 0.02 and ratio > max_knob_click_ratio:
+                    knob_failures.append(f"{p['name']}({ratio:.1f}x)")
+
+        if knob_failures:
+            return AudioCheckResult(
+                slug=slug,
+                passed=False,
+                peak=peak,
+                max_diff=max_diff,
+                idle_rms=idle_val,
+                knob_failures=knob_failures,
+                error="Knob click ratio exceeded: " + ", ".join(knob_failures),
+            )
+
+        return AudioCheckResult(slug=slug, passed=True, peak=peak, max_diff=max_diff, idle_rms=idle_val)
     except Exception as exc:
         return AudioCheckResult(slug=slug, passed=False, error=str(exc))
 
@@ -105,6 +157,10 @@ def run_audio_checks(
     *,
     effects_dir: Optional[Path] = None,
     generate_if_missing: bool = True,
+    check_knobs: bool = False,
+    max_knob_click_ratio: float = 4.0,
+    check_idle: bool = False,
+    max_idle_rms: float = 0.02,
 ) -> List[AudioCheckResult]:
     base = effects_dir or default_effects_dir()
     all_dirs = list_faust_effect_dirs(base)
@@ -116,5 +172,14 @@ def run_audio_checks(
 
     results: List[AudioCheckResult] = []
     for d in dirs:
-        results.append(check_effect_audio(d, generate_if_missing=generate_if_missing))
+        results.append(
+            check_effect_audio(
+                d,
+                generate_if_missing=generate_if_missing,
+                check_knobs=check_knobs,
+                max_knob_click_ratio=max_knob_click_ratio,
+                check_idle=check_idle,
+                max_idle_rms=max_idle_rms,
+            )
+        )
     return results

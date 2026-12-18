@@ -27,8 +27,8 @@ mix_k = hslider("[3]Mix[tooltip:Dry/wet blend (0..100).]", 40, 0, 100, 1)*0.01:s
 level_k = hslider("[4]Level[curve:stock_vol][tooltip:Output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 
 // Compute left (extended 1/32 sync) and right (classic sync + dotted-eighth BPM helper) times
-tL_ms = pd_time_sync32_ms(time_clk, 20.0, 400.0, pd_bpm);
-tR_ms = 0.5*(pd_time_sync_ms(min(387.0, time_clk), 20.0, 400.0, pd_bpm)+pd_bpm_ms(0.75, 400.0));
+tL_ms = pd_time_sync32_ms(time_clk, 20.0, 400.0, pd_bpm):si.smoo;
+tR_ms = 0.5*(pd_time_sync_ms(min(387.0, time_clk), 20.0, 400.0, pd_bpm)+pd_bpm_ms(0.75, 400.0)):si.smoo;
 
 // Fixed 4096-sample ring (PD_RING_SIZE = 4096 * PD_BUF_SCALE) for short slapback / doubling
 short_max = float(PD_RING_SIZE-8)*(1.0/max(1.0, float(PD_BUF_SCALE)))*float(PD_BUF_SCALE);

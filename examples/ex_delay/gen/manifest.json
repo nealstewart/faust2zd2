@@ -11,7 +11,7 @@
   "kernel_section": "text",
   "allow_stack": true,
   "opt_for_space": null,
-  "state_bytes": 32,
+  "state_bytes": 40,
   "scaffold": "cleanroom",
   "params": [
     {
@@ -78,5 +78,5 @@
   ],
   "footswitch": {},
   "author": "faust2zd2",
-  "source_sha256": "e419ad2854860a6d58bd281c9bf09ea3c8966412f05012cc836f7c630be31d6e"
+  "source_sha256": "b7d9813ca7ae87291219f4c94c18d4e64cb289d44bdcdaa6c895e4723ec4a86f"
 }

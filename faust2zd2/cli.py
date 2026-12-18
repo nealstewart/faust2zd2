@@ -198,6 +198,28 @@ def _configure_audio_parser(p: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Require existing gen/<slug>.c instead of compiling missing kernels on the fly",
     )
+    p.add_argument(
+        "--check-knobs",
+        action="store_true",
+        help="Sweep every continuous knob at block boundaries to detect zipper-noise clicks",
+    )
+    p.add_argument(
+        "--max-knob-click-ratio",
+        type=float,
+        default=4.0,
+        help="Max allowed boundary-jump / steady-slope ratio for --check-knobs (default: 4.0)",
+    )
+    p.add_argument(
+        "--check-idle",
+        action="store_true",
+        help="Verify digital-silence input stays below --max-idle-rms",
+    )
+    p.add_argument(
+        "--max-idle-rms",
+        type=float,
+        default=0.02,
+        help="Max allowed idle output RMS for --check-idle (default: 0.02)",
+    )
     p.set_defaults(handler=_handle_check_audio)
 
 
@@ -752,14 +774,22 @@ def _handle_check_audio(args: argparse.Namespace) -> int:
     from .audio_check import run_audio_checks
 
     slugs = None if args.all or not args.slugs else [normalize_effect_slug(s) for s in args.slugs]
-    results = run_audio_checks(slugs, generate_if_missing=not args.no_generate)
+    results = run_audio_checks(
+        slugs,
+        generate_if_missing=not args.no_generate,
+        check_knobs=args.check_knobs,
+        max_knob_click_ratio=args.max_knob_click_ratio,
+        check_idle=args.check_idle,
+        max_idle_rms=args.max_idle_rms,
+    )
     if not results:
         print(f"No matching Faust effects found in {default_effects_dir()}", file=sys.stderr)
         return 1
     failures = 0
     for r in results:
+        idle_part = f"  idle={r.idle_rms:.4f}" if r.idle_rms is not None else ""
         if r.passed:
-            print(f"[PASS] {r.slug:<14} peak={r.peak:.3f}  diff={r.max_diff:.3f}")
+            print(f"[PASS] {r.slug:<14} peak={r.peak:.3f}  diff={r.max_diff:.3f}{idle_part}")
         else:
             failures += 1
             print(f"[FAIL] {r.slug:<14} {r.error}")
