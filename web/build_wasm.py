@@ -611,21 +611,44 @@ def main() -> int:
         })
 
     out_json = DIST_DIR / "effects.json"
-    payload = {
+    auditioner_only = os.environ.get("FAUST2ZD2_AUDITIONER_ONLY", "").strip().lower() in ("1", "true", "yes")
+    payload: Dict[str, object] = {
         "sampleRate": 44100,
         "blockFrames": 16,
         "effects": catalog,
         "samples": samples_meta,
     }
+    if auditioner_only or os.environ.get("FAUST2ZD2_SITE_TITLE"):
+        links_raw = os.environ.get("FAUST2ZD2_SITE_LINKS", "").strip()
+        try:
+            links = json.loads(links_raw) if links_raw else []
+        except Exception:
+            links = []
+        if not links:
+            links = [
+                {
+                    "label": "Built with faust2zd2",
+                    "href": "https://nealstewart.github.io/faust2zd2/",
+                    "title": "Built with faust2zd2",
+                }
+            ]
+        payload["site"] = {
+            "mode": "pack" if auditioner_only else "sdk",
+            "title": os.environ.get("FAUST2ZD2_SITE_TITLE", "faust2zd2"),
+            "logo": os.environ.get("FAUST2ZD2_SITE_LOGO", "FX"),
+            "subtitle": os.environ.get("FAUST2ZD2_SITE_SUBTITLE", ""),
+            "links": links,
+        }
     out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"\nBuilt {len(catalog)} WASM effects + {len(samples_meta)} dry samples -> {out_json}")
 
-    try:
-        from build_studio_docs import build_studio_docs
-        build_studio_docs()
-        print("Built Studio static docs & agent spec (llms.txt, llms-full.txt, dist/studio/*)")
-    except Exception as exc:
-        print(f"Warning: could not build studio docs: {exc}", file=sys.stderr)
+    if not auditioner_only:
+        try:
+            from build_studio_docs import build_studio_docs
+            build_studio_docs()
+            print("Built Studio static docs & agent spec (llms.txt, llms-full.txt, dist/studio/*)")
+        except Exception as exc:
+            print(f"Warning: could not build studio docs: {exc}", file=sys.stderr)
     return 0
 
 

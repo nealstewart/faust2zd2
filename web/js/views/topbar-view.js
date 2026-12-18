@@ -28,37 +28,64 @@ export const topbarView = ({
   return watch(() => {
     const masterOpen = ui ? ui.masterOpen.value : false;
     const bypassed = master.globalBypass.value;
+    const site = !isStudio ? (stores.catalog?.data?.value?.site || null) : null;
+    const isPackMode = site?.mode === 'pack';
+    const brandLogo = (isPackMode && site?.logo) || 'FX';
+    const brandTitle = (isPackMode && site?.title) || 'faust2zd2';
+    const brandSubtitle = (isPackMode && site?.subtitle) || subtitle;
+    const packLinks = isPackMode && Array.isArray(site?.links) && site.links.length
+      ? site.links
+      : [{ label: 'Built with faust2zd2', href: 'https://nealstewart.github.io/faust2zd2/', title: 'Built with faust2zd2' }];
+
+    if (isPackMode && typeof document !== 'undefined' && site?.title) {
+      const targetTitle = `${site.title} — WebAssembly Pedalboard Auditioner`;
+      if (document.title !== targetTitle) document.title = targetTitle;
+    }
 
     return html`
       <header class="topbar${masterOpen ? ' master-open' : ''}${isStudio ? ' studio-topbar' : ''}">
         <div class="topbar-head">
           <div class="brand">
-            <div class="brand-logo">FX</div>
+            <div class="brand-logo">${brandLogo}</div>
             <div>
               <div class="brand-title-row">
-                <h1>faust2zd2</h1>
-                <nav class="app-nav" aria-label="Workspace Switcher">
-                  <a
-                    class="nav-ref-link${activeApp === 'auditioner' ? ' active' : ''}"
-                    href="./index.html"
-                    aria-current=${activeApp === 'auditioner' ? 'page' : 'false'}
-                    title="WebAssembly Pedalboard Auditioner"
-                  >Auditioner</a>
-                  <a
-                    class="nav-ref-link${activeApp === 'studio' ? ' active' : ''}"
-                    href="./studio.html"
-                    aria-current=${activeApp === 'studio' ? 'page' : 'false'}
-                    title="Browser Faust DSP Studio"
-                  >Studio</a>
-                  <a
-                    class="nav-ref-link${activeApp === 'reference' ? ' active' : ''}"
-                    href="./reference.html"
-                    aria-current=${activeApp === 'reference' ? 'page' : 'false'}
-                    title="Supported &amp; unsupported Faust functions on MS Plus"
-                  >Reference</a>
+                <h1>${brandTitle}</h1>
+                <nav class="app-nav" aria-label="${isPackMode ? 'Project Links' : 'Workspace Switcher'}">
+                  ${isPackMode
+                    ? packLinks.map(
+                        (link) => html`
+                          <a
+                            class="nav-ref-link"
+                            href=${link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title=${link.title || link.label}
+                          >${link.label}</a>
+                        `
+                      )
+                    : html`
+                        <a
+                          class="nav-ref-link${activeApp === 'auditioner' ? ' active' : ''}"
+                          href="./index.html"
+                          aria-current=${activeApp === 'auditioner' ? 'page' : 'false'}
+                          title="WebAssembly Pedalboard Auditioner"
+                        >Auditioner</a>
+                        <a
+                          class="nav-ref-link${activeApp === 'studio' ? ' active' : ''}"
+                          href="./studio.html"
+                          aria-current=${activeApp === 'studio' ? 'page' : 'false'}
+                          title="Browser Faust DSP Studio"
+                        >Studio</a>
+                        <a
+                          class="nav-ref-link${activeApp === 'reference' ? ' active' : ''}"
+                          href="./reference.html"
+                          aria-current=${activeApp === 'reference' ? 'page' : 'false'}
+                          title="Supported &amp; unsupported Faust functions on MS Plus"
+                        >Reference</a>
+                      `}
                 </nav>
               </div>
-              <div class="subtitle">${subtitle}</div>
+              <div class="subtitle">${brandSubtitle}</div>
             </div>
           </div>
           ${ui
