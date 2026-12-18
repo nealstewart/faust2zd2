@@ -40,3 +40,4 @@ include = ["faust2zd2*"]
 
 [tool.setuptools.package-data]
 "faust2zd2.postprocess" = ["*.h"]
+"faust2zd2" = ["lib/*.lib", "lib_c674x/*.lib"]
