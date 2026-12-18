@@ -2,7 +2,7 @@
 
 **Write custom guitar & synth effects for Zoom MultiStomp Plus pedals (like the MS-70CDR+) in [Faust](https://faust.grame.fr/) instead of hand-coding low-level C.**
 
-`faust2zd2` compiles Faust `.dsp` effects into hardware-ready `.ZD2` / `.ZIC` modules, runs automated audio, aliasing, and DSP-load checks, and safely backs up and installs effects over USB-MIDI. It includes 60 hardware-verified effects (see [effects.md](effects.md)).
+`faust2zd2` compiles Faust `.dsp` effects into hardware-ready `.ZD2` / `.ZIC` modules, runs automated audio, aliasing, and DSP-load checks, and safely backs up and installs effects over USB-MIDI. It includes 4 reference stompbox examples (`examples/`) covering 100% of `pedal.lib`, and powers standalone effect packs such as [HvervEffects](https://github.com/nealstewart/hverv_effects) (60 hardware-verified effects).
 
 > [!NOTE]
 > **Unofficial open-source project.** `faust2zd2` is an independent, community-developed tool and is not affiliated with, sponsored by, or endorsed by Zoom Corporation or any other hardware manufacturer. All product names and trademarks are the property of their respective owners and are used solely to describe compatibility and historical DSP inspiration.
@@ -125,30 +125,33 @@ faust2zd2 check fresh
 
 ### Compiling, Checking & Installing Effects
 
-`faust2zd2` is organized into four command pillars — `build`, `check`, `web`, and `pedal` — with universal target resolution (bare slugs like `svfflt`, effect dirs, `.dsp` files, `.ZD2` files, or `--all`). See [docs/cli.md](docs/cli.md) for the full CLI reference.
+`faust2zd2` is organized into four command pillars — `build`, `check`, `web`, and `pedal` — with universal target resolution (bare slugs like `ex_drive`, effect dirs, `.dsp` files, `.ZD2` files, or `--all`, defaulting to `FAUST2ZD2_EFFECTS_DIR`, `./effects`, or `examples/`). See [docs/cli.md](docs/cli.md) for the full CLI reference.
 
 ```bash
 # Build a .dsp or effect into .ZD2 + .ZIC
-faust2zd2 build svfflt
-faust2zd2 build effects/svfflt/svfflt.dsp --no-benchmark
+faust2zd2 build ex_drive
+faust2zd2 build examples/ex_drive/ex_drive.dsp --no-benchmark
 
 # Verify .ZD2 CRC32, round-trip, envelope, stock catalog, ZIC, and REPORT.md offline
-faust2zd2 check svfflt
+faust2zd2 check ex_drive
+
+# Native C-kernel audio check (finite, bounded, non-silent, wet != dry)
+faust2zd2 check audio ex_drive ex_delay
 
 # C674x VLIW cycle, memory-hierarchy & gain-staging benchmark (supports --json, --strict)
-faust2zd2 check benchmark svfflt
+faust2zd2 check benchmark ex_drive
 faust2zd2 check benchmark --all --json
 
 # Native C-kernel signal calibration (Guitar / 808+909+303 profiles & --matrix knob grids)
-faust2zd2 check calibrate --guitar --808 rotgnaw luxtape
+faust2zd2 check calibrate --guitar --808 ex_drive ex_delay
 
 # 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks
-faust2zd2 check aliasing --heavy rotgnaw
+faust2zd2 check aliasing --heavy ex_drive
 
 # Physical pedal operations (wrapping stomphacks/tools-pedal/)
 faust2zd2 pedal ports
 faust2zd2 pedal backup --out backup/
-faust2zd2 pedal install svfflt --dry-run
+faust2zd2 pedal install ex_drive --dry-run
 ```
 
 #### Python Library API
@@ -157,7 +160,7 @@ faust2zd2 pedal install svfflt --dry-run
 from pathlib import Path
 from faust2zd2 import builder, input_loader
 
-spec = input_loader.load(Path("effects/svfflt/svfflt.dsp"), stomphacks_dir=Path("/path/to/stomphacks"))
+spec = input_loader.load(Path("examples/ex_drive/ex_drive.dsp"), stomphacks_dir=Path("/path/to/stomphacks"))
 for event in builder.build_steps(spec, run_benchmark=True):
     print(f"[{event.stage}] {event.status}: {event.message}")
     if event.result is not None:
@@ -177,7 +180,7 @@ faust2zd2 check fresh
 faust2zd2 check fresh --stamp <slug>   # comment-only .dsp edit: re-stamp without rebuilding
 ```
 
-The WebAssembly auditioner and CI compile the **committed** `effects/<slug>/gen/<slug>.c`, not the `.dsp`. After editing a `.dsp` (or `pedal.lib`), rebuild the effect and commit `gen/` too. Generated kernels are normalized with `clang-format` (pinned in the `dev` extras; override with `CLANG_FORMAT`).
+The WebAssembly auditioner and CI compile the **committed** `gen/<slug>.c` kernels inside `examples/` (or your pack's `effects/`), not the `.dsp`. After editing a `.dsp` (or `pedal.lib`), rebuild the effect and commit `gen/` too. Generated kernels are normalized with `clang-format` (pinned in the `dev` extras; override with `CLANG_FORMAT`).
 
 ---
 
@@ -193,7 +196,7 @@ If you prefer an interactive browser workbench alongside (or instead of) the CLI
 
 ### Option A: With Podman or Docker (No Cloning Required)
 
-Using [Podman](https://podman.io/) (or Docker) lets you run the full Studio with zero manual compiler setup — Faust, Zig, `stomphacks`, and the 60-effect Auditioner are pre-bundled, and **TI C6000 CGT `8.5.0.LTS`** is automatically downloaded into a persistent local volume on first startup:
+Using [Podman](https://podman.io/) (or Docker) lets you run the full Studio with zero manual compiler setup — Faust, Zig, `stomphacks`, and the WebAssembly Auditioner are pre-bundled, and **TI C6000 CGT `8.5.0.LTS`** is automatically downloaded into a persistent local volume on first startup:
 
 ```bash
 # Windows / macOS (uses Chrome/Edge Browser Web MIDI for pedal transfers):
@@ -222,25 +225,30 @@ pip install -e ".[server]"
 faust2zd2 web studio --open
 ```
 
-*(You can also rebuild and serve the standalone 60-effect WebAssembly Auditioner with `faust2zd2 build wasm` followed by `faust2zd2 web serve --open`.)*
+*(You can also rebuild and serve the standalone WebAssembly Auditioner with `faust2zd2 build wasm` followed by `faust2zd2 web serve --open`.)*
 
 ### Opening Studio
 
 Once running (via Podman or locally), open:
 - **`faust2zd2` Studio (Desktop):** `http://localhost:8000/studio.html`
-- **60-Effect Web Auditioner:** `http://localhost:8000/`
+- **Web Auditioner:** `http://localhost:8000/`
 
 > [!TIP]
 > **Just want to listen or sketch in the browser without installing anything?**
-> Try the hosted serverless previews on GitHub Pages: **[Live Web Auditioner (60 Effects) →](https://nealstewart.github.io/faust2zd2/)** · **[Browser Faust Studio (Serverless) →](https://nealstewart.github.io/faust2zd2/studio.html)** (for `.ZD2` hardware builds and USB-MIDI pedal flashing, run Studio locally or use the CLI above).
+> Try the hosted serverless previews on GitHub Pages: **[Live Web Auditioner (SDK Examples) →](https://nealstewart.github.io/faust2zd2/)** · **[Browser Faust Studio (Serverless) →](https://nealstewart.github.io/faust2zd2/studio.html)** · **[HvervEffects (60-Effect Pack) →](https://nealstewart.github.io/hverv_effects/)** (for `.ZD2` hardware builds and USB-MIDI pedal flashing, run Studio locally or use the CLI above).
 
 ---
 
-## Tested Effects
+## Included Examples (`examples/`)
 
-Hardware verification on a Zoom MS-70CDR+ (firmware `1.20`) across all `60` effects in `faust2zd2` (automated SysEx + LiveTrak L6 audio-loopback QA covering harmonic chord sweeps, transient drum patterns, all mode selectors/knobs, and bypass checks). See [effects.md](effects.md) for the full categorized catalog and [docs/hardware-testing-checklist.md](docs/hardware-testing-checklist.md) for the per-effect test log.
+`faust2zd2` ships with 4 reference stompbox effects that exercise 100% of `faust2zd2/lib/pedal.lib` and `pedal_config.lib` (verified by `tests/test_pedal_lib_coverage.py`):
 
-- **Verified working on hardware (`60/60`):** `90ssamp`, `amnesiadly`, `avalonflg`, `badbus`, `badchip`, `badcodec`, `baddesk`, `badsamp`, `burrowdly`, `busglue`, `bussat`, `cdskip`, `chimepre`, `datdesk`, `deadram`, `deskdrv`, `disruptor`, `dreamvb`, `etherrvb`, `firecho`, `glidvib`, `gnaw`, `graindly`, `harmtrm`, `jnglcmp`, `lushphs`, `luxhall`, `luxtape`, `luxtdly`, `majormoot`, `megachp`, `octring`, `orchchr`, `outoffocus`, `pcm8chp`, `pcm8csh`, `pcm8dly`, `peaklim`, `playchp`, `playchr`, `playdly`, `playgold`, `playvrb`, `popwg`, `rackptch`, `revgaze`, `ringvrb`, `rotgnaw`, `rotsaw`, `stutrtch`, `sunnyens`, `superchp`, `svfflt`, `swedsaw`, `taxidrv`, `tzflng`, `uknow`, `vocalfe`, `wavefold`, `wtdelay`
+- **`ex_drive`** — Overdrive with `pd_soft_clip`, `pd_soft_clip_adaa`, `pd_ema`, and `[curve:stock_vol]`.
+- **`ex_chorus`** — Stereo chorus with `pd_lfo`, `pd_oscp`, `pd_triosc`, and `pd_fdelay2_n`.
+- **`ex_delay`** — Tempo-synced stereo delay with `pd_delay_ms`, `pd_delay_samp`, `pd_delay_sync`, `pd_fdelay2_n`, and `pd_fsw_active` (`zd2_footswitch`).
+- **`ex_phaser`** — Stereo phaser with `pd_lfo`, `pd_allpass1`, and `pd_allpass_chain`.
+
+For the full 60-effect hardware-verified collection and its Zoom MS-70CDR+ test log, see [**`nealstewart/hverv_effects`**](https://github.com/nealstewart/hverv_effects).
 
 ---
 
