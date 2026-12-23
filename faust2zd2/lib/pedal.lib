@@ -17,6 +17,14 @@ import("pedal_config.lib");
 //   y[n] = a * x[n] + (1 - a) * y[n-1]
 pd_ema(a, x) = (x * a) : + ~ *(1.0 - a);
 
+// Sample-rate-invariant 1-pole EMA low-pass with cutoff frequency `fc` (Hz).
+// Folds to a single compile-time constant on C674x when `fc` is constant.
+pd_ema_hz(fc, x) = pd_ema(1.0 - exp(-2.0 * ma.PI * fc / ma.SR), x);
+
+// Sample-rate-invariant 1-pole EMA smoother with time constant `tau_ms` (ms).
+// Folds to a single compile-time constant on C674x when `tau_ms` is constant.
+pd_ema_ms(tau_ms, x) = pd_ema(1.0 - exp(-1000.0 / max(1.0e-3, tau_ms * ma.SR)), x);
+
 // 1st-order all-pass phase disperser: H(z) = (g + z^-1) / (1 + g * z^-1)
 pd_allpass1(g, x) = fi.tf1(g, 1.0, g, x);
 

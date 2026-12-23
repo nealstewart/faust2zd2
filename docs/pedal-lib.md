@@ -24,14 +24,16 @@ See also [docs/writing-effects.md](writing-effects.md) and [docs/optimizations.m
 
 | Function | Signature | Use Instead Of | Description |
 |---|---|---|---|
-| `pd_ema` | `pd_ema(a, x)` | `si.smooth(1 - a)` / custom 1-pole feedback | 1-pole EMA filter with direct coefficient `a` in `(0, 1)`: `y[n] = a * x[n] + (1 - a) * y[n-1]`. |
+| `pd_ema` | `pd_ema(a, x)` | `si.smooth(1 - a)` / custom 1-pole feedback | 1-pole EMA filter with direct coefficient `a` in `(0, 1)`: `y[n] = a * x[n] + (1 - a) * y[n-1]`. Prefer `pd_ema_hz` / `pd_ema_ms` for sample-rate-invariant cutoffs and time constants. |
+| `pd_ema_hz` | `pd_ema_hz(fc, x)` | Hardcoded `pd_ema(0.0113, x)` | Sample-rate-invariant 1-pole EMA low-pass at cutoff `fc` Hz (`1 - exp(-2*pi*fc/ma.SR)`). Folds to a compile-time constant on C674x when `fc` is constant. |
+| `pd_ema_ms` | `pd_ema_ms(tau_ms, x)` | Hardcoded `pd_ema(0.005, x)` | Sample-rate-invariant 1-pole EMA smoother with time constant `tau_ms` ms (`1 - exp(-1000/(tau_ms*ma.SR))`). Folds to a compile-time constant on C674x when `tau_ms` is constant. |
 | `pd_allpass1` | `pd_allpass1(g, x)` | Manual 1st-order all-pass feedback | 1st-order all-pass phase disperser (`fi.tf1(g, 1.0, g, x)`). |
 | `pd_decim4_butter` | `pd_decim4_butter(c0, c1, c2, c3)` | `fi.lowpass` / FIR decimation chains | 4x-oversampled (`176.4 kHz -> 44.1 kHz`) 4-pole `14.5 kHz` Butterworth TPT decimation filter. Takes 4 sub-samples per frame; 0 divisions, 0 transcendentals, 4 state floats/channel. |
 | `pd_bbd_attack_st` | `pd_bbd_attack_st(amt, xL, xR)` | `an.amp_follower_ud` + separate transient shaper | Stereo BBD-style transient softener (NE570 compander transient clamp + 1st-order all-pass smear) for delay wet sends. `amt` in `[0, 1]` (`0` = unity pass-through); 4 floats total state, zero divisions. |
 
 ---
 
-## 2. Saturators & Quantizers (`0.25 RMS` Pedal Bus)
+## 2. Saturators & Quantizers (`-18 dBFS` Pedal Bus)
 
 | Function | Signature | Use Instead Of | Description |
 |---|---|---|---|

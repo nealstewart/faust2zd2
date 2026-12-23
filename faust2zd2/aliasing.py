@@ -249,10 +249,17 @@ def _get_stimulus(kind: str, ovs: int) -> ctypes.Array:
     buf = array.array("f", [0.0]) * total_hi
 
     if kind == "drift":
-        w1 = 2.0 * math.pi * 180.0 / sr
+        w1 = 2.0 * math.pi * 85.0 / sr
         w2 = 2.0 * math.pi * 430.0 / sr
+        w3 = 2.0 * math.pi * 1900.0 / sr
+        w4 = 2.0 * math.pi * 5000.0 / sr
         for i in range(total_hi):
-            buf[i] = 0.20 * math.sin(w1 * i) + 0.14 * math.sin(w2 * i)
+            buf[i] = (
+                0.10 * math.sin(w1 * i)
+                + 0.10 * math.sin(w2 * i)
+                + 0.08 * math.sin(w3 * i)
+                + 0.08 * math.sin(w4 * i)
+            )
     else:
         warm_hi = (WARMUP_SAMPLES + FIR_HALF_BASE) * ovs
         dur = CHIRP_SAMPLES / FS
@@ -351,9 +358,9 @@ def _setup_faust_overrides(override_dir: Path | None = None) -> Path:
 
     pedal_lib_path = default_effects_dir() / "pedal.lib"
     if not pedal_lib_path.is_file():
-        pedal_lib_path = ROOT / "effects" / "pedal.lib"
+        pedal_lib_path = Path(__file__).resolve().parent / "lib" / "pedal.lib"
     if not pedal_lib_path.is_file():
-        pedal_lib_path = Path(__file__).resolve().parent / "lib_c674x" / "pedal.lib"
+        pedal_lib_path = ROOT / "effects" / "pedal.lib"
     zoom_src = pedal_lib_path.read_text(encoding="utf-8")
     zoom_src = zoom_src.replace(
         "pd_fsw_active = 1.0;",
@@ -437,11 +444,11 @@ def compile_dsp_aliasing_runner(
     is_stomp = "pd_fsw_active" in dsp_src
     test_dsp_src = _widen_delay_caps_for_8x(dsp_src)
     h_tag = hashlib.sha256(
-        (test_dsp_src + "\0" + helper_h + ("\0v6s" if is_stomp else "\0v6")).encode("utf-8")
+        (test_dsp_src + "\0" + helper_h + ("\0v7s" if is_stomp else "\0v7")).encode("utf-8")
     ).hexdigest()[:12]
     c_path = ov_dir / "gen_dsp" / f"{cn}_{h_tag}.c"
 
-    if not c_path.is_file():
+    if not (c_path.is_file() and c_path.stat().st_size > 0):
         with tempfile.TemporaryDirectory(prefix="zfx_alias_") as tmp:
             dsp_file = Path(tmp) / f"{safe_sym}.dsp"
             dsp_file.write_text(test_dsp_src, encoding="utf-8")
@@ -463,6 +470,7 @@ def compile_dsp_aliasing_runner(
                 text=True,
             )
             if res.returncode != 0:
+                c_path.unlink(missing_ok=True)
                 raise RuntimeError(f"faust failed on {name}:\n{res.stderr or res.stdout}")
 
     raw_c = c_path.read_text("utf-8")
@@ -538,7 +546,7 @@ static float g_outR[{max_hi}];
     int sr, int ovs, int heavy,
     const float *in_hi, int n_hi,
     const float *fir, int fir_half,
-    float *out_base, int n_base
+    float *out_base_l, float *out_base_r, int n_base
 ) {{
     g_sig0_pos = 0;
 {extra_state_init}    init{cn}(&g_dsp, sr);
@@ -555,17 +563,26 @@ static float g_outR[{max_hi}];
     }}
 
     if (ovs == 1) {{
-        for (int n = 0; n < n_base; n++) out_base[n] = g_outL[n + {FIR_HALF_BASE}];
+        for (int n = 0; n < n_base; n++) {{
+            out_base_l[n] = g_outL[n + {FIR_HALF_BASE}];
+            if (out_base_r) out_base_r[n] = g_outR[n + {FIR_HALF_BASE}];
+        }}
     }} else {{
         int taps = 2 * fir_half + 1;
         for (int n = 0; n < n_base; n++) {{
             int center = (n + {FIR_HALF_BASE}) * ovs + fir_half;
-            float acc = 0.0f;
+            float acc_l = 0.0f;
+            float acc_r = 0.0f;
             for (int k = 0; k < taps; k++) {{
                 int idx = center - k;
-                if ((unsigned)idx < (unsigned)n_hi) acc += fir[k] * g_outL[idx];
+                if ((unsigned)idx < (unsigned)n_hi) {{
+                    float w = fir[k];
+                    acc_l += w * g_outL[idx];
+                    if (out_base_r) acc_r += w * g_outR[idx];
+                }}
             }}
-            out_base[n] = acc;
+            out_base_l[n] = acc_l;
+            if (out_base_r) out_base_r[n] = acc_r;
         }}
     }}
 }}
@@ -580,6 +597,7 @@ static float g_outR[{max_hi}];
         ctypes.c_int,
         ctypes.POINTER(ctypes.c_float),
         ctypes.c_int,
+        ctypes.POINTER(ctypes.c_float),
         ctypes.POINTER(ctypes.c_float),
         ctypes.c_int,
     ]
@@ -603,12 +621,26 @@ def _run(fn, kind: str, ovs: int, heavy: bool) -> list[float]:
     n_base = DRIFT_SAMPLES if kind == "drift" else (WARMUP_SAMPLES + CHIRP_SAMPLES)
     fir = _get_sinc_fir(ovs) if ovs > 1 else None
     fir_half = FIR_HALF_BASE * ovs if ovs > 1 else 0
-    out = (ctypes.c_float * n_base)()
-    fn(FS_INT * ovs, ovs, int(heavy), stim, len(stim), fir, fir_half, out, n_base)
-    res = list(out)
+    out_l = (ctypes.c_float * n_base)()
+    fn(FS_INT * ovs, ovs, int(heavy), stim, len(stim), fir, fir_half, out_l, None, n_base)
+    res = list(out_l)
     if not all(math.isfinite(v) for v in res):
         raise RuntimeError(f"Non-finite (NaN/Inf) output at {ovs}x ({FS_INT * ovs} Hz, kind={kind}, heavy={heavy})")
     return res
+
+
+def _run_stereo(fn, kind: str, ovs: int, heavy: bool) -> tuple[list[float], list[float]]:
+    stim = _get_stimulus(kind, ovs)
+    n_base = DRIFT_SAMPLES if kind == "drift" else (WARMUP_SAMPLES + CHIRP_SAMPLES)
+    fir = _get_sinc_fir(ovs) if ovs > 1 else None
+    fir_half = FIR_HALF_BASE * ovs if ovs > 1 else 0
+    out_l = (ctypes.c_float * n_base)()
+    out_r = (ctypes.c_float * n_base)()
+    fn(FS_INT * ovs, ovs, int(heavy), stim, len(stim), fir, fir_half, out_l, out_r, n_base)
+    res_l, res_r = list(out_l), list(out_r)
+    if not (all(math.isfinite(v) for v in res_l) and all(math.isfinite(v) for v in res_r)):
+        raise RuntimeError(f"Non-finite (NaN/Inf) output at {ovs}x ({FS_INT * ovs} Hz, kind={kind}, heavy={heavy})")
+    return res_l, res_r
 
 
 def analyze_1x_vs_8x(y1: list[float], y8: list[float], win: list[float] | None = None) -> tuple[float, float, float]:
@@ -688,20 +720,28 @@ def analyze_1x_vs_8x(y1: list[float], y8: list[float], win: list[float] | None =
     return (10.0 * math.log10(max(mean_lin, 1e-18)), peak_db, peak_f0)
 
 
-def measure_sr_drift_db(fn, heavy: bool) -> float:
-    """Measure steady-state 1x vs 2x spectral drift (dB) across 40..4000 Hz."""
-    y1 = _run(fn, "drift", 1, heavy)[-4096:]
-    y2 = _run(fn, "drift", 2, heavy)[-4096:]
-    win = _bh_window(4096)
+def _channel_sr_drift_db(y1: list[float], y2: list[float], win: list[float]) -> float:
     f1 = _fft_inplace([complex(y1[i] * win[i], 0.0) for i in range(4096)])
     f2 = _fft_inplace([complex(y2[i] * win[i], 0.0) for i in range(4096)])
-    m1 = [abs(f1[k]) for k in range(4, 372)]
-    m2 = [abs(f2[k]) for k in range(4, 372)]
+    # Compare across 43 Hz .. 10 kHz (bins 4..929 at 44.1 kHz / 4096) to catch
+    # unscaled HPFs, mid-band delays/combs, and HF damping LPFs simultaneously.
+    m1 = [abs(f1[k]) for k in range(4, 930)]
+    m2 = [abs(f2[k]) for k in range(4, 930)]
     tot1 = sum(v * v for v in m1)
     if tot1 < 1e-12:
         return -99.0
     diff = sum((a - b) ** 2 for a, b in zip(m1, m2))
     return 10.0 * math.log10(max(diff, 1e-18) / tot1)
+
+
+def measure_sr_drift_db(fn, heavy: bool) -> float:
+    """Measure steady-state 1x vs 2x spectral drift (dB) across 43 Hz..10 kHz on L & R."""
+    y1_l, y1_r = _run_stereo(fn, "drift", 1, heavy)
+    y2_l, y2_r = _run_stereo(fn, "drift", 2, heavy)
+    win = _bh_window(4096)
+    d_l = _channel_sr_drift_db(y1_l[-4096:], y2_l[-4096:], win)
+    d_r = _channel_sr_drift_db(y1_r[-4096:], y2_r[-4096:], win)
+    return max(d_l, d_r)
 
 
 def measure_chirp_aliasing(fn, win: list[float] | None = None, heavy: bool = False) -> tuple[float, float, float]:

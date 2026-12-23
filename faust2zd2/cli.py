@@ -250,6 +250,11 @@ def _configure_aliasing_parser(p: argparse.ArgumentParser) -> None:
         help="Max 1x-vs-2x SR drift in dB (default: -20)",
     )
     p.add_argument("--no-sr-drift", action="store_true", help="Report SR_DRIFT without failing exit status")
+    p.add_argument(
+        "--sr-drift-only",
+        action="store_true",
+        help="Run only the fast 1x-vs-2x multi-band stereo SR-drift check (skip 8x chirp aliasing)",
+    )
     p.set_defaults(handler=_handle_check_aliasing)
 
 
@@ -809,6 +814,8 @@ def _handle_check_aliasing(args: argparse.Namespace) -> int:
     fwd.extend(["--max-sr-drift", str(args.max_sr_drift)])
     if args.no_sr_drift:
         fwd.append("--no-sr-drift")
+    if args.sr_drift_only:
+        fwd.append("--sr-drift-only")
     fwd.extend(normalize_effect_slug(s) for s in args.slugs)
     return int(mod.main(fwd))
 

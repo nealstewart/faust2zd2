@@ -59,6 +59,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--max-sr-drift", type=float, default=-20.0, help="Max 1x-vs-2x SR drift in dB (default: -20)")
     ap.add_argument("--no-sr-drift", action="store_true", help="Report SR_DRIFT without failing exit status")
+    ap.add_argument(
+        "--sr-drift-only",
+        action="store_true",
+        help="Run only the fast 1x-vs-2x multi-band stereo SR-drift check (skip 8x chirp aliasing)",
+    )
     args = ap.parse_args(argv)
 
     slugs = args.slugs or sorted(
@@ -66,6 +71,43 @@ def main(argv: list[str] | None = None) -> int:
         for d in default_effects_dir().iterdir()
         if d.is_dir() and (d / f"{d.name}.dsp").is_file()
     )
+
+    if args.sr_drift_only:
+        hdr = f"{'Effect':<14s} | {'1x/2x Drift':>11s} | Status"
+        print(hdr)
+        print("-" * len(hdr))
+        drift_failures: list[str] = []
+        for slug in slugs:
+            eff_dir = default_effects_dir() / slug
+            dsp_path = eff_dir / f"{slug}.dsp"
+            dsp_src = dsp_path.read_text("utf-8")
+            helper_h = (eff_dir / "helpers.h").read_text("utf-8") if (eff_dir / "helpers.h").is_file() else ""
+            is_intent = True if args.intentional else has_intentional_aliasing_decl(dsp_src)
+            fn = compile_dsp_aliasing_runner(
+                dsp_src,
+                name=slug,
+                search_dirs=[eff_dir, eff_dir.parent],
+                helper_h=helper_h,
+            )
+            d0 = measure_sr_drift_db(fn, heavy=False)
+            d_hvy = measure_sr_drift_db(fn, heavy=True) if args.heavy else None
+            worst = max(d0, d_hvy) if d_hvy is not None else d0
+            if not is_intent and worst > args.max_sr_drift:
+                if not args.no_sr_drift:
+                    drift_failures.append(slug)
+                st = "SR_DRIFT"
+            elif is_intent:
+                st = "INTENT"
+            else:
+                st = "PASS"
+            print(f"{slug:<14s} | {worst:+8.1f} dB | {st}", flush=True)
+        if drift_failures:
+            print(
+                f"\nFAIL (SR_DRIFT): {', '.join(drift_failures)} exceeded {args.max_sr_drift:.1f} dB 1x-vs-2x drift."
+            )
+            return 1
+        print(f"\nPASS: all clean effects <= {args.max_sr_drift:.1f} dB 1x-vs-2x SR drift.")
+        return 0
 
     hdr = f"{'Effect':<11s} | {'1x/2x Drift':>11s} | {'Mean (1x-8x)':>12s} | {'Peak (1x-8x)':>17s}"
     if args.heavy:
