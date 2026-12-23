@@ -256,30 +256,36 @@ def _get_stimulus(kind: str, ovs: int) -> ctypes.Array:
     total_hi = (n_base + 2 * FIR_HALF_BASE) * ovs
     buf = array.array("f", [0.0]) * total_hi
 
-    if kind == "drift":
-        w1 = 2.0 * math.pi * 85.0 / sr
-        w2 = 2.0 * math.pi * 430.0 / sr
-        w3 = 2.0 * math.pi * 1900.0 / sr
-        w4 = 2.0 * math.pi * 5000.0 / sr
+    if kind in ("drift", "transient"):
+        # Deterministic periodic Schroeder-phase broadband multisine synthesized via IFFT at
+        # exact physical frequencies `k * (44100 / 4096)` so 1x, 2x, and 4x sample the exact
+        # same band-limited continuous waveform with dense energy in every 1/3-octave band.
+        n_per = 4096 * ovs
+        bin_hz = FS / 4096.0
+        if kind == "drift":
+            k_lo, k_hi, target_rms = int(round(30.0 / bin_hz)), int(round(16000.0 / bin_hz)), 0.22
+        else:
+            # Hot broadband steep-edge burst (1.2..12.0 kHz, RMS 0.55, peak ~1.05, slope > 1.0/sample)
+            k_lo, k_hi, target_rms = int(round(1200.0 / bin_hz)), int(round(12000.0 / bin_hz)), 0.55
+        n_active = k_hi - k_lo + 1
+        spec = [0.0j] * n_per
+        for idx_k, k in enumerate(range(k_lo, k_hi + 1)):
+            ph = math.pi * idx_k * (idx_k + 1) / n_active
+            # Pink weighting (`1/sqrt(k)`) on `"drift"` gives equal energy in every 1/3-octave band;
+            # flat weighting on `"transient"` maximizes high-frequency slew rate (`> 1.1/sample`).
+            mag = (1.0 / math.sqrt(k)) if kind == "drift" else 1.0
+            val = cmath.rect(mag, ph)
+            spec[k] = val
+            spec[n_per - k] = val.conjugate()
+        # IFFT via conjugate-FFT-conjugate: `ifft(X) = conj(fft(conj(X))) / N`
+        spec = [z.conjugate() for z in spec]
+        _fft_inplace(spec)
+        per = [z.real / n_per for z in spec]
+        rms = math.sqrt(sum(v * v for v in per) / n_per)
+        scale = target_rms / max(rms, 1e-12)
+        per = [v * scale for v in per]
         for i in range(total_hi):
-            buf[i] = (
-                0.10 * math.sin(w1 * i)
-                + 0.10 * math.sin(w2 * i)
-                + 0.08 * math.sin(w3 * i)
-                + 0.08 * math.sin(w4 * i)
-            )
-    elif kind == "transient":
-        # Stationary band-limited steep-edge transient burst (f0 = 2077 Hz, odd harmonics 1/3/5 ->
-        # 2.08, 6.23, 10.39 kHz, peak ~0.97, max slope ~0.93/sample at 44.1 kHz) so unscaled nonlinear
-        # slew-rate limiters (e.g. adm_slew) strongly diverge between 1x, 2x, and 4x without
-        # sparse-impulse ZOH sampling-grid sensitivity or integer-ms comb-null cancellation.
-        w0 = 2.0 * math.pi * 2077.0 / sr
-        for i in range(total_hi):
-            buf[i] = 1.05 * (
-                math.sin(w0 * i)
-                + (1.0 / 3.0) * math.sin(3.0 * w0 * i)
-                + (1.0 / 5.0) * math.sin(5.0 * w0 * i)
-            )
+            buf[i] = per[i % n_per]
     else:
         warm_hi = (WARMUP_SAMPLES + FIR_HALF_BASE) * ovs
         dur = CHIRP_SAMPLES / FS
@@ -549,7 +555,7 @@ def compile_dsp_aliasing_runner(
 
     faust_c = re.sub(r'#include\s*(?:<(?:math|stdlib)\.h>|"helpers\.h")', "", raw_c)
     for fn_name, repl in _C_MATH_SUBS:
-        faust_c = re.sub(rf"\b{fn_name}\b", repl, faust_c)
+        faust_c = re.sub(rf"\b{fn_name}\b(?=\s*\()", repl, faust_c)
     for pat in (rf"{cn}\*\s+new{cn}\(\)\s*\{{[^}}]*\}}", rf"void\s+delete{cn}\([^)]*\)\s*\{{[^}}]*\}}"):
         faust_c = re.sub(pat, "", faust_c)
     for pat in (rf"void\s+metadata{cn}\([^)]*\)\s*\{{.*?\n\}}", rf"void\s+buildUserInterface{cn}\([^)]*\)\s*\{{.*?\n\}}"):
@@ -818,17 +824,43 @@ def analyze_inband_imaging_db(y: list[float], win: list[float] | None = None) ->
     return 10.0 * math.log10(max(mean_lin, 1e-18))
 
 
+_THIRD_OCT_CENTERS_HZ = (
+    25.0, 31.5, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0,
+    250.0, 315.0, 400.0, 500.0, 630.0, 800.0, 1000.0, 1250.0, 1600.0, 2000.0,
+    2500.0, 3150.0, 4000.0, 5000.0, 6300.0, 8000.0, 10000.0, 12500.0, 16000.0,
+)
+
+
+def _third_octave_bands(hi_bin: int) -> list[tuple[int, int]]:
+    bin_hz = FS / 4096.0
+    half_step = 2.0 ** (1.0 / 6.0)
+    bands: list[tuple[int, int]] = []
+    for fc in _THIRD_OCT_CENTERS_HZ:
+        b_lo = max(2, int(round((fc / half_step) / bin_hz)))
+        b_hi = min(hi_bin - 1, int(round((fc * half_step) / bin_hz)))
+        if b_lo <= b_hi:
+            bands.append((b_lo, b_hi))
+    return bands
+
+
 def _channel_sr_drift_db(y1: list[float], y2: list[float], win: list[float], hi_bin: int = 1673) -> float:
     f1 = _fft_inplace([complex(y1[i] * win[i], 0.0) for i in range(4096)])
     f2 = _fft_inplace([complex(y2[i] * win[i], 0.0) for i in range(4096)])
-    # Compare across the audible band 20 Hz..18 kHz (bins 2..1672 at 44.1 kHz / 4096) to catch
-    # unscaled HPFs, mid-band delays/combs, HF damping LPFs, slew limiters, and high-SR delay clamps.
-    m1 = [abs(f1[k]) for k in range(2, hi_bin)]
-    m2 = [abs(f2[k]) for k in range(2, hi_bin)]
-    tot1 = sum(v * v for v in m1)
+    # Compare 1/3-octave band RMS amplitudes across the audible band (25 Hz..16 kHz, or ..8 kHz
+    # for intentional ZOH effects) so inaudible 1-sample feedback or float32 si.smoo comb-tooth
+    # phase shifts on long delays average out while real filter/slew/clock/cap bugs still fail.
+    p1_bins = [f1[k].real * f1[k].real + f1[k].imag * f1[k].imag for k in range(hi_bin)]
+    p2_bins = [f2[k].real * f2[k].real + f2[k].imag * f2[k].imag for k in range(hi_bin)]
+    tot1 = 0.0
+    diff = 0.0
+    for b_lo, b_hi in _third_octave_bands(hi_bin):
+        bp1 = sum(p1_bins[b_lo : b_hi + 1])
+        bp2 = sum(p2_bins[b_lo : b_hi + 1])
+        tot1 += bp1
+        d_amp = math.sqrt(bp1) - math.sqrt(bp2)
+        diff += d_amp * d_amp
     if tot1 < 1e-12:
         return -99.0
-    diff = sum((a - b) ** 2 for a, b in zip(m1, m2))
     return 10.0 * math.log10(max(diff, 1e-18) / tot1)
 
 
