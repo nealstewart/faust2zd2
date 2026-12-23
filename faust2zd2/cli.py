@@ -44,7 +44,7 @@ from .target_resolver import (
 _normalize_effect_slug = normalize_effect_slug
 
 _BUILD_SUBCOMMANDS = frozenset({"zd2", "wasm"})
-_CHECK_SUBCOMMANDS = frozenset({"zd2", "fresh", "audio", "benchmark", "calibrate", "aliasing"})
+_CHECK_SUBCOMMANDS = frozenset({"zd2", "fresh", "audio", "benchmark", "calibrate", "aliasing", "sr"})
 
 
 _PACKAGED_TOOL_MODULES = {
@@ -247,15 +247,29 @@ def _configure_aliasing_parser(p: argparse.ArgumentParser) -> None:
         "--max-sr-drift",
         type=float,
         default=-20.0,
-        help="Max 1x-vs-2x SR drift in dB (default: -20)",
+        help="Max 1x/2x and 1x/4x SR drift in dB (default: -20)",
     )
+    p.add_argument(
+        "--max-imaging-drift",
+        type=float,
+        default=2.0,
+        help="Max |imaging_2x_db - imaging_1x_db| in dB for intentional-aliasing effects (default: 2.0)",
+    )
+    p.add_argument("--all-modes", action="store_true", help="Sweep all discrete [values:...] selector modes")
     p.add_argument("--no-sr-drift", action="store_true", help="Report SR_DRIFT without failing exit status")
     p.add_argument(
         "--sr-drift-only",
         action="store_true",
-        help="Run only the fast 1x-vs-2x multi-band stereo SR-drift check (skip 8x chirp aliasing)",
+        help="Run only the 1x/2x/4x audible-band SR-invariance check (skip chirp aliasing/imaging)",
     )
+    p.add_argument("--json", action="store_true", dest="json_output", help="Emit structured JSON report")
     p.set_defaults(handler=_handle_check_aliasing)
+
+
+def _configure_check_sr_parser(p: argparse.ArgumentParser) -> None:
+    p.add_argument("slugs", nargs="*", help="Effect slugs or .dsp paths (default: all Faust effects)")
+    p.add_argument("--json", action="store_true", dest="json_output", help="Emit structured JSON report")
+    p.set_defaults(handler=_handle_check_sr)
 
 
 def _configure_web_serve_parser(p: argparse.ArgumentParser) -> None:
@@ -343,6 +357,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     _configure_aliasing_parser(
         check_sub.add_parser("aliasing", help="Run 1x-vs-8x oversampled chirp aliasing & 1x-vs-2x SR-drift checks")
+    )
+    _configure_check_sr_parser(
+        check_sub.add_parser("sr", help="Run static sample-rate (SR) taint / provenance analysis on Faust C")
     )
 
     # ---- 3. web subtree ----
@@ -812,12 +829,73 @@ def _handle_check_aliasing(args: argparse.Namespace) -> int:
     fwd.extend(["--threshold", str(args.threshold)])
     fwd.extend(["--min-intentional-alias", str(args.min_intentional_alias)])
     fwd.extend(["--max-sr-drift", str(args.max_sr_drift)])
+    fwd.extend(["--max-imaging-drift", str(args.max_imaging_drift)])
+    if args.all_modes:
+        fwd.append("--all-modes")
     if args.no_sr_drift:
         fwd.append("--no-sr-drift")
     if args.sr_drift_only:
         fwd.append("--sr-drift-only")
-    fwd.extend(normalize_effect_slug(s) for s in args.slugs)
+    if args.json_output:
+        fwd.append("--json")
+    for s in args.slugs:
+        fwd.append(s if Path(s).is_file() else normalize_effect_slug(s))
     return int(mod.main(fwd))
+
+
+def _handle_check_sr(args: argparse.Namespace) -> int:
+    from .postprocess.sr_taint import analyze_dsp_sr_taint
+
+    eff_root = default_effects_dir()
+    targets: list[Path] = []
+    if args.slugs:
+        for raw in args.slugs:
+            p = Path(raw)
+            if p.is_file():
+                targets.append(p.resolve())
+            else:
+                slug = normalize_effect_slug(raw)
+                cand = eff_root / slug / f"{slug}.dsp"
+                if not cand.is_file():
+                    print(f"ERROR: DSP file not found for {raw!r} (checked {cand})", file=sys.stderr)
+                    return 2
+                targets.append(cand.resolve())
+    else:
+        targets = sorted(
+            d / f"{d.name}.dsp"
+            for d in eff_root.iterdir()
+            if d.is_dir() and (d / f"{d.name}.dsp").is_file()
+        )
+
+    reports = []
+    failures: list[str] = []
+    total_exemptions = 0
+    for dsp_path in targets:
+        rep = analyze_dsp_sr_taint(dsp_path)
+        reports.append(rep)
+        total_exemptions += len(rep.exemptions)
+        if not rep.passed:
+            failures.append(rep.name)
+        if not args.json_output:
+            ex_suffix = f", {len(rep.exemptions)} exempt" if rep.exemptions else ""
+            if rep.passed:
+                tag = "SKIP" if rep.opt_out else "PASS"
+                print(f"[{tag}] {rep.name:<14s} 0 findings{ex_suffix}", flush=True)
+            else:
+                print(f"[FAIL] {rep.name:<14s} {len(rep.findings)} finding(s){ex_suffix}:", flush=True)
+                for f in rep.findings:
+                    br = " [partial Mode/branch]" if f.partial_branch else ""
+                    print(f"       - ({f.kind}) {f.symbol}: {f.expr}{br}", flush=True)
+                    print(f"         hint: {f.hint}", flush=True)
+
+    if args.json_output:
+        print(json.dumps([r.to_dict() for r in reports], indent=2))
+    else:
+        ex_summary = f", {total_exemptions} explicit pd_sr_exempt use(s)" if total_exemptions else ""
+        print(
+            f"\nChecked {len(reports)} effect(s): {len(reports) - len(failures)} passed, {len(failures)} failed{ex_summary}."
+        )
+    return 1 if failures else 0
 
 
 def _handle_web_serve(args: argparse.Namespace) -> int:

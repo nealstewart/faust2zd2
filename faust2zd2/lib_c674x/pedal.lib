@@ -7,6 +7,7 @@
 // natively in Faust without text-level `.dsp` regex rewriting.
 
 // ---- 1. Fast 1-Pole Filters & Smoothers (`fi.*` / `si.*`) ----
+pd_sr_exempt(x) = x;
 pd_ema(a, x) = (x * a) : + ~ *(1.0 - a);
 pd_ema_hz(fc, x) = pd_ema(1.0 - exp(-2.0 * ma.PI * fc / ma.SR), x);
 pd_ema_ms(tau_ms, x) = pd_ema(1.0 - exp(-1000.0 / max(1.0e-3, tau_ms * ma.SR)), x);
@@ -15,8 +16,8 @@ pd_allpass1(g, x) = fi.tf1(g, 1.0, g, x);
 // 4x-oversampled (176.4 kHz -> 44.1 kHz) 4-pole 14.5 kHz Butterworth TPT decimation filter.
 pd_decim4_butter(c0, c1, c2, c3) =
     (c0, c1, c2, c3)
-    : stage4(0.7862082, 0.2076653, 0.0548517)
-    : stage4(0.6419204, 0.1695538, 0.0447851)
+    : stage4(pd_sr_exempt(0.7862082), pd_sr_exempt(0.2076653), pd_sr_exempt(0.0548517))
+    : stage4(pd_sr_exempt(0.6419204), pd_sr_exempt(0.1695538), pd_sr_exempt(0.0447851))
     : !, !, !, _
     with {
         b_sub(a1, a2, a3, s1, s2, x) = (2.0 * v1 - s1), (2.0 * v2 - s2), v2

@@ -556,12 +556,23 @@ def iter_verification_events(
         alias_res = {"available": False, "reason": str(exc)}
     yield {"type": "aliasing", "aliasing": alias_res}
 
+    try:
+        from ..postprocess.sr_taint import analyze_dsp_sr_taint
+
+        sr_rep = analyze_dsp_sr_taint(dsp_code, name=manifest.get("name") or name)
+        sr_taint_res: dict[str, Any] = {"available": True, **sr_rep.to_dict()}
+    except Exception as exc:
+        sr_taint_res = {"available": False, "reason": str(exc)}
+    yield {"type": "sr_taint", "sr_taint": sr_taint_res}
+
     # Aggregate overall status
     sub_statuses = [audio_res.get("status", "fail") if audio_res.get("ok") else "fail"]
     if bench_res.get("available"):
         sub_statuses.append(bench_res.get("status", "fail"))
     if alias_res.get("available"):
         sub_statuses.append(alias_res.get("status", "fail"))
+    if sr_taint_res.get("available") and not sr_taint_res.get("passed", True):
+        sub_statuses.append("warn")
 
     overall = "fail" if "fail" in sub_statuses else ("warn" if "warn" in sub_statuses else "pass")
     duration_ms = round((time.perf_counter() - t0) * 1000.0, 1)
@@ -578,6 +589,7 @@ def iter_verification_events(
         "audio": audio_res,
         "benchmark": bench_res,
         "aliasing": alias_res,
+        "sr_taint": sr_taint_res,
         "kernel_c": kernel_src,
         "audio_dis_text": entry.audio_dis_text or "",
         "manifest": manifest,

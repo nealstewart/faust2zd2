@@ -461,7 +461,7 @@ typedef struct {
     int iRec8;
     float fRec9;
     float fRec2;
-    float fRec4;
+    float fRec3;
     float fRec5;
     float fRec10;
     float fRec12;
@@ -514,7 +514,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
         ok = 0u;
     } else {
         uint32_t b = dd[0], e = dd[1], sz = dd[2];
-        if (b == 0u || (b & 3u) != 0u || sz < 2816u || e <= b || (uint32_t)(e - b) != sz) {
+        if (b == 0u || (b & 3u) != 0u || sz < 3584u || e <= b || (uint32_t)(e - b) != sz) {
             ok = 0u;
         } else {
             dbaseAddr = (uintptr_t)b;
@@ -543,8 +543,8 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     float st_fRec9_1 = pstate->fRec9;
     float st_fRec2_0 = 0.0f;
     float st_fRec2_1 = pstate->fRec2;
-    float st_fRec4_0 = 0.0f;
-    float st_fRec4_1 = pstate->fRec4;
+    float st_fRec3_0 = 0.0f;
+    float st_fRec3_1 = pstate->fRec3;
     float st_fRec5_0 = 0.0f;
     float st_fRec5_1 = pstate->fRec5;
     float st_fRec10_0 = 0.0f;
@@ -561,7 +561,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     if (!(st_fRec7_1 > -1.0e12f && st_fRec7_1 < 1.0e12f)) st_fRec7_1 = 0.0f;
     if (!(st_fRec9_1 > -1.0e12f && st_fRec9_1 < 1.0e12f)) st_fRec9_1 = 0.0f;
     if (!(st_fRec2_1 > -1.0e12f && st_fRec2_1 < 1.0e12f)) st_fRec2_1 = 0.0f;
-    if (!(st_fRec4_1 > -1.0e12f && st_fRec4_1 < 1.0e12f)) st_fRec4_1 = 0.0f;
+    if (!(st_fRec3_1 > -1.0e12f && st_fRec3_1 < 1.0e12f)) st_fRec3_1 = 0.0f;
     if (!(st_fRec5_1 > -1.0e12f && st_fRec5_1 < 1.0e12f)) st_fRec5_1 = 0.0f;
     if (!(st_fRec10_1 > -1.0e12f && st_fRec10_1 < 1.0e12f)) st_fRec10_1 = 0.0f;
     if (!(st_fRec12_1 > -1.0e12f && st_fRec12_1 < 1.0e12f)) st_fRec12_1 = 0.0f;
@@ -569,8 +569,8 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     if (!(st_fRec15_1 > -1.0e12f && st_fRec15_1 < 1.0e12f)) st_fRec15_1 = 0.0f;
     float * restrict st_fVec0 = ((float *)dbaseAddr) + 0u;
     float * restrict st_fVec1 = ((float *)dbaseAddr) + 288u;
-    float * restrict st_fVec2 = ((float *)dbaseAddr) + 352u;
-    float * restrict st_fVec3 = ((float *)dbaseAddr) + 640u;
+    float * restrict st_fVec2 = ((float *)dbaseAddr) + 448u;
+    float * restrict st_fVec3 = ((float *)dbaseAddr) + 736u;
 
     /* ---- 3. Map normalized Zoom coefficients [0..1] to FAUST sliders --- */
     float fHslider2 = 0.100000f + raw_p0 * 4.900000f;
@@ -585,11 +585,15 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     const float st_fConst1 = 0.001f;
     const float st_fConst2 = 0.999f;
     const float st_fConst3 = 1e-05f;
+    const float st_fConst4 = 44.1f;
+    const int st_iConst5 = 18;
 #else
     const float st_fConst0 = sh_minf(1.92e+05f, sh_maxf(1.0f, (float)(SH_SAMPLE_RATE)));
     const float st_fConst1 = sh_fdiv(44.1f, st_fConst0);
     const float st_fConst2 = 1.0f - st_fConst1;
     const float st_fConst3 = sh_fdiv(0.441f, st_fConst0);
+    const float st_fConst4 = 0.001f * st_fConst0;
+    const int st_iConst5 = (int)(sh_minf(255.0f, sh_maxf(0.0f, sh_maxf(1.0f, sh_minf(254.0f, 0.000431f * st_fConst0)) + -1.0f)));
 #endif
     float fSlow0 = st_fConst1 * (float)(fHslider0);
 float fSlow1 = st_fConst3 * (float)(fHslider1);
@@ -659,16 +663,16 @@ float fSlow4 = st_fConst3 * (float)(fHslider4);
 
 			st_iRec8_0 = ((1) + (st_iRec8_1));
 
-			float fTemp2 = sh_maxf(1.0f, sh_minf(252.0f, 12.0f + 14.0f * st_fRec9_1 * (1.0f + sh_lfo_0[i0])));
+			float fTemp2 = sh_maxf(1.0f, sh_minf(252.0f, st_fConst4 * (0.272f + 0.3175f * st_fRec9_1 * (1.0f + sh_lfo_0[i0]))));
 			float fTemp3 = -1.0f + fTemp2;
 			int iTemp4 = (int)(fTemp3);
 			float fTemp5 = ((float)(int)(fTemp3));
 			st_fRec2_0 = sh_sdram_rd(st_fVec0, st_IOTA0, iTemp4, 255, 256) * (2.0f - fTemp2 + fTemp5) + (-1.0f - fTemp5 + fTemp2) * sh_sdram_rd(st_fVec0, st_IOTA0, (1) + (iTemp4), 255, 256);
-			float fTemp6 = st_fRec2_1 + fRec1 - 0.55f * st_fRec4_1;
-			st_fVec1[st_IOTA0 & 31] = fTemp6;
-			float fRec3 = 0.55f * fTemp6;
-			st_fRec4_0 = sh_sdram_rd(st_fVec1, st_IOTA0, 18, 31, 32);
-			float fTemp7 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec4_1 + fRec3));
+			float fTemp6 = st_fRec2_1 + fRec1 - 0.55f * st_fRec3_1;
+			st_fVec1[st_IOTA0 & 127] = fTemp6;
+			st_fRec3_0 = sh_sdram_rd(st_fVec1, st_IOTA0, st_iConst5, 127, 128);
+			float fRec4 = 0.55f * fTemp6;
+			float fTemp7 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec3_1 + fRec4));
 			st_fRec5_0 = fTemp7 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp7));
 
 			out0 = (FAUSTFLOAT)((fTemp0 + st_fRec10_1 * (st_fRec5_0 - fTemp0)) * st_fRec0_1);
@@ -676,14 +680,14 @@ float fSlow4 = st_fConst3 * (float)(fHslider4);
 			float fTemp9 = fTemp8 - 0.65f * st_fRec12_1 + st_fRec6_1 * st_fRec15_1;
 			st_fVec2[st_IOTA0 & 255] = fTemp9;
 			float fRec11 = 0.65f * fTemp9;
-			float fTemp10 = sh_maxf(1.0f, sh_minf(252.0f, 12.0f + 14.0f * st_fRec9_1 * (1.0f + sh_lfo_1[i0])));
+			float fTemp10 = sh_maxf(1.0f, sh_minf(252.0f, st_fConst4 * (0.272f + 0.3175f * st_fRec9_1 * (1.0f + sh_lfo_1[i0]))));
 			float fTemp11 = -1.0f + fTemp10;
 			int iTemp12 = (int)(fTemp11);
 			float fTemp13 = ((float)(int)(fTemp11));
 			st_fRec12_0 = sh_sdram_rd(st_fVec2, st_IOTA0, iTemp12, 255, 256) * (2.0f - fTemp10 + fTemp13) + (-1.0f - fTemp13 + fTemp10) * sh_sdram_rd(st_fVec2, st_IOTA0, (1) + (iTemp12), 255, 256);
 			float fTemp14 = st_fRec12_1 + fRec11 - 0.55f * st_fRec13_1;
-			st_fVec3[st_IOTA0 & 31] = fTemp14;
-			st_fRec13_0 = sh_sdram_rd(st_fVec3, st_IOTA0, 18, 31, 32);
+			st_fVec3[st_IOTA0 & 127] = fTemp14;
+			st_fRec13_0 = sh_sdram_rd(st_fVec3, st_IOTA0, st_iConst5, 127, 128);
 			float fRec14 = 0.55f * fTemp14;
 			float fTemp15 = sh_maxf(-1.5f, sh_minf(1.5f, st_fRec13_1 + fRec14));
 			st_fRec15_0 = fTemp15 * (1.0f - 0.14814815f * mydsp_faustpower2_f(fTemp15));
@@ -691,7 +695,7 @@ float fSlow4 = st_fConst3 * (float)(fHslider4);
 st_IOTA0 = ((st_IOTA0) + (1));
 st_iRec8_1 = st_iRec8_0;
 st_fRec2_1 = st_fRec2_0;
-			st_fRec4_1 = st_fRec4_0;
+			st_fRec3_1 = st_fRec3_0;
 			st_fRec5_1 = st_fRec5_0;
 st_fRec12_1 = st_fRec12_0;
 			st_fRec13_1 = st_fRec13_0;
@@ -715,7 +719,7 @@ st_fRec12_1 = st_fRec12_0;
     pstate->iRec8 = st_iRec8_1;
     pstate->fRec9 = st_fRec9_1;
     pstate->fRec2 = st_fRec2_1;
-    pstate->fRec4 = st_fRec4_1;
+    pstate->fRec3 = st_fRec3_1;
     pstate->fRec5 = st_fRec5_1;
     pstate->fRec10 = st_fRec10_1;
     pstate->fRec12 = st_fRec12_1;

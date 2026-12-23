@@ -1,7 +1,7 @@
 // examples/ex_drive/ex_drive.dsp
 //
 // Example 1: Classic Stereo Overdrive
-// Covers: pd_soft_clip, pd_soft_clip_adaa, pd_ema, pd_ema_hz, pd_ema_ms, pd_allpass1.
+// Covers: pd_soft_clip, pd_soft_clip_adaa, pd_ema, pd_ema_hz, pd_ema_ms, pd_allpass1, pd_sr_exempt.
 
 declare name "Ex Drive";
 declare zd2_display "EX DRIVE";
@@ -24,13 +24,14 @@ level_k = hslider("[4]Level[curve:stock_vol][tooltip:Output level (80 is unity).
 
 in_g = 1.0+pd_ema_ms(10.0, drv_k)*5.0;
 mkup_g = 1.0/(1.0+drv_k*2.2);
-lp_a = aa.clip(0.05, 0.95, 0.08+tone_k*0.85);
+lp_fc = 600.0+tone_k*7400.0;
+lp_a = 1.0-exp(-2.0*ma.PI*lp_fc/ma.SR);
 
 drive_ch(x) = out
     with {
         u = (x-pd_ema_hz(15.0, x))*in_g;
         sat = ba.if(mode_sel<0.5, pd_soft_clip(u), pd_soft_clip_adaa(u));
-        toned = pd_ema(lp_a, pd_allpass1(0.25, sat))*mkup_g;
+        toned = pd_ema(lp_a, pd_allpass1(pd_sr_exempt(0.25), sat))*mkup_g;
         out = (x+mix_k*(toned-x))*level_k;
     };
 

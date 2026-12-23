@@ -24,6 +24,7 @@ See also [docs/writing-effects.md](writing-effects.md) and [docs/optimizations.m
 
 | Function | Signature | Use Instead Of | Description |
 |---|---|---|---|
+| `pd_sr_exempt` | `pd_sr_exempt(x)` | N/A | Zero-cost identity (`x`) at runtime; shadowed by `faust2zd2 check sr` to mark an intentionally host-sample-rate constant (such as fixed 4:1 `pd_decim4_butter` coefficients) as `EXEMPT_TAINTED`. |
 | `pd_ema` | `pd_ema(a, x)` | `si.smooth(1 - a)` / custom 1-pole feedback | 1-pole EMA filter with direct coefficient `a` in `(0, 1)`: `y[n] = a * x[n] + (1 - a) * y[n-1]`. Prefer `pd_ema_hz` / `pd_ema_ms` for sample-rate-invariant cutoffs and time constants. |
 | `pd_ema_hz` | `pd_ema_hz(fc, x)` | Hardcoded `pd_ema(0.0113, x)` | Sample-rate-invariant 1-pole EMA low-pass at cutoff `fc` Hz (`1 - exp(-2*pi*fc/ma.SR)`). Folds to a compile-time constant on C674x when `fc` is constant. |
 | `pd_ema_ms` | `pd_ema_ms(tau_ms, x)` | Hardcoded `pd_ema(0.005, x)` | Sample-rate-invariant 1-pole EMA smoother with time constant `tau_ms` ms (`1 - exp(-1000/(tau_ms*ma.SR))`). Folds to a compile-time constant on C674x when `tau_ms` is constant. |

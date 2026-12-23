@@ -25,10 +25,10 @@ level_k = hslider("[4]Level[curve:stock_vol][tooltip:Output level (80 is unity).
 qL = pd_quadosc(rate_hz):_, !;
 qR = pd_quadosc(rate_hz):!, _;
 
-dL = 12.0+depth_k*28.0*(0.5+0.5*qL);
-dR = 12.0+depth_k*28.0*(0.5+0.5*qR);
+dL = pd_ms2samp(0.272+depth_k*0.635*(0.5+0.5*qL));
+dR = pd_ms2samp(0.272+depth_k*0.635*(0.5+0.5*qR));
 
 // Cascaded fractional modulated allpass + fixed integer diffuser allpass with soft feedback
-phaser_ch(d, x) = (+(x):pd_apf_f_n(256, d, 0.65):pd_apf_n(256, 19.0, 0.55):pd_soft_clip)~*(fdbk_k);
+phaser_ch(d, x) = (+(x):pd_apf_f_n(256, d, 0.65):pd_apf_n(256, pd_ms2samp(0.431), 0.55):pd_soft_clip)~*(fdbk_k);
 
 process(xL, xR) = (xL+mix_k*(phaser_ch(dL, xL)-xL))*level_k, (xR+mix_k*(phaser_ch(dR, xR)-xR))*level_k;

@@ -584,6 +584,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     const float st_fConst5 = 0.0022650047f;
     const float st_fConst6 = 0.99786514f;
     const float st_fConst7 = 0.0021348558f;
+    const float st_fConst8 = 0.00014247586f;
 #else
     const float st_fConst0 = sh_minf(1.92e+05f, sh_maxf(1.0f, (float)(SH_SAMPLE_RATE)));
     const float st_fConst1 = sh_fdiv(44.1f, st_fConst0);
@@ -593,6 +594,7 @@ void SH_AUDIO_FN(void **instance, void **ctx)
     const float st_fConst5 = 1.0f - st_fConst4;
     const float st_fConst6 = sh_expf(-(sh_fdiv(94.24778f, st_fConst0)));
     const float st_fConst7 = 1.0f - st_fConst6;
+    const float st_fConst8 = sh_fdiv(6.2831855f, st_fConst0);
 #endif
     float fSlow0 = st_fConst1 * (float)(fHslider0);
 float fSlow1 = st_fConst3 * (float)(fHslider1);
@@ -609,7 +611,7 @@ float fSlow4 = st_fConst3 * (float)(fHslider4);
     st_fRec6_1 = _sh_s16_0 * fSlow3 + _sh_p16_0 * st_fRec6_1;
     st_fRec7_1 = _sh_s16_0 * fSlow4 + _sh_p16_0 * st_fRec7_1;
     float fTemp1 = 1.0f + 2.2f * st_fRec1_1;
-    float fTemp6 = sh_maxf(0.05f, sh_minf(0.95f, 0.08f + 0.85f * st_fRec6_1));
+    float fTemp6 = sh_expf(-(st_fConst8 * (6e+02f + 7.4e+03f * st_fRec6_1)));
     float fTemp7 = 1.0f - fTemp6;
 
 
@@ -647,7 +649,7 @@ float fSlow4 = st_fConst3 * (float)(fHslider4);
 
 			
 			
-			st_fRec2_0 = st_fRec2_1 * fTemp7 + fTemp6 * st_fRec3_0;
+			st_fRec2_0 = st_fRec2_1 * fTemp6 + fTemp7 * st_fRec3_0;
 
 			out0 = (FAUSTFLOAT)((fTemp0 + st_fRec7_1 * (sh_fdiv(st_fRec2_0, fTemp1) - fTemp0)) * st_fRec0_1);
 			float fTemp8 = (float)(in1);
@@ -658,7 +660,7 @@ float fSlow4 = st_fConst3 * (float)(fHslider4);
 			float fTemp11 = ((iSlow2) ? fTemp9 * (1.0f - 0.14814815f * fTemp10) : (fTemp9 + st_fVec2_1) * (0.5f - 0.037037037f * (fTemp10 + mydsp_faustpower2_f(st_fVec2_1))));
 			st_fVec3_0 = fTemp11;
 			st_fRec9_0 = st_fVec3_1 - 0.25f * (st_fRec9_1 - fTemp11);
-			st_fRec8_0 = fTemp7 * st_fRec8_1 + fTemp6 * st_fRec9_0;
+			st_fRec8_0 = fTemp6 * st_fRec8_1 + fTemp7 * st_fRec9_0;
 			out1 = (FAUSTFLOAT)(st_fRec0_1 * (fTemp8 + st_fRec7_1 * (sh_fdiv(st_fRec8_0, fTemp1) - fTemp8)));
 st_fRec4_1 = st_fRec4_0;
 			st_fRec5_1 = st_fRec5_0;

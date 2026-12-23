@@ -13,6 +13,10 @@ import("pedal_config.lib");
 
 // ---- 1. Core C674x-Safe 1-Pole Filters & Bus-Calibrated Saturators ----
 
+// Identity pass-through at runtime; shadowed by `faust2zd2 check sr` to mark
+// intentionally host-sample-rate constants as explicitly exempt from SR-taint.
+pd_sr_exempt(x) = x;
+
 // 1-pole EMA filter with direct alpha coefficient `a` in (0, 1):
 //   y[n] = a * x[n] + (1 - a) * y[n-1]
 pd_ema(a, x) = (x * a) : + ~ *(1.0 - a);

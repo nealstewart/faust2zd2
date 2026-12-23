@@ -43,6 +43,14 @@ from .rewriter import (
 )
 from .c_backend import convert_faust_c_to_zd2_kernel
 from .emitter import _emit_c674x_kernel_from_parts, build_manifest_dict
+from .sr_taint import (
+    SRDegree,
+    SRTaintFinding,
+    SRTaintReport,
+    analyze_c_sr_taint,
+    analyze_dsp_sr_taint,
+    has_sr_taint_opt_out,
+)
 
 __all__ = [
     "ALLOWED_IMPORTS",
@@ -73,4 +81,10 @@ __all__ = [
     "convert_faust_c_to_zd2_kernel",
     "_emit_c674x_kernel_from_parts",
     "build_manifest_dict",
+    "SRDegree",
+    "SRTaintFinding",
+    "SRTaintReport",
+    "analyze_c_sr_taint",
+    "analyze_dsp_sr_taint",
+    "has_sr_taint_opt_out",
 ]

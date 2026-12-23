@@ -32,7 +32,7 @@ F_START = 1000.0
 F_END = 8000.0
 CHIRP_SAMPLES = 66150  # 1.5 s sweep
 WARMUP_SAMPLES = 2048
-DRIFT_SAMPLES = 16384
+DRIFT_SAMPLES = 40960  # ~929 ms so long delays (<= 740 ms) + si.smoo settle before the final 4096-sample FFT window
 FIR_HALF_BASE = 64
 AMP = 0.34  # ~0.24 RMS nominal Zoom bus level
 N_FFT = 1024
@@ -68,7 +68,7 @@ def has_intentional_aliasing_decl(dsp_code_or_path: str | Path) -> bool:
 
 @dataclass(slots=True)
 class AliasingReport:
-    """Structured 1x/2x SR-drift and 1x/8x oversampled chirp aliasing result."""
+    """Structured 1x/2x/4x SR-invariance, 1x/2x imaging preservation, and 1x/8x chirp aliasing result."""
 
     name: str
     passed: bool
@@ -77,6 +77,12 @@ class AliasingReport:
     is_intentional: bool = False
     aliasing_computed: bool = True
     sr_drift_db: float = -99.0
+    sr_drift_2x_db: float = -99.0
+    sr_drift_4x_db: float = -99.0
+    imaging_1x_db: float | None = None
+    imaging_2x_db: float | None = None
+    imaging_4x_db: float | None = None
+    imaging_drift_db: float | None = None
     mean_alias_db: float | None = -99.0
     peak_alias_db: float | None = -99.0
     peak_freq_hz: float | None = 0.0
@@ -84,8 +90,10 @@ class AliasingReport:
     heavy_mean_alias_db: float | None = None
     heavy_peak_alias_db: float | None = None
     heavy_peak_freq_hz: float | None = None
+    worst_mode: str | None = None
     threshold_db: float = -40.0
     max_sr_drift_db: float = -20.0
+    max_imaging_drift_db: float = 2.0
     summary: str = ""
     suggestion: str | None = None
 
@@ -244,7 +252,7 @@ def _get_stimulus(kind: str, ovs: int) -> ctypes.Array:
         return _SIGNAL_CACHE[key]
 
     sr = FS * ovs
-    n_base = DRIFT_SAMPLES if kind == "drift" else (WARMUP_SAMPLES + CHIRP_SAMPLES)
+    n_base = DRIFT_SAMPLES if kind in ("drift", "transient") else (WARMUP_SAMPLES + CHIRP_SAMPLES)
     total_hi = (n_base + 2 * FIR_HALF_BASE) * ovs
     buf = array.array("f", [0.0]) * total_hi
 
@@ -259,6 +267,18 @@ def _get_stimulus(kind: str, ovs: int) -> ctypes.Array:
                 + 0.10 * math.sin(w2 * i)
                 + 0.08 * math.sin(w3 * i)
                 + 0.08 * math.sin(w4 * i)
+            )
+    elif kind == "transient":
+        # Stationary band-limited steep-edge transient burst (f0 = 2077 Hz, odd harmonics 1/3/5 ->
+        # 2.08, 6.23, 10.39 kHz, peak ~0.97, max slope ~0.93/sample at 44.1 kHz) so unscaled nonlinear
+        # slew-rate limiters (e.g. adm_slew) strongly diverge between 1x, 2x, and 4x without
+        # sparse-impulse ZOH sampling-grid sensitivity or integer-ms comb-null cancellation.
+        w0 = 2.0 * math.pi * 2077.0 / sr
+        for i in range(total_hi):
+            buf[i] = 1.05 * (
+                math.sin(w0 * i)
+                + (1.0 / 3.0) * math.sin(3.0 * w0 * i)
+                + (1.0 / 5.0) * math.sin(5.0 * w0 * i)
             )
     else:
         warm_hi = (WARMUP_SAMPLES + FIR_HALF_BASE) * ovs
@@ -443,8 +463,19 @@ def compile_dsp_aliasing_runner(
     cn = f"alias_{safe_sym}"
     is_stomp = "pd_fsw_active" in dsp_src
     test_dsp_src = _widen_delay_caps_for_8x(dsp_src)
+    lib_hashes: list[str] = []
+    for imp in sorted(set(re.findall(r'import\(\s*"([^"]+\.lib)"\s*\)', dsp_src))):
+        if imp in ("stdfaust.lib", "pedal.lib", "pedal_config.lib"):
+            continue
+        for cand_dir in [*(search_dirs or []), default_effects_dir(), ROOT / "effects"]:
+            cand = cand_dir / imp
+            if cand.is_file():
+                lib_hashes.append(f"{imp}:{hashlib.sha256(cand.read_bytes()).hexdigest()[:12]}")
+                break
     h_tag = hashlib.sha256(
-        (test_dsp_src + "\0" + helper_h + ("\0v7s" if is_stomp else "\0v7")).encode("utf-8")
+        (test_dsp_src + "\0" + helper_h + "\0" + "|".join(lib_hashes) + ("\0v7s" if is_stomp else "\0v7")).encode(
+            "utf-8"
+        )
     ).hexdigest()[:12]
     c_path = ov_dir / "gen_dsp" / f"{cn}_{h_tag}.c"
 
@@ -475,8 +506,16 @@ def compile_dsp_aliasing_runner(
 
     raw_c = c_path.read_text("utf-8")
 
-    # Parse UI sliders to normalize `[curve:stock_vol]` Level knobs and locate the primary drive knob
+    # Parse UI sliders to normalize `[curve:stock_vol]` Level knobs, locate primary drive knob,
+    # and identify discrete `[values:A|B|...]` selector controls for optional mode sweeping.
     stock_vol = set(re.findall(r'hslider\(\s*"(?:\[[^\]]+\])?([^"\[]+)[^\"]*\[curve:stock_vol\]', dsp_src))
+    values_map: dict[str, list[str]] = {}
+    for vm in re.finditer(r'hslider\(\s*"(?:\[[^\]]+\])?([^"\[]+)[^\"]*\[values:([^\]]+)\]', dsp_src):
+        vname = vm.group(1).strip()
+        vlabels = [lbl.strip() for lbl in vm.group(2).split("|") if lbl.strip()]
+        if len(vlabels) >= 2:
+            values_map[vname] = vlabels
+
     parse_f = lambda s: float(re.sub(r"\(\s*FAUSTFLOAT\s*\)", "", s).strip().rstrip("fF"))
     sliders: dict[str, tuple[str, float, float, float, bool]] = {}
     for m in re.finditer(
@@ -488,11 +527,25 @@ def compile_dsp_aliasing_runner(
         is_sv = (clean in stock_vol) or (clean == "Level" and max_v == 100.0 and init_v == 80.0)
         sliders[clean] = (m.group(2), init_v, min_v, max_v, is_sv)
 
+    mode_controls: list[tuple[str, int, list[float], list[str]]] = []
+    mode_switch_cases: list[str] = []
+    for clean, labels in values_map.items():
+        if clean in sliders:
+            fld, _iv, min_v, max_v, _isv = sliders[clean]
+            n_vals = len(labels)
+            step = (max_v - min_v) / max(1, n_vals - 1)
+            vals = [min_v + i * step for i in range(n_vals)]
+            idx = len(mode_controls)
+            mode_controls.append((clean, idx, vals, labels))
+            mode_switch_cases.append(f"        case {idx}: g_dsp.{fld} = mode_val; break;")
+
     drive_name = next((n for n in DRIVE_KNOB_NAMES if n in sliders), None)
     overrides = [f"    g_dsp.{fld} = 1.0f;" for fld, *_, is_sv in sliders.values() if is_sv]
     if drive_name:
         dfield, _, dmin, dmax, _ = sliders[drive_name]
         overrides.append(f"    if (heavy) g_dsp.{dfield} = {dmin + 0.85 * (dmax - dmin):.6f}f;")
+    if mode_switch_cases:
+        overrides.append("    switch (mode_idx) {\n" + "\n".join(mode_switch_cases) + "\n        default: break;\n    }")
 
     faust_c = re.sub(r'#include\s*(?:<(?:math|stdlib)\.h>|"helpers\.h")', "", raw_c)
     for fn_name, repl in _C_MATH_SUBS:
@@ -543,11 +596,12 @@ static float g_outL[{max_hi}];
 static float g_outR[{max_hi}];
 
 {export_attr} void run_dsp(
-    int sr, int ovs, int heavy,
+    int sr, int ovs, int heavy, int mode_idx, float mode_val,
     const float *in_hi, int n_hi,
     const float *fir, int fir_half,
     float *out_base_l, float *out_base_r, int n_base
 ) {{
+    (void)mode_idx; (void)mode_val;
     g_sig0_pos = 0;
 {extra_state_init}    init{cn}(&g_dsp, sr);
 {overrides_c}
@@ -593,6 +647,8 @@ static float g_outR[{max_hi}];
         ctypes.c_int,
         ctypes.c_int,
         ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_float,
         ctypes.POINTER(ctypes.c_float),
         ctypes.c_int,
         ctypes.POINTER(ctypes.c_float),
@@ -602,6 +658,7 @@ static float g_outR[{max_hi}];
         ctypes.c_int,
     ]
     fn.restype = None
+    fn.mode_controls = mode_controls  # type: ignore[attr-defined]
     return fn
 
 
@@ -616,27 +673,29 @@ def compile_slug_aliasing_runner(slug: str):
     return compile_dsp_aliasing_runner(dsp_src, name=slug, search_dirs=[eff_dir, eff_dir.parent], helper_h=helper_h)
 
 
-def _run(fn, kind: str, ovs: int, heavy: bool) -> list[float]:
+def _run(fn, kind: str, ovs: int, heavy: bool, mode_idx: int = -1, mode_val: float = 0.0) -> list[float]:
     stim = _get_stimulus(kind, ovs)
-    n_base = DRIFT_SAMPLES if kind == "drift" else (WARMUP_SAMPLES + CHIRP_SAMPLES)
+    n_base = DRIFT_SAMPLES if kind in ("drift", "transient") else (WARMUP_SAMPLES + CHIRP_SAMPLES)
     fir = _get_sinc_fir(ovs) if ovs > 1 else None
     fir_half = FIR_HALF_BASE * ovs if ovs > 1 else 0
     out_l = (ctypes.c_float * n_base)()
-    fn(FS_INT * ovs, ovs, int(heavy), stim, len(stim), fir, fir_half, out_l, None, n_base)
+    fn(FS_INT * ovs, ovs, int(heavy), int(mode_idx), float(mode_val), stim, len(stim), fir, fir_half, out_l, None, n_base)
     res = list(out_l)
     if not all(math.isfinite(v) for v in res):
         raise RuntimeError(f"Non-finite (NaN/Inf) output at {ovs}x ({FS_INT * ovs} Hz, kind={kind}, heavy={heavy})")
     return res
 
 
-def _run_stereo(fn, kind: str, ovs: int, heavy: bool) -> tuple[list[float], list[float]]:
+def _run_stereo(
+    fn, kind: str, ovs: int, heavy: bool, mode_idx: int = -1, mode_val: float = 0.0
+) -> tuple[list[float], list[float]]:
     stim = _get_stimulus(kind, ovs)
-    n_base = DRIFT_SAMPLES if kind == "drift" else (WARMUP_SAMPLES + CHIRP_SAMPLES)
+    n_base = DRIFT_SAMPLES if kind in ("drift", "transient") else (WARMUP_SAMPLES + CHIRP_SAMPLES)
     fir = _get_sinc_fir(ovs) if ovs > 1 else None
     fir_half = FIR_HALF_BASE * ovs if ovs > 1 else 0
     out_l = (ctypes.c_float * n_base)()
     out_r = (ctypes.c_float * n_base)()
-    fn(FS_INT * ovs, ovs, int(heavy), stim, len(stim), fir, fir_half, out_l, out_r, n_base)
+    fn(FS_INT * ovs, ovs, int(heavy), int(mode_idx), float(mode_val), stim, len(stim), fir, fir_half, out_l, out_r, n_base)
     res_l, res_r = list(out_l), list(out_r)
     if not (all(math.isfinite(v) for v in res_l) and all(math.isfinite(v) for v in res_r)):
         raise RuntimeError(f"Non-finite (NaN/Inf) output at {ovs}x ({FS_INT * ovs} Hz, kind={kind}, heavy={heavy})")
@@ -720,13 +779,52 @@ def analyze_1x_vs_8x(y1: list[float], y8: list[float], win: list[float] | None =
     return (10.0 * math.log10(max(mean_lin, 1e-18)), peak_db, peak_f0)
 
 
-def _channel_sr_drift_db(y1: list[float], y2: list[float], win: list[float]) -> float:
+def analyze_inband_imaging_db(y: list[float], win: list[float] | None = None) -> float:
+    """Measure single-rate in-band (500 Hz..18 kHz) non-harmonic imaging/aliasing energy (dB vs harmonics)."""
+    w = win or _bh_window(N_FFT)
+    c = y[WARMUP_SAMPLES : WARMUP_SAMPLES + CHIRP_SAMPLES]
+    rate = (F_END - F_START) / (CHIRP_SAMPLES / FS)
+    bin_hz = FS / N_FFT
+    n_bins = N_FFT // 2 + 1
+    b_lo = max(3, int(round(500.0 / bin_hz)))
+    b_hi = min(n_bins - 2, int(round(18000.0 / bin_hz)))
+    harm_guard = 8
+
+    frame_ratios: list[float] = []
+    for start in range(0, len(c) - N_FFT, HOP):
+        f0 = F_START + rate * ((start + 0.5 * N_FFT) / FS)
+        if f0 < F_START + 200.0 or f0 > F_END - 200.0:
+            continue
+        spec = _fft_inplace([complex(c[start + i] * w[i], 0.0) for i in range(N_FFT)])
+        pwr = [spec[k].real * spec[k].real + spec[k].imag * spec[k].imag for k in range(n_bins)]
+
+        harm_bins: set[int] = set()
+        sig_p = 0.0
+        for k in range(1, 22):
+            if k * f0 >= 0.5 * FS - 150.0:
+                break
+            cb = int(round(k * f0 / bin_hz))
+            harm_bins.update(range(max(3, cb - harm_guard), min(n_bins - 1, cb + harm_guard) + 1))
+            sig_p += sum(pwr[max(3, cb - 3) : min(n_bins - 1, cb + 3) + 1])
+        if sig_p < 1e-12:
+            continue
+
+        img_p = sum(pwr[b] for b in range(b_lo, b_hi + 1) if b not in harm_bins)
+        frame_ratios.append(10.0 * math.log10(max(img_p, 1e-18) / sig_p))
+
+    if not frame_ratios:
+        return -99.0
+    mean_lin = sum(10.0 ** (db / 10.0) for db in frame_ratios) / len(frame_ratios)
+    return 10.0 * math.log10(max(mean_lin, 1e-18))
+
+
+def _channel_sr_drift_db(y1: list[float], y2: list[float], win: list[float], hi_bin: int = 1673) -> float:
     f1 = _fft_inplace([complex(y1[i] * win[i], 0.0) for i in range(4096)])
     f2 = _fft_inplace([complex(y2[i] * win[i], 0.0) for i in range(4096)])
-    # Compare across 43 Hz .. 10 kHz (bins 4..929 at 44.1 kHz / 4096) to catch
-    # unscaled HPFs, mid-band delays/combs, and HF damping LPFs simultaneously.
-    m1 = [abs(f1[k]) for k in range(4, 930)]
-    m2 = [abs(f2[k]) for k in range(4, 930)]
+    # Compare across the audible band 20 Hz..18 kHz (bins 2..1672 at 44.1 kHz / 4096) to catch
+    # unscaled HPFs, mid-band delays/combs, HF damping LPFs, slew limiters, and high-SR delay clamps.
+    m1 = [abs(f1[k]) for k in range(2, hi_bin)]
+    m2 = [abs(f2[k]) for k in range(2, hi_bin)]
     tot1 = sum(v * v for v in m1)
     if tot1 < 1e-12:
         return -99.0
@@ -734,20 +832,106 @@ def _channel_sr_drift_db(y1: list[float], y2: list[float], win: list[float]) -> 
     return 10.0 * math.log10(max(diff, 1e-18) / tot1)
 
 
-def measure_sr_drift_db(fn, heavy: bool) -> float:
-    """Measure steady-state 1x vs 2x spectral drift (dB) across 43 Hz..10 kHz on L & R."""
-    y1_l, y1_r = _run_stereo(fn, "drift", 1, heavy)
-    y2_l, y2_r = _run_stereo(fn, "drift", 2, heavy)
+def measure_sr_drift_2x_4x_db(
+    fn,
+    heavy: bool = False,
+    *,
+    mode_idx: int = -1,
+    mode_val: float = 0.0,
+    is_intentional: bool = False,
+) -> tuple[float, float]:
+    """Measure audible-band (20 Hz..18 kHz) 1x-vs-2x and 1x-vs-4x SR drift across tonal + hot transient stimuli."""
     win = _bh_window(4096)
-    d_l = _channel_sr_drift_db(y1_l[-4096:], y2_l[-4096:], win)
-    d_r = _channel_sr_drift_db(y1_r[-4096:], y2_r[-4096:], win)
-    return max(d_l, d_r)
+    worst_2x = -99.0
+    worst_4x = -99.0
+    for kind in ("drift", "transient"):
+        # For intentional ZOH/crusher effects, compare 20 Hz..8 kHz so the discrete-vs-continuous
+        # ZOH Dirichlet/sinc rolloff above 8 kHz does not false-fail an exact SR-scaled ZOH clock,
+        # while still catching unscaled filters, slew limiters, phasors, and 4x delay clamps.
+        hi_bin = 744 if is_intentional else 1673
+        y1_l, y1_r = _run_stereo(fn, kind, 1, heavy, mode_idx=mode_idx, mode_val=mode_val)
+        y2_l, y2_r = _run_stereo(fn, kind, 2, heavy, mode_idx=mode_idx, mode_val=mode_val)
+        y4_l, y4_r = _run_stereo(fn, kind, 4, heavy, mode_idx=mode_idx, mode_val=mode_val)
+        d2 = max(
+            _channel_sr_drift_db(y1_l[-4096:], y2_l[-4096:], win, hi_bin=hi_bin),
+            _channel_sr_drift_db(y1_r[-4096:], y2_r[-4096:], win, hi_bin=hi_bin),
+        )
+        d4 = max(
+            _channel_sr_drift_db(y1_l[-4096:], y4_l[-4096:], win, hi_bin=hi_bin),
+            _channel_sr_drift_db(y1_r[-4096:], y4_r[-4096:], win, hi_bin=hi_bin),
+        )
+        if d2 > worst_2x:
+            worst_2x = d2
+        if d4 > worst_4x:
+            worst_4x = d4
+    return worst_2x, worst_4x
+
+
+def measure_sr_drift_all_modes(
+    fn,
+    heavy: bool = False,
+    *,
+    all_modes: bool = False,
+    is_intentional: bool = False,
+) -> tuple[float, float, str | None]:
+    """Measure 1x/2x and 1x/4x SR drift at default settings and optionally across all `[values:...]` modes."""
+    worst_2x, worst_4x = measure_sr_drift_2x_4x_db(fn, heavy, is_intentional=is_intentional)
+    worst_mode: str | None = None
+    worst_any = max(worst_2x, worst_4x)
+
+    if all_modes:
+        mode_controls = getattr(fn, "mode_controls", [])
+        for cname, midx, vals, labels in mode_controls:
+            for val, lbl in zip(vals, labels):
+                d2, d4 = measure_sr_drift_2x_4x_db(
+                    fn, heavy, mode_idx=midx, mode_val=val, is_intentional=is_intentional
+                )
+                if d2 > worst_2x:
+                    worst_2x = d2
+                if d4 > worst_4x:
+                    worst_4x = d4
+                if max(d2, d4) > worst_any:
+                    worst_any = max(d2, d4)
+                    worst_mode = f"{cname}={lbl}"
+
+    return worst_2x, worst_4x, worst_mode
+
+
+def measure_sr_drift_db(fn, heavy: bool = False) -> float:
+    """Backwards-compatible helper returning worst of 1x/2x and 1x/4x audible-band SR drift (dB)."""
+    d2, d4 = measure_sr_drift_2x_4x_db(fn, heavy)
+    return max(d2, d4)
 
 
 def measure_chirp_aliasing(fn, win: list[float] | None = None, heavy: bool = False) -> tuple[float, float, float]:
     """Run 1x vs 8x chirp sweep and measure folded Nyquist ridge energy."""
     w = win or _bh_window(N_FFT)
     return analyze_1x_vs_8x(_run(fn, "chirp", 1, heavy), _run(fn, "chirp", 8, heavy), w)
+
+
+def measure_chirp_with_imaging(
+    fn, win: list[float] | None = None, heavy: bool = False
+) -> tuple[tuple[float, float, float], float]:
+    """Run 1x vs 8x chirp sweep and also return 1x in-band imaging energy."""
+    w = win or _bh_window(N_FFT)
+    y1 = _run(fn, "chirp", 1, heavy)
+    y8 = _run(fn, "chirp", 8, heavy)
+    return analyze_1x_vs_8x(y1, y8, w), analyze_inband_imaging_db(y1, w)
+
+
+def measure_intentional_imaging(
+    fn, win: list[float] | None = None, heavy: bool = False
+) -> tuple[float, float, float]:
+    """Measure in-band non-harmonic imaging energy at 1x (44.1 kHz), 2x (88.2 kHz), and 4x (176.4 kHz)."""
+    w = win or _bh_window(N_FFT)
+    y1 = _run(fn, "chirp", 1, heavy)
+    y2 = _run(fn, "chirp", 2, heavy)
+    y4 = _run(fn, "chirp", 4, heavy)
+    return (
+        analyze_inband_imaging_db(y1, w),
+        analyze_inband_imaging_db(y2, w),
+        analyze_inband_imaging_db(y4, w),
+    )
 
 
 def measure_effect(fn, win: list[float] | None = None, heavy: bool = False) -> tuple[float, float, float, float]:
@@ -760,36 +944,70 @@ def measure_effect(fn, win: list[float] | None = None, heavy: bool = False) -> t
 def evaluate_aliasing_report(
     *,
     name: str,
-    sr_drift_db: float,
-    chirp_default: tuple[float, float, float] | None,
+    sr_drift_db: float | None = None,
+    sr_drift_2x_db: float | None = None,
+    sr_drift_4x_db: float | None = None,
+    chirp_default: tuple[float, float, float] | None = None,
+    imaging_1x_db: float | None = None,
+    imaging_2x_db: float | None = None,
+    imaging_4x_db: float | None = None,
     heavy_sr_drift_db: float | None = None,
     chirp_heavy: tuple[float, float, float] | None = None,
+    worst_mode: str | None = None,
     is_intentional: bool = False,
     threshold: float = -40.0,
     min_intentional_alias: float = -40.0,
     max_sr_drift: float = -20.0,
+    max_imaging_drift: float = 2.0,
     no_sr_drift: bool = False,
 ) -> AliasingReport:
-    """Single source of truth for evaluating 1x/2x time-constant drift and 1x/8x aliasing."""
-    worst_drift = max(sr_drift_db, heavy_sr_drift_db) if heavy_sr_drift_db is not None else sr_drift_db
+    """Single source of truth for evaluating 1x/2x/4x SR-invariance and aliasing/imaging preservation."""
+    d2 = sr_drift_2x_db if sr_drift_2x_db is not None else (sr_drift_db if sr_drift_db is not None else -99.0)
+    d4 = sr_drift_4x_db if sr_drift_4x_db is not None else d2
+    d_any = sr_drift_db if sr_drift_db is not None else max(d2, d4)
+    worst_drift = max(d2, d4, heavy_sr_drift_db) if heavy_sr_drift_db is not None else max(d2, d4)
+    if imaging_2x_db is not None and imaging_4x_db is not None:
+        img_drift: float | None = abs(imaging_4x_db - imaging_2x_db)
+    elif imaging_1x_db is not None and imaging_2x_db is not None:
+        img_drift = abs(imaging_2x_db - imaging_1x_db)
+    else:
+        img_drift = None
 
-    # If the 1x/2x time-constant heuristic fails on a standard (non-intentional) effect,
-    # running 1x vs 8x does not compare the same audio effect — report explicitly that
-    # aliasing cannot be computed due to unscaled time-dependent constants.
-    if not is_intentional and not no_sr_drift and worst_drift > max_sr_drift:
-        msg = (
-            "Not able to compute aliasing due to unscaled time-dependent constants. "
-            "Configure delays, filter poles, and time parameters to use pedal.lib time helpers "
-            "(pd_ms2samp, pd_time_sync_ms, pd_lfo_sync_hz) or ma.SR."
+    statuses: list[str] = []
+    failed = False
+    warned = False
+    suggestion: str | None = None
+
+    # Assertion 1: In-band SR-invariance (1x/2x and 1x/4x) — required for ALL effects
+    sr_drift_failed = worst_drift > max_sr_drift
+    if sr_drift_failed:
+        statuses.append("SR_DRIFT")
+        if no_sr_drift:
+            warned = True
+        else:
+            failed = True
+        mode_note = f" (worst mode: {worst_mode})" if worst_mode else ""
+        suggestion = (
+            f"Audible-band SR-invariance failed{mode_note} (1x/2x {d2:+.1f} dB, 1x/4x {d4:+.1f} dB > {max_sr_drift:.1f} dB). "
+            "Scale filters, slew limiters, phasors, and delay clamps with ma.SR / pd_ms2samp / PD_BUF_SCALE."
         )
+
+    # For normal effects that fail SR_DRIFT (when not --no-sr-drift), 1x vs 8x chirp is invalid
+    if not is_intentional and sr_drift_failed and not no_sr_drift and chirp_default is None:
         return AliasingReport(
             name=name,
             passed=False,
             status="fail",
-            statuses=["SR_DRIFT"],
+            statuses=statuses,
             is_intentional=False,
             aliasing_computed=False,
-            sr_drift_db=round(sr_drift_db, 2),
+            sr_drift_db=round(d_any, 2),
+            sr_drift_2x_db=round(d2, 2),
+            sr_drift_4x_db=round(d4, 2),
+            imaging_1x_db=round(imaging_1x_db, 2) if imaging_1x_db is not None else None,
+            imaging_2x_db=round(imaging_2x_db, 2) if imaging_2x_db is not None else None,
+            imaging_4x_db=round(imaging_4x_db, 2) if imaging_4x_db is not None else None,
+            imaging_drift_db=round(img_drift, 2) if img_drift is not None else None,
             mean_alias_db=None,
             peak_alias_db=None,
             peak_freq_hz=None,
@@ -797,60 +1015,116 @@ def evaluate_aliasing_report(
             heavy_mean_alias_db=None,
             heavy_peak_alias_db=None,
             heavy_peak_freq_hz=None,
+            worst_mode=worst_mode,
             threshold_db=threshold,
             max_sr_drift_db=max_sr_drift,
-            summary=f"Not able to compute aliasing due to unscaled time-dependent constants (1x/2x drift {worst_drift:+.1f} dB > {max_sr_drift:.1f} dB)",
-            suggestion=msg,
+            max_imaging_drift_db=max_imaging_drift,
+            summary=f"SR_DRIFT · 2x {d2:+.1f} dB · 4x {d4:+.1f} dB (aliasing skipped due to unscaled time constants)",
+            suggestion=suggestion,
         )
 
-    assert chirp_default is not None, "chirp_default is required when 1x/2x time-constant check passes"
+    # Assertion 2: Mode-dependent aliasing / imaging energy check
+    if is_intentional:
+        assert imaging_1x_db is not None and imaging_2x_db is not None and img_drift is not None
+        ref_img = imaging_2x_db if imaging_4x_db is not None else imaging_1x_db
+        if img_drift > max_imaging_drift:
+            statuses.append("IMAGING_DRIFT")
+            failed = True
+            if not suggestion:
+                if imaging_4x_db is not None:
+                    suggestion = (
+                        f"Intentional imaging shifted between 2x and 4x oversampling (2x {imaging_2x_db:+.1f} dB vs "
+                        f"4x {imaging_4x_db:+.1f} dB, delta {img_drift:.2f} dB > {max_imaging_drift:.1f} dB). "
+                        "Scale ZOH/crusher clocks and predictors with ma.SR."
+                    )
+                else:
+                    suggestion = (
+                        f"Intentional imaging shifted under 2x oversampling (1x {imaging_1x_db:+.1f} dB vs "
+                        f"2x {imaging_2x_db:+.1f} dB, delta {img_drift:.2f} dB > {max_imaging_drift:.1f} dB). "
+                        "Scale ZOH/crusher clocks and predictors with ma.SR."
+                    )
+        elif ref_img < min_intentional_alias:
+            statuses.append("TOO_CLEAN")
+            failed = True
+            if not suggestion:
+                suggestion = (
+                    'Effect declares zd2_intentional_aliasing "true" but measures clean '
+                    f'(imaging_2x {ref_img:+.1f} dB < {min_intentional_alias:.1f} dB); remove the declaration if anti-aliased.'
+                )
+        else:
+            statuses.append("INTENTIONAL")
+
+        ui_status = "fail" if failed else ("warn" if warned else "pass")
+        img4_part = f" / 4x {imaging_4x_db:+.1f}" if imaging_4x_db is not None else ""
+        summary = (
+            f"{'+'.join(statuses)} · drift 2x {d2:+.1f} / 4x {d4:+.1f} dB · "
+            f"img 1x {imaging_1x_db:+.1f} / 2x {imaging_2x_db:+.1f}{img4_part} dB (delta {img_drift:.2f} dB)"
+        )
+        return AliasingReport(
+            name=name,
+            passed=not failed,
+            status=ui_status,
+            statuses=statuses,
+            is_intentional=True,
+            aliasing_computed=True,
+            sr_drift_db=round(d_any, 2),
+            sr_drift_2x_db=round(d2, 2),
+            sr_drift_4x_db=round(d4, 2),
+            imaging_1x_db=round(imaging_1x_db, 2),
+            imaging_2x_db=round(imaging_2x_db, 2),
+            imaging_4x_db=round(imaging_4x_db, 2) if imaging_4x_db is not None else None,
+            imaging_drift_db=round(img_drift, 2),
+            mean_alias_db=round(imaging_2x_db, 2),
+            peak_alias_db=None,
+            peak_freq_hz=None,
+            heavy_sr_drift_db=round(heavy_sr_drift_db, 2) if heavy_sr_drift_db is not None else None,
+            heavy_mean_alias_db=None,
+            heavy_peak_alias_db=None,
+            heavy_peak_freq_hz=None,
+            worst_mode=worst_mode,
+            threshold_db=threshold,
+            max_sr_drift_db=max_sr_drift,
+            max_imaging_drift_db=max_imaging_drift,
+            summary=summary,
+            suggestion=suggestion,
+        )
+
+    assert chirp_default is not None, "chirp_default is required when 1x/2x/4x SR-invariance check passes"
     m0, p0, f0 = chirp_default
     worst_mean = max(m0, chirp_heavy[0]) if chirp_heavy is not None else m0
 
-    statuses: list[str] = []
-    failed = False
-    warned = False
-    suggestion: str | None = None
-
-    if is_intentional:
-        if worst_mean >= min_intentional_alias:
-            statuses.append("INTENTIONAL")
-        else:
-            statuses.append("TOO_CLEAN")
-            failed = True
-            suggestion = 'Effect declares zd2_intentional_aliasing "true" but measures clean; remove the declaration if anti-aliased.'
+    if worst_mean <= threshold:
+        statuses.append("CLEAN")
+    elif worst_mean <= threshold + 5.0:
+        statuses.append("WARN")
+        warned = True
+        if not suggestion:
+            suggestion = 'Borderline foldback aliasing (-40..-35 dB). Use pd_soft_clip_adaa / post-LPF, or mark intentional lo-fi with declare zd2_intentional_aliasing "true";.'
     else:
-        if worst_drift > max_sr_drift:
-            statuses.append("SR_DRIFT")
-            warned = True
-            suggestion = (
-                "1x/2x time-constant heuristic (> -20 dB drift): effect likely uses unscaled time-dependent "
-                "constants instead of pedal.lib time helpers (pd_ms2samp, pd_time_sync_ms, pd_lfo_sync_hz) or ma.SR."
-            )
-        if worst_mean <= threshold:
-            statuses.append("CLEAN")
-        elif worst_mean <= threshold + 5.0:
-            statuses.append("WARN")
-            warned = True
-            if not suggestion:
-                suggestion = 'Borderline foldback aliasing (-40..-35 dB). Use pd_soft_clip_adaa / post-LPF, or mark intentional lo-fi with declare zd2_intentional_aliasing "true";.'
-        else:
-            statuses.append("ALIAS")
-            failed = True
-            if not suggestion:
-                suggestion = 'Excess Nyquist foldback (> -35 dB). Add ADAA / oversampling / LPF, or declare zd2_intentional_aliasing "true"; for lo-fi/crusher effects.'
+        statuses.append("ALIAS")
+        failed = True
+        if not suggestion:
+            suggestion = 'Excess Nyquist foldback (> -35 dB). Add ADAA / oversampling / LPF, or declare zd2_intentional_aliasing "true"; for lo-fi/crusher effects.'
 
     ui_status = "fail" if failed else ("warn" if warned else "pass")
-    summary = f"{'+'.join(statuses)} · drift {sr_drift_db:+.1f} dB · alias {m0:+.1f} dB (pk {p0:+.1f} dB @ {f0 / 1000.0:.1f} kHz)"
+    summary = (
+        f"{'+'.join(statuses)} · drift 2x {d2:+.1f} / 4x {d4:+.1f} dB · "
+        f"alias {m0:+.1f} dB (pk {p0:+.1f} dB @ {f0 / 1000.0:.1f} kHz)"
+    )
 
     return AliasingReport(
         name=name,
         passed=not failed,
         status=ui_status,
         statuses=statuses,
-        is_intentional=is_intentional,
+        is_intentional=False,
         aliasing_computed=True,
-        sr_drift_db=round(sr_drift_db, 2),
+        sr_drift_db=round(d_any, 2),
+        sr_drift_2x_db=round(d2, 2),
+        sr_drift_4x_db=round(d4, 2),
+        imaging_1x_db=round(imaging_1x_db, 2) if imaging_1x_db is not None else None,
+        imaging_2x_db=round(imaging_2x_db, 2) if imaging_2x_db is not None else None,
+        imaging_drift_db=round(img_drift, 2) if img_drift is not None else None,
         mean_alias_db=round(m0, 2),
         peak_alias_db=round(p0, 2),
         peak_freq_hz=round(f0, 1),
@@ -858,8 +1132,10 @@ def evaluate_aliasing_report(
         heavy_mean_alias_db=round(chirp_heavy[0], 2) if chirp_heavy is not None else None,
         heavy_peak_alias_db=round(chirp_heavy[1], 2) if chirp_heavy is not None else None,
         heavy_peak_freq_hz=round(chirp_heavy[2], 1) if chirp_heavy is not None else None,
+        worst_mode=worst_mode,
         threshold_db=threshold,
         max_sr_drift_db=max_sr_drift,
+        max_imaging_drift_db=max_imaging_drift,
         summary=summary,
         suggestion=suggestion,
     )
@@ -872,47 +1148,84 @@ def check_dsp_aliasing(
     search_dirs: list[Path] | None = None,
     helper_h: str = "",
     heavy: bool = False,
+    all_modes: bool = False,
     intentional: bool | None = None,
     threshold: float = -40.0,
     min_intentional_alias: float = -40.0,
     max_sr_drift: float = -20.0,
+    max_imaging_drift: float = 2.0,
     no_sr_drift: bool = False,
 ) -> AliasingReport:
-    """Run 1x/2x time-constant heuristic and (when valid) 1x/8x chirp aliasing check."""
+    """Run 1x/2x/4x SR-invariance + (mode-dependent) chirp aliasing or 1x/2x imaging preservation."""
     fn = compile_dsp_aliasing_runner(dsp_code, name=name, search_dirs=search_dirs, helper_h=helper_h)
     is_intent = has_intentional_aliasing_decl(dsp_code) if intentional is None else bool(intentional)
 
-    d0 = measure_sr_drift_db(fn, heavy=False)
-    d_hvy = measure_sr_drift_db(fn, heavy=True) if heavy else None
-    worst_drift = max(d0, d_hvy) if d_hvy is not None else d0
+    d2, d4, worst_mode = measure_sr_drift_all_modes(
+        fn, heavy=False, all_modes=all_modes, is_intentional=is_intent
+    )
+    d_hvy: float | None = None
+    if heavy:
+        h2, h4, h_mode = measure_sr_drift_all_modes(
+            fn, heavy=True, all_modes=all_modes, is_intentional=is_intent
+        )
+        d_hvy = max(h2, h4)
+        if d_hvy > max(d2, d4) and h_mode:
+            worst_mode = h_mode
+    worst_drift = max(d2, d4, d_hvy) if d_hvy is not None else max(d2, d4)
 
-    if not is_intent and not no_sr_drift and worst_drift > max_sr_drift:
+    win = _bh_window(N_FFT)
+    if is_intent:
+        img_1x, img_2x, img_4x = measure_intentional_imaging(fn, win, heavy=False)
         return evaluate_aliasing_report(
             name=name,
-            sr_drift_db=d0,
+            sr_drift_2x_db=d2,
+            sr_drift_4x_db=d4,
+            imaging_1x_db=img_1x,
+            imaging_2x_db=img_2x,
+            imaging_4x_db=img_4x,
+            heavy_sr_drift_db=d_hvy,
+            worst_mode=worst_mode,
+            is_intentional=True,
+            threshold=threshold,
+            min_intentional_alias=min_intentional_alias,
+            max_sr_drift=max_sr_drift,
+            max_imaging_drift=max_imaging_drift,
+            no_sr_drift=no_sr_drift,
+        )
+
+    if not no_sr_drift and worst_drift > max_sr_drift:
+        return evaluate_aliasing_report(
+            name=name,
+            sr_drift_2x_db=d2,
+            sr_drift_4x_db=d4,
             chirp_default=None,
             heavy_sr_drift_db=d_hvy,
             chirp_heavy=None,
+            worst_mode=worst_mode,
             is_intentional=False,
             threshold=threshold,
             min_intentional_alias=min_intentional_alias,
             max_sr_drift=max_sr_drift,
+            max_imaging_drift=max_imaging_drift,
             no_sr_drift=False,
         )
 
-    win = _bh_window(N_FFT)
-    c0 = measure_chirp_aliasing(fn, win, heavy=False)
+    c0, img_1x = measure_chirp_with_imaging(fn, win, heavy=False)
     c_hvy = measure_chirp_aliasing(fn, win, heavy=True) if heavy else None
 
     return evaluate_aliasing_report(
         name=name,
-        sr_drift_db=d0,
+        sr_drift_2x_db=d2,
+        sr_drift_4x_db=d4,
         chirp_default=c0,
+        imaging_1x_db=img_1x,
         heavy_sr_drift_db=d_hvy,
         chirp_heavy=c_hvy,
-        is_intentional=is_intent,
+        worst_mode=worst_mode,
+        is_intentional=False,
         threshold=threshold,
         min_intentional_alias=min_intentional_alias,
         max_sr_drift=max_sr_drift,
+        max_imaging_drift=max_imaging_drift,
         no_sr_drift=no_sr_drift,
     )

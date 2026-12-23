@@ -79,5 +79,6 @@ modR = sel8(mode_sel, qR, 0.5*(t1+t2), spR, 0.5*(q4b+q4d), triR, sawR, sqrR, shR
 fsw_g = pd_fsw_active*(0.85+0.15*pd_is_unlatch);
 base_s = pd_ms2samp(8.0);
 swp_s = pd_ms2samp(3.5)*depth_k*fsw_g;
+max_d_s = min(pd_ms2samp(45.0), 2048.0*PD_BUF_SCALE-4.0);
 
-process(xL, xR) = (xL+mix_k*(pd_fdelay3(aa.clip(4.0, 2000.0, base_s+swp_s*modL), xL)-xL))*level_k, (xR+mix_k*(pd_fdelay3(aa.clip(4.0, 2000.0, base_s+swp_s*modR), xR)-xR))*level_k;
+process(xL, xR) = (xL+mix_k*(pd_fdelay3(aa.clip(4.0, max_d_s, base_s+swp_s*modL), xL)-xL))*level_k, (xR+mix_k*(pd_fdelay3(aa.clip(4.0, max_d_s, base_s+swp_s*modR), xR)-xR))*level_k;
