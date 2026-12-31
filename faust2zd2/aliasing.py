@@ -464,6 +464,14 @@ def compile_dsp_aliasing_runner(
     from .target_resolver import default_effects_dir
 
     faust_bin = shutil.which("faust")
+    if not faust_bin and os.name == "nt":
+        for cand in (
+            Path(r"C:\Program Files\Faust\bin\faust.exe"),
+            Path(r"C:\Program Files (x86)\Faust\bin\faust.exe"),
+        ):
+            if cand.is_file():
+                faust_bin = str(cand)
+                break
     if not faust_bin:
         raise RuntimeError("Faust compiler (`faust`) is not installed or not on PATH.")
 
