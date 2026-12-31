@@ -127,6 +127,7 @@ class TestAliasingAndSRInvariance(unittest.TestCase):
         self.assertGreater(rep_bad.sr_drift_4x_db, -20.0, rep_bad)
 
     def test_sr_drift_only_cli_honors_intentional_decl(self) -> None:
+        from faust2zd2 import aliasing_cli as pkg_cli
         from tools import check_aliasing as cli_mod
 
         dsp = """
@@ -143,8 +144,10 @@ class TestAliasingAndSRInvariance(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dsp_path = Path(tmp) / "zoh18k.dsp"
             dsp_path.write_text(dsp, encoding="utf-8")
-            rc = cli_mod.main(["--sr-drift-only", str(dsp_path)])
-        self.assertEqual(rc, 0)
+            rc_pkg = pkg_cli.main(["--sr-drift-only", str(dsp_path)])
+            rc_tool = cli_mod.main(["--sr-drift-only", str(dsp_path)])
+        self.assertEqual(rc_pkg, 0)
+        self.assertEqual(rc_tool, 0)
 
 
 if __name__ == "__main__":
