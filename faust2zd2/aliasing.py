@@ -263,10 +263,13 @@ def _get_stimulus(kind: str, ovs: int) -> ctypes.Array:
         n_per = 4096 * ovs
         bin_hz = FS / 4096.0
         if kind == "drift":
-            k_lo, k_hi, target_rms = int(round(30.0 / bin_hz)), int(round(16000.0 / bin_hz)), 0.22
+            # Pink broadband multisine (30 Hz..6 kHz): dense energy in every 1/3-octave band
+            # while staying below 1x near-Nyquist filter warping and vintage ZOH Nyquists.
+            k_lo, k_hi, target_rms = int(round(30.0 / bin_hz)), int(round(6000.0 / bin_hz)), 0.22
         else:
-            # Hot broadband steep-edge burst (1.2..12.0 kHz, RMS 0.55, peak ~1.05, slope > 1.0/sample)
-            k_lo, k_hi, target_rms = int(round(1200.0 / bin_hz)), int(round(12000.0 / bin_hz)), 0.55
+            # Hot broadband steep-edge burst (1.2..7.0 kHz, RMS 0.62, peak ~1.13, slope ~0.98/sample)
+            # to catch unscaled nonlinear slew limiters without comb-null sensitivity or Nyquist warping.
+            k_lo, k_hi, target_rms = int(round(1200.0 / bin_hz)), int(round(7000.0 / bin_hz)), 0.62
         n_active = k_hi - k_lo + 1
         spec = [0.0j] * n_per
         for idx_k, k in enumerate(range(k_lo, k_hi + 1)):
@@ -876,11 +879,14 @@ def measure_sr_drift_2x_4x_db(
     win = _bh_window(4096)
     worst_2x = -99.0
     worst_4x = -99.0
-    for kind in ("drift", "transient"):
-        # For intentional ZOH/crusher effects, compare 20 Hz..8 kHz so the discrete-vs-continuous
-        # ZOH Dirichlet/sinc rolloff above 8 kHz does not false-fail an exact SR-scaled ZOH clock,
-        # while still catching unscaled filters, slew limiters, phasors, and 4x delay clamps.
-        hi_bin = 744 if is_intentional else 1673
+    # Compare 1/3-octave bands up to ~8 kHz (hi_bin=744) for normal effects to avoid 10..16 kHz
+    # 1x bilinear/EMA frequency warping where exact SR-scaled filters inherently diverge at 44.1 kHz.
+    # For intentional ZOH/crusher effects, compare `"drift"`-only up to ~6 kHz (hi_bin=558) so
+    # non-bandlimited ZOH/wrap2s/bitcrusher foldover jitter on >0 dBFS HF bursts does not false-fail
+    # properly SR-scaled clocks.
+    kinds = ("drift",) if is_intentional else ("drift", "transient")
+    hi_bin = 558 if is_intentional else 744
+    for kind in kinds:
         y1_l, y1_r = _run_stereo(fn, kind, 1, heavy, mode_idx=mode_idx, mode_val=mode_val)
         y2_l, y2_r = _run_stereo(fn, kind, 2, heavy, mode_idx=mode_idx, mode_val=mode_val)
         y4_l, y4_r = _run_stereo(fn, kind, 4, heavy, mode_idx=mode_idx, mode_val=mode_val)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,6 +85,66 @@ class TestAliasingAndSRInvariance(unittest.TestCase):
         self.assertFalse(rep_all.passed, rep_all)
         self.assertIn("SR_DRIFT", rep_all.statuses)
         self.assertEqual(rep_all.worst_mode, "Mode=BUG")
+
+    def test_sr_scaled_18khz_noninteger_zoh_passes(self) -> None:
+        dsp = """
+        declare name "Test ZOH 18k";
+        declare zd2_intentional_aliasing "true";
+        import("stdfaust.lib");
+        import("pedal.lib");
+        inc = 18000.0 / ma.SR;
+        ph = (+(inc) : \\(p).(p - floor(p))) ~ _;
+        trig = ph < inc;
+        zoh(x) = ba.latch(trig, floor(x * 128.0 + 0.5) / 128.0);
+        process(xL, xR) = zoh(xL), zoh(xR);
+        """
+        rep = check_dsp_aliasing(dsp, name="test_zoh_18k")
+        self.assertTrue(rep.passed, rep)
+        self.assertTrue(rep.is_intentional)
+        self.assertLessEqual(rep.sr_drift_2x_db, -20.0, rep)
+        self.assertLessEqual(rep.sr_drift_4x_db, -20.0, rep)
+
+    def test_sr_scaled_10khz_lpf_passes_while_unscaled_5khz_fails(self) -> None:
+        dsp_ok = """
+        declare name "Scaled 10k LPF";
+        import("stdfaust.lib");
+        import("pedal.lib");
+        process(xL, xR) = pd_ema_hz(10000.0, xL), pd_ema_hz(10000.0, xR);
+        """
+        rep_ok = check_dsp_aliasing(dsp_ok, name="test_lpf_10k_ok")
+        self.assertTrue(rep_ok.passed, rep_ok)
+        self.assertLessEqual(rep_ok.sr_drift_4x_db, -20.0, rep_ok)
+
+        dsp_bad = """
+        declare name "Unscaled 5k LPF";
+        import("stdfaust.lib");
+        import("pedal.lib");
+        process(xL, xR) = pd_ema(0.50, xL), pd_ema(0.50, xR);
+        """
+        rep_bad = check_dsp_aliasing(dsp_bad, name="test_lpf_5k_bad")
+        self.assertFalse(rep_bad.passed, rep_bad)
+        self.assertIn("SR_DRIFT", rep_bad.statuses)
+        self.assertGreater(rep_bad.sr_drift_4x_db, -20.0, rep_bad)
+
+    def test_sr_drift_only_cli_honors_intentional_decl(self) -> None:
+        from tools import check_aliasing as cli_mod
+
+        dsp = """
+        declare name "Test ZOH 18k CLI";
+        declare zd2_intentional_aliasing "true";
+        import("stdfaust.lib");
+        import("pedal.lib");
+        inc = 18000.0 / ma.SR;
+        ph = (+(inc) : \\(p).(p - floor(p))) ~ _;
+        trig = ph < inc;
+        zoh(x) = ba.latch(trig, floor(x * 128.0 + 0.5) / 128.0);
+        process(xL, xR) = zoh(xL), zoh(xR);
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            dsp_path = Path(tmp) / "zoh18k.dsp"
+            dsp_path.write_text(dsp, encoding="utf-8")
+            rc = cli_mod.main(["--sr-drift-only", str(dsp_path)])
+        self.assertEqual(rc, 0)
 
 
 if __name__ == "__main__":

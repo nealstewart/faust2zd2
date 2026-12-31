@@ -114,7 +114,10 @@ def main(argv: list[str] | None = None) -> int:
             fn = compile_dsp_aliasing_runner(
                 dsp_src, name=slug, search_dirs=[eff_dir, eff_dir.parent], helper_h=helper_h
             )
-            d2, d4, wmode = measure_sr_drift_all_modes(fn, heavy=args.heavy, all_modes=args.all_modes)
+            is_intent = True if args.intentional else has_intentional_aliasing_decl(dsp_src)
+            d2, d4, wmode = measure_sr_drift_all_modes(
+                fn, heavy=args.heavy, all_modes=args.all_modes, is_intentional=is_intent
+            )
             ok = max(d2, d4) <= args.max_sr_drift
             if not ok:
                 drift_failures.append(slug)
